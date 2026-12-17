@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -27,6 +29,16 @@ jobs:
           $p = Start-Process -FilePath publish/small/MaiFigure.exe -ArgumentList '--render-preview', "$PWD/render-preview" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "render-preview failed with $($p.ExitCode)" }
           Get-ChildItem render-preview | Measure-Object | ForEach-Object { "Rendered $($_.Count) images" }
+
+      - name: Share the render on the ci-render branch (work branches only)
+        if: github.ref != 'refs/heads/main' && github.event_name == 'push'
+        shell: pwsh
+        run: |
+          cd render-preview
+          git init -q -b ci-render
+          git -c user.name=ci -c user.email=ci@localhost add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "Render preview for $env:GITHUB_SHA"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-render
 
       - uses: actions/upload-artifact@v4
         with:
