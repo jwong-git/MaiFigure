@@ -6,6 +6,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
+    <!-- Owner-drawn controls are built in code, never in the designer. -->
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>MaiFigure</AssemblyName>
     <RootNamespace>MaiFigure</RootNamespace>

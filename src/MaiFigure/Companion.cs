@@ -16,8 +16,28 @@ internal sealed class Companion : IDisposable
     /// <summary>The settings in force. Change them with UpdateSettings so they are saved.</summary>
     public SettingsConfig Settings => _store.Settings;
 
-    /// <summary>Raised after settings change (tray click, settings window, or a hand edit of the file).</summary>
-    public event Action? SettingsApplied;
+    /// <summary>Raised after settings change. True when settings.json was changed outside the app.</summary>
+    public event Action<bool>? SettingsApplied;
+
+    /// <summary>A copy of the settings to edit (settings window).</summary>
+    public SettingsConfig CloneSettings() => _store.CloneSettings();
+
+    /// <summary>Saves a whole edited copy (settings window's Save) and applies it.</summary>
+    public void ReplaceSettings(SettingsConfig s)
+    {
+        _store.SaveSettings(s);
+        ApplySettings(_pet.Now);
+    }
+
+    /// <summary>Says one of a reminder's lines right now (settings window's Test now).</summary>
+    public void TestReminder(Reminder r)
+    {
+        var lines = r.Lines.Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+        if (lines.Count == 0) return;
+        _pet.Say(lines[_rng.Next(lines.Count)], BubbleKind.Reminder, r.Frame ?? "thinking");
+    }
+
+    public string[] LanguageCodes() => _store.LanguageCodes();
 
     /// <summary>Edits a copy of the settings, saves settings.json (comments kept) and applies it.</summary>
     public void UpdateSettings(Action<SettingsConfig> change)
@@ -80,9 +100,10 @@ internal sealed class Companion : IDisposable
         _pet.Say(lines[_rng.Next(lines.Count)], kind, frame);
     }
 
-    private void ApplySettings(double now)
+    private void ApplySettings(double now, bool fromDisk = false)
     {
         var s = _store.Settings;
+        Theme.Set(s.Theme);
         _pet.SleepAfter = Math.Max(10, s.SleepAfterSeconds);
         _pet.BubbleOutline = s.BubbleOutline;
         _pet.WalkingEnabled = s.WalkEnabled;
@@ -99,7 +120,7 @@ internal sealed class Companion : IDisposable
             if (!_reminderDue.ContainsKey(r.Name)) _reminderDue[r.Name] = now + Minutes(r.EveryMinutes);
         }
         foreach (var gone in _reminderDue.Keys.Where(k => !names.Contains(k)).ToList()) _reminderDue.Remove(gone);
-        SettingsApplied?.Invoke();
+        SettingsApplied?.Invoke(fromDisk);
     }
 
     private void ScheduleIdleChat(double now)
@@ -120,7 +141,7 @@ internal sealed class Companion : IDisposable
             _nextReload = now + 3;
             var before = (_store.Lines, _store.Settings);
             _store.ReloadIfChanged();
-            if (!ReferenceEquals(before.Settings, _store.Settings)) ApplySettings(now);
+            if (!ReferenceEquals(before.Settings, _store.Settings)) ApplySettings(now, fromDisk: true);
         }
 
         bool appChanged = _fg.Poll(_pet.IsHandleCreated ? _pet.Handle : IntPtr.Zero);

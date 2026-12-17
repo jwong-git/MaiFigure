@@ -48,6 +48,7 @@ internal sealed class SettingsConfig
     public bool WalkEnabled { get; set; } = true;
     public bool RemindersEnabled { get; set; } = true;
     public bool QuietMode { get; set; }
+    public string Theme { get; set; } = "system";
     public string Language { get; set; } = "en";
     public double IgnoredMinutes { get; set; } = 45;
     public double SleepAfterSeconds { get; set; } = 120;
@@ -97,6 +98,22 @@ internal sealed class ConfigStore
     }
 
     private string _loadedLinesPath = "";
+
+    /// <summary>"en" plus every code that has a lines.&lt;code&gt;.json in the folder.</summary>
+    public string[] LanguageCodes()
+    {
+        var codes = new List<string> { "en" };
+        try
+        {
+            foreach (var f in Directory.GetFiles(Folder, "lines.*.json"))
+            {
+                string code = Path.GetFileName(f)["lines.".Length..^".json".Length];
+                if (code.Length > 0 && !codes.Contains(code, StringComparer.OrdinalIgnoreCase)) codes.Add(code);
+            }
+        }
+        catch { }
+        return codes.ToArray();
+    }
     public string SettingsPath => Path.Combine(Folder, "settings.json");
 
     public LinesConfig Lines { get; private set; }

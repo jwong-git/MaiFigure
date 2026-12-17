@@ -14,6 +14,12 @@ internal static class Program
             SelfTest.RenderPreview(args[1]);
             return;
         }
+        if (args.Length == 3 && args[0] == "--render-settings")
+        {
+            ApplicationConfiguration.Initialize();
+            SelfTest.RenderSettings(args[1], args[2] == "dark");
+            return;
+        }
 
         // Only one ghost at a time.
         using var mutex = new Mutex(true, @"Local\MaiFigure.SingleInstance", out bool first);
@@ -64,7 +70,8 @@ internal sealed class PetContext : ApplicationContext
             startup.Checked = s.StartWithWindows;
         }
         SyncChecks();
-        _brain.SettingsApplied += SyncChecks;
+        _brain.SettingsApplied += _ => SyncChecks();
+        Theme.Changed += () => Theme.Style(_menu);
 
         _menu.Items.Add(_showHide);
         _menu.Items.Add("Say something", null, (_, _) => _brain.SaySomething());
@@ -76,6 +83,7 @@ internal sealed class PetContext : ApplicationContext
         _menu.Items.Add(typing);
         _menu.Items.Add(startup);
         _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add("Settings...", null, (_, _) => OpenSettings());
         _menu.Items.Add("Edit lines...", null, (_, _) => OpenInNotepad(_brain.LinesPath));
         _menu.Items.Add("Edit settings and reminders...", null, (_, _) => OpenInNotepad(_brain.SettingsPath));
         _menu.Items.Add("Bring back to screen", null, (_, _) => { ShowPet(); _pet.ResetPosition(); });
@@ -93,6 +101,32 @@ internal sealed class PetContext : ApplicationContext
         _tray.DoubleClick += (_, _) => { ShowPet(); _pet.ResetPosition(); };
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowPet(); };
         _pet.MenuRequested += p => _menu.Show(p);
+        Theme.Style(_menu);
+    }
+
+    private SettingsForm? _settings;
+
+    /// <summary>Opens the settings window, or brings the open one to the front. Disposed on close.</summary>
+    private void OpenSettings(int page = 0)
+    {
+        if (_settings is { IsDisposed: false }) { _settings.Activate(); return; }
+        _settings = new SettingsForm(new SettingsHost
+        {
+            Current = () => _brain.Settings,
+            Clone = _brain.CloneSettings,
+            Save = _brain.ReplaceSettings,
+            TestReminder = _brain.TestReminder,
+            Languages = _brain.LanguageCodes,
+            OpenLines = () => OpenInNotepad(_brain.LinesPath),
+            BringBack = () => { ShowPet(); _pet.ResetPosition(); },
+            OpenFolder = () => { try { Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_brain.Folder}\"")); } catch { } },
+            OpenLog = () => OpenInNotepad(Log.FilePath),
+            Subscribe = h => _brain.SettingsApplied += h,
+            Unsubscribe = h => _brain.SettingsApplied -= h,
+        }, page);
+        _settings.FormClosed += (_, _) => { _settings?.Dispose(); _settings = null; };
+        _settings.Show();
+        _settings.Activate();
     }
 
     private static Icon LoadIcon()
@@ -124,7 +158,9 @@ internal sealed class PetContext : ApplicationContext
         _tray.Visible = false;
         _tray.Dispose();
         _menu.Dispose();
+        _settings?.Dispose();
         _brain.Dispose();
+        Theme.Shutdown();
         _pet.Close();
         _pet.Dispose();
         base.ExitThreadCore();

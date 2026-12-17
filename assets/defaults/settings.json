@@ -20,6 +20,9 @@
   "quiet_mode": false,
 
   // Language of the lines: "en" uses lines.json; any other code uses lines.<code>.json if it exists.
+  // Colours of the bubbles, tray menu and settings window: "light", "dark" or "system" (follow Windows).
+  "theme": "system",
+
   "language": "en",
 
   // Minutes of you being at the PC without touching the ghost before it gets a bit sad (0 = never).

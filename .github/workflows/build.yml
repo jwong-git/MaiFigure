@@ -88,6 +88,45 @@ jobs:
           name: MaiFigure-standalone
           path: publish/standalone/MaiFigure.exe
 
+  ui:
+    # Renders the settings window in each theme and sends the picture out as annotations.
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        theme: [light, dark]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish
+        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish/small
+      - name: Render the settings window
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath publish/small/MaiFigure.exe -ArgumentList '--render-settings', "$PWD/ui", '${{ matrix.theme }}' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "render-settings failed with $($p.ExitCode)" }
+          Get-ChildItem ui | ForEach-Object { "$($_.Name) $($_.Length)" }
+      - name: Sheet part 1
+        shell: pwsh
+        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}.jpg -Title ${{ matrix.theme }} -From 0
+      - name: Sheet part 2
+        shell: pwsh
+        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}.jpg -Title ${{ matrix.theme }} -From 10
+      - name: Sheet part 3
+        shell: pwsh
+        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}.jpg -Title ${{ matrix.theme }} -From 20
+      - name: Sheet part 4
+        shell: pwsh
+        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}.jpg -Title ${{ matrix.theme }} -From 30
+      - name: Sheet part 5
+        shell: pwsh
+        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}.jpg -Title ${{ matrix.theme }} -From 40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: settings-${{ matrix.theme }}
+          path: ui/
+
   ram:
     # Measures memory of a few build variants so we can pick the lightest one.
     runs-on: windows-latest

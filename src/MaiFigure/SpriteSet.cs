@@ -37,6 +37,15 @@ internal sealed class SpriteSet : IDisposable
             throw new InvalidOperationException("Sprite frames are missing from the build.");
     }
 
+    /// <summary>Loads one frame at a size, for the settings window (null if it doesn't exist).</summary>
+    public static Bitmap? LoadFrame(string name, int size)
+    {
+        using var stream = typeof(SpriteSet).Assembly.GetManifestResourceStream($"frames.{name}.png");
+        if (stream == null) return null;
+        using var src = new Bitmap(stream);
+        return Scale(src, size);
+    }
+
     public bool Has(string name) => _frames.ContainsKey(name);
 
     /// <summary>Returns a frame, falling back to the idle frame.</summary>

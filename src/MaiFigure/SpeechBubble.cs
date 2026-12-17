@@ -15,10 +15,7 @@ internal enum BubbleKind { Say, Reminder, Thought }
 /// </summary>
 internal sealed class SpeechBubble : Form
 {
-    // Colours from the spec
-    private static readonly Color Ink = ColorTranslator.FromHtml("#3D2214");
-    private static readonly Color Paper = ColorTranslator.FromHtml("#FFFAF6");
-    private static readonly Color Accent = ColorTranslator.FromHtml("#CC7455");
+    // Colours come from the current theme (light or dark), per the spec.
 
     private const double PopIn = 0.12, FadeOut = 0.15;
 
@@ -187,6 +184,8 @@ internal sealed class SpeechBubble : Form
 
     internal static Bitmap Draw(string text, BubbleKind kind, float s, bool outline, bool flipped, out PointF anchor)
     {
+        var theme = Theme.Current;
+        Color Ink = theme.BubbleOutline, Paper = theme.BubbleFill, Accent = theme.BubbleAccent, TextColor = theme.BubbleText;
         float line = outline ? 3 * s : 0, pad = 14 * s, radius = 16 * s;
         float tailW = 20 * s, tailH = 16 * s, tipShift = -4 * s;
         float maxText = 220 * s, lineH = 19 * s;
@@ -231,6 +230,7 @@ internal sealed class SpeechBubble : Form
         {
             g.FillPath(paper, path);
             if (outline) g.DrawPath(ink, path);
+            else { using var soft = new Pen(theme.BubbleSoftLine, Math.Max(1, s)); g.DrawPath(soft, path); }
         }
 
         if (kind == BubbleKind.Thought)
@@ -266,7 +266,7 @@ internal sealed class SpeechBubble : Form
         }
 
         float tx = body.X + pad + stripSpace, ty = body.Y + pad;
-        using var inkBrush = new SolidBrush(Ink);
+        using var inkBrush = new SolidBrush(TextColor);
         if (reminder)
         {
             using var accent = new SolidBrush(Accent);

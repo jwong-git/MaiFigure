@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Windows.Forms;
 
 namespace MaiFigure;
 
@@ -51,6 +52,61 @@ internal static class SelfTest
 
         SaveSheet(tiles, Path.Combine(folder, "sheet.png"));
         foreach (var (_, image) in tiles) image.Dispose();
+    }
+
+    /// <summary>
+    /// `--render-settings &lt;folder&gt; light|dark`: opens the settings window off-screen with the default
+    /// settings, saves each page (and the bubbles in that theme) as PNG, plus one JPEG sheet for CI.
+    /// </summary>
+    public static void RenderSettings(string folder, bool dark)
+    {
+        Directory.CreateDirectory(folder);
+        Theme.Force(dark ? Theme.Dark : Theme.Light);
+        var store = new ConfigStore();
+        var host = new SettingsHost { Current = () => store.Settings, Clone = store.CloneSettings, Save = _ => { } };
+        string tag = dark ? "dark" : "light";
+        var shots = new List<Bitmap>();
+        for (int page = 0; page < 5; page++)
+        {
+            using var form = new SettingsForm(host, page) { StartPosition = FormStartPosition.Manual, Location = new Point(-3000, 0), ShowInTaskbar = false };
+            form.Show();
+            for (int i = 0; i < 5; i++) { Application.DoEvents(); Thread.Sleep(20); }
+            var shot = new Bitmap(form.Width, form.Height);
+            form.DrawToBitmap(shot, new Rectangle(0, 0, form.Width, form.Height));
+            shot.Save(Path.Combine(folder, $"settings_{page}_{tag}.png"), ImageFormat.Png);
+            shots.Add(shot);
+            form.Close();
+        }
+        // Bubbles in this theme, outlined and soft, on a neutral desktop blue.
+        var bubbles = new Bitmap(620, 160);
+        using (var g = Graphics.FromImage(bubbles))
+        {
+            g.Clear(Color.FromArgb(58, 108, 165));
+            int x = 8;
+            foreach (var (kind, outline) in new[] { (BubbleKind.Say, true), (BubbleKind.Reminder, true), (BubbleKind.Thought, false) })
+            {
+                using var b = SpeechBubble.Draw(kind == BubbleKind.Reminder ? "Time to drink some water!" : "Hi! This is how I talk.", kind, 1f, outline, false, out _);
+                g.DrawImage(b, x, 8);
+                x += b.Width + 12;
+            }
+        }
+        shots.Add(bubbles);
+
+        // Sheet: 2 columns of full-size shots, then JPEG.
+        const float k = 0.8f; // small enough to pass through CI annotations
+        int cw = (int)(shots.Max(s => s.Width) * k), ch = (int)(shots.Max(s => s.Height) * k);
+        using var sheet = new Bitmap(cw * 2, ch * 3, PixelFormat.Format24bppRgb);
+        using (var g = Graphics.FromImage(sheet))
+        {
+            g.Clear(Color.Gray);
+            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            for (int i = 0; i < shots.Count; i++) g.DrawImage(shots[i], i % 2 * cw, i / 2 * ch, shots[i].Width * k, shots[i].Height * k);
+        }
+        var jpeg = ImageCodecInfo.GetImageEncoders().First(c => c.MimeType == "image/jpeg");
+        using var p = new EncoderParameters(1);
+        p.Param[0] = new EncoderParameter(Encoder.Quality, 55L);
+        sheet.Save(Path.Combine(folder, $"settings_{tag}.jpg"), jpeg, p);
+        foreach (var s in shots) s.Dispose();
     }
 
     private const int M = 51; // margin around the 140 px sprite, like the real canvas

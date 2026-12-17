@@ -18,6 +18,7 @@ internal static class SettingsWriter
         ("walk_enabled", "Let the ghost wander along the taskbar."),
         ("reminders_enabled", "Show the reminders listed at the bottom."),
         ("quiet_mode", "Quiet mode: no chatting on its own. It still answers clicks and reminders."),
+        ("theme", "Colours of the bubbles, tray menu and settings window: \"light\", \"dark\" or \"system\" (follow Windows)."),
         ("language", "Language of the lines: \"en\" uses lines.json; any other code uses lines.<code>.json if it exists."),
         ("ignored_minutes", "Minutes of you being at the PC without touching the ghost before it gets a bit sad (0 = never)."),
         ("sleep_after_seconds", "Seconds without keyboard or mouse input before the ghost falls asleep."),
