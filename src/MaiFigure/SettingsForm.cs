@@ -485,6 +485,7 @@ internal sealed class SettingsForm : Form
         foreach (var r in _work.Reminders)
             _list.Items.Add(new ListViewItem(new[] { r.Name, Every(r), r.Frame ?? "(thinking)" }) { Checked = r.Enabled });
         _list.EndUpdate();
+        if (_list.IsHandleCreated) _list.Columns[2].Width = -2; // last column fills the rest (no blank header end)
         _loading = false;
         if (select >= 0 && select < _list.Items.Count) { _list.Items[select].Selected = true; _list.Items[select].Focused = true; }
         ShowReminder();
@@ -583,6 +584,14 @@ internal sealed class SettingsForm : Form
     {
         base.OnHandleCreated(e);
         Theme.TitleBar(Handle, Theme.Current.Dark);
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        _list.Columns[2].Width = -2;
+        UpdateBubblePreview();
+        Log.Write($"Settings window opened ({(Theme.Current.Dark ? "dark" : "light")})");
     }
 
     private void ApplyTheme()

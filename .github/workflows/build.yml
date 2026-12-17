@@ -107,6 +107,7 @@ jobs:
           $p = Start-Process -FilePath publish/small/MaiFigure.exe -ArgumentList '--render-settings', "$PWD/ui", '${{ matrix.theme }}' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "render-settings failed with $($p.ExitCode)" }
           Get-ChildItem ui | ForEach-Object { "$($_.Name) $($_.Length)" }
+          Get-Content ui/theme.txt | ForEach-Object { Write-Output "::notice title=theme check::$_" }
       - name: Sheet part 1
         shell: pwsh
         run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}.jpg -Title ${{ matrix.theme }} -From 0

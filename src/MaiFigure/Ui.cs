@@ -68,6 +68,7 @@ internal sealed class Toggle : CheckBox
 internal sealed class Segmented : Control
 {
     private readonly string[] _options;
+    private readonly float[] _weights; // each option's share of the width, from its text
     private int _selected;
     public event Action? Changed;
 
@@ -80,8 +81,9 @@ internal sealed class Segmented : Control
         Cursor = Cursors.Hand;
         Height = 24;
         using var bold = new Font("Segoe UI", 10f, FontStyle.Bold);
-        int cell = options.Max(o => TextRenderer.MeasureText(o, bold).Width) + 18;
-        Width = 4 + options.Length * Math.Max(52, cell);
+        var cells = options.Select(o => Math.Max(44, TextRenderer.MeasureText(o, bold).Width + 14)).ToArray();
+        Width = 4 + cells.Sum();
+        _weights = cells.Select(c => c / (float)cells.Sum()).ToArray();
     }
 
     public int Selected
@@ -92,8 +94,9 @@ internal sealed class Segmented : Control
 
     private RectangleF Cell(int i)
     {
-        float w = (Width - 4f) / _options.Length;
-        return new RectangleF(2 + i * w, 2, w, Height - 4);
+        float total = Width - 4f, x = 2;
+        for (int j = 0; j < i; j++) x += _weights[j] * total;
+        return new RectangleF(x, 2, _weights[i] * total, Height - 4);
     }
 
     protected override void OnPaint(PaintEventArgs e)
