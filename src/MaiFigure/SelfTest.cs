@@ -53,7 +53,7 @@ internal static class SelfTest
         foreach (var (_, image) in tiles) image.Dispose();
     }
 
-    private const int M = 45; // margin around the 140 px sprite, like the real canvas
+    private const int M = 51; // margin around the 140 px sprite, like the real canvas
 
     private static Bitmap Compose(SpriteSet sprites, string frame, Action<Graphics>? overlay, float sx = 1, float sy = 1, float rot = 0)
     {

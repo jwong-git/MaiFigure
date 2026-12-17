@@ -25,7 +25,7 @@ internal sealed class PetWindow : Form
     private const double HardLanding = 1500;   // px/s: landing faster than this is a hard hit
     private const double ThrowSpeed = 1500;    // px/s at release: faster than this is a throw (makes it angry)
     private const double WallHitSpeed = 600;   // px/s sideways: hitting a screen edge faster than this splats
-    private const double MarginRatio = 0.32;   // room around the sprite for effects
+    private const double MarginRatio = 0.36;   // room around the sprite for effects
     private const double HeadTopRatio = 40.0 / 256.0; // top of the head inside a frame
     private const double DrowsyTime = 1.6, YawnTime = 1.0, WakeTime = 0.7;
     private const double SplatTime = 0.25, GroundSplatTime = 0.3, SulkTime = 4, TurnBackTime = 0.2;
