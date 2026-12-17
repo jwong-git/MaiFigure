@@ -1,0 +1,126 @@
+using System.Text.Json;
+
+namespace MaiFigure;
+
+internal sealed class AppReaction
+{
+    public List<string> Match { get; set; } = new();
+    public List<string> Lines { get; set; } = new();
+    public string? Frame { get; set; }
+}
+
+internal sealed class LinesConfig
+{
+    public List<string> Greeting { get; set; } = new();
+    public string? GreetingFrame { get; set; }
+    public List<string> Click { get; set; } = new();
+    public List<string> Grabbed { get; set; } = new();
+    public List<string> Thrown { get; set; } = new();
+    public string? ThrownFrame { get; set; }
+    public List<string> Wake { get; set; } = new();
+    public List<string> Idle { get; set; } = new();
+    public List<AppReaction> Apps { get; set; } = new();
+}
+
+internal sealed class Reminder
+{
+    public string Name { get; set; } = "";
+    public double EveryMinutes { get; set; } = 60;
+    public bool Enabled { get; set; } = true;
+    public string? Frame { get; set; }
+    public List<string> Lines { get; set; } = new();
+}
+
+internal sealed class SettingsConfig
+{
+    public double SleepAfterSeconds { get; set; } = 120;
+    public double IdleChatMinMinutes { get; set; } = 3;
+    public double IdleChatMaxMinutes { get; set; } = 8;
+    public bool AppReactions { get; set; } = true;
+    public double AppReactionCooldownMinutes { get; set; } = 20;
+    public bool HideWhenFullscreen { get; set; } = true;
+    public bool BubbleOutline { get; set; } = true;
+    public List<Reminder> Reminders { get; set; } = new();
+}
+
+/// <summary>
+/// Keeps lines.json and settings.json in %APPDATA%\MaiFigure. Writes the defaults on first run,
+/// and reloads a file when it changes on disk. A broken file keeps the last good version.
+/// </summary>
+internal sealed class ConfigStore
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        PropertyNameCaseInsensitive = true,
+    };
+
+    public string Folder { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MaiFigure");
+
+    public string LinesPath => Path.Combine(Folder, "lines.json");
+    public string SettingsPath => Path.Combine(Folder, "settings.json");
+
+    public LinesConfig Lines { get; private set; }
+    public SettingsConfig Settings { get; private set; }
+
+    /// <summary>Raised with a short message when a file could not be read.</summary>
+    public event Action<string>? Problem;
+
+    private DateTime _linesStamp, _settingsStamp;
+
+    public ConfigStore()
+    {
+        // Built-in defaults first, so the pet always has something to say.
+        Lines = Parse<LinesConfig>(ReadDefault("lines.json"))!;
+        Settings = Parse<SettingsConfig>(ReadDefault("settings.json"))!;
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            if (!File.Exists(LinesPath)) File.WriteAllText(LinesPath, ReadDefault("lines.json"));
+            if (!File.Exists(SettingsPath)) File.WriteAllText(SettingsPath, ReadDefault("settings.json"));
+        }
+        catch (Exception) { /* read-only profile: run on defaults */ }
+        // The owner calls ReloadIfChanged() once it has subscribed to Problem.
+    }
+
+    /// <summary>Cheap check (two file timestamps). Call every few seconds.</summary>
+    public void ReloadIfChanged()
+    {
+        Lines = Load(LinesPath, ref _linesStamp, Lines);
+        Settings = Load(SettingsPath, ref _settingsStamp, Settings);
+    }
+
+    private T Load<T>(string path, ref DateTime stamp, T current) where T : class
+    {
+        try
+        {
+            if (!File.Exists(path)) return current;
+            var t = File.GetLastWriteTimeUtc(path);
+            if (t == stamp) return current;
+            string text = File.ReadAllText(path); // may throw IOException mid-save: retried next time
+            stamp = t;                            // past this point a broken file is reported once
+            return Parse<T>(text) ?? current;
+        }
+        catch (JsonException ex)
+        {
+            Problem?.Invoke($"I couldn't read {Path.GetFileName(path)} (line {(ex.LineNumber ?? 0) + 1}). Still using the old one!");
+            return current;
+        }
+        catch (IOException)
+        {
+            return current; // probably mid-save; try again next time
+        }
+    }
+
+    private static T? Parse<T>(string json) => JsonSerializer.Deserialize<T>(json, Options);
+
+    private static string ReadDefault(string name)
+    {
+        using var s = typeof(ConfigStore).Assembly.GetManifestResourceStream("defaults." + name)!;
+        using var r = new StreamReader(s);
+        return r.ReadToEnd();
+    }
+}

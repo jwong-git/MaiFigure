@@ -7,6 +7,7 @@ namespace MaiFigure;
 /// <summary>
 /// The pet itself: a borderless, always-on-top layered window drawn with per-pixel alpha.
 /// Fully transparent pixels let clicks fall through to whatever is behind the pet.
+/// It moves on its own (idle, walk, sleep), can be dragged and thrown, and talks through a SpeechBubble.
 /// </summary>
 internal sealed class PetWindow : Form
 {
@@ -16,9 +17,12 @@ internal sealed class PetWindow : Form
     private const double Gravity = 2600;       // px/s²
     private const double DragThreshold = 4;    // px before a press counts as a drag
     private const double WalkSpeed = 70;       // px/s at 100% scaling
-    private const double SleepAfter = 120;     // seconds without keyboard/mouse input before napping
+    private const double HardLanding = 1500;   // px/s: landing faster than this makes it dizzy
+    private const double HeadTopRatio = 40.0 / 256.0; // top of the head inside a frame
+    private const double DrowsyTime = 1.6, YawnTime = 1.0, WakeTime = 0.7;
 
     private SpriteSet? _sprites;
+    private readonly SpeechBubble _bubble = new();
     private readonly System.Windows.Forms.Timer _timer = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly Random _rng = new();
@@ -30,15 +34,14 @@ internal sealed class PetWindow : Form
 
     // Timed overlays and behaviour timers (seconds on _clock)
     private double _happyUntil, _landUntil, _blinkUntil, _nextBlink = 3;
-    private double _chatterUntil, _nextChatter = 20;
     private double _modeUntil = 5;   // when the current idle/walk spell ends
     private bool _manualNap;         // napping from the menu: only a click wakes it
     private double _sleepStart, _wakeUntil;
-    private const double DrowsyTime = 1.6, YawnTime = 1.0, WakeTime = 0.7;
 
-    /// <summary>When off, the pet stays put instead of wandering.</summary>
-    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-    public bool WalkingEnabled { get; set; } = true;
+    // Talking
+    private double _talkUntil, _reactUntil;
+    private string? _reactFrame;
+    private bool _talkMouth;         // say/reminder: mouth moves; thought: it doesn't
 
     // Drag tracking
     private Point _pressScreen;
@@ -50,8 +53,28 @@ internal sealed class PetWindow : Form
     private IntPtr _lastBitmap;
     private int _lastX = int.MinValue, _lastY = int.MinValue;
 
-    /// <summary>Raised when the user right-clicks the pet.</summary>
+    /// <summary>When off, the pet stays put instead of wandering.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public bool WalkingEnabled { get; set; } = true;
+
+    /// <summary>Seconds without keyboard/mouse input before napping.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public double SleepAfter { get; set; } = 120;
+
+    /// <summary>Draw the bubble outline (the Designer's default) or a softer outline-free bubble.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public bool BubbleOutline { get; set; } = true;
+
     public event Action<Point>? MenuRequested;
+    public event Action? Clicked;
+    public event Action? Grabbed;
+    public event Action? ThrownHard;
+    public event Action? WokeUp;
+
+    public bool IsAsleep => _mode == Mode.Sleep;
+    public bool IsBusy => _mode is Mode.Held or Mode.Falling;
+    public bool IsTalking => _bubble.IsShowing;
+    public double Now => _clock.Elapsed.TotalSeconds;
 
     public PetWindow()
     {
@@ -61,6 +84,7 @@ internal sealed class PetWindow : Form
         TopMost = true;
         Text = "MaiFigure";
         _timer.Tick += (_, _) => Tick();
+        _bubble.Dismissed += () => _bubble.Dismiss(Now);
     }
 
     protected override bool ShowWithoutActivation => true;
@@ -80,7 +104,7 @@ internal sealed class PetWindow : Form
         base.OnHandleCreated(e);
         LoadSprites(DeviceDpi);
         ResetPosition();
-        _lastTick = _clock.Elapsed.TotalSeconds;
+        _lastTick = Now;
         _timer.Interval = 16;
         _timer.Start();
     }
@@ -97,6 +121,7 @@ internal sealed class PetWindow : Form
     {
         base.OnVisibleChanged(e);
         if (Visible) { _lastBitmap = IntPtr.Zero; Render(); }
+        else _bubble.Dismiss(Now);
     }
 
     private void LoadSprites(int dpi)
@@ -117,11 +142,58 @@ internal sealed class PetWindow : Form
         Render();
     }
 
+    // ---------- talking ----------
+
+    /// <summary>
+    /// Shows a bubble. frame names an optional reaction frame (wave, thinking, dizzy...);
+    /// if the frame doesn't exist yet, say/reminder use the talking frames and thought uses idle.
+    /// </summary>
+    public void Say(string text, BubbleKind kind = BubbleKind.Say, string? frame = null)
+    {
+        if (string.IsNullOrWhiteSpace(text) || !Visible || _sprites == null) return;
+        double now = Now;
+        if (_mode == Mode.Sleep) WakeUp(now);
+        if (_mode == Mode.Walk) StartIdle(now); // stop and look at you while talking
+
+        double seconds = kind == BubbleKind.Reminder ? 30 : Math.Max(2.5, 0.06 * text.Length);
+        float scale = DeviceDpi / 96f;
+
+        // Above the head if it fits, otherwise flip below the ghost with the tail pointing up.
+        _bubble.Prepare(text, kind, scale, BubbleOutline, flipped: false, now, seconds);
+        var wa = Screen.FromHandle(Handle).WorkingArea;
+        double headTop = _y + _sprites.Size * HeadTopRatio - 8 * scale;
+        if (headTop - _bubble.ImageSize.Height < wa.Top)
+            _bubble.Prepare(text, kind, scale, BubbleOutline, flipped: true, now, seconds);
+
+        _talkUntil = now + seconds;
+        _talkMouth = kind != BubbleKind.Thought;
+        _reactFrame = frame != null && _sprites.Has(frame) ? frame : null;
+        _reactUntil = kind == BubbleKind.Thought ? _talkUntil : now + Math.Min(1.2, seconds);
+        PlaceBubble(now);
+    }
+
+    private void PlaceBubble(double now)
+    {
+        if (!_bubble.IsShowing || _sprites == null) return;
+        float scale = DeviceDpi / 96f;
+        int cx = (int)Math.Round(_x + _sprites.Size / 2.0);
+        int tipY = _bubble.Flipped
+            ? (int)Math.Round(_y + _sprites.Size * SpriteSet.BaselineRatio + 8 * scale)
+            : (int)Math.Round(_y + _sprites.Size * HeadTopRatio - 8 * scale);
+
+        // Keep the whole bubble inside the screen's working area.
+        var wa = Screen.FromHandle(Handle).WorkingArea;
+        var img = _bubble.ImageSize;
+        float ax = _bubble.TailTip.X;
+        cx = (int)Math.Clamp(cx, wa.Left + ax, Math.Max(wa.Left + ax, wa.Right - (img.Width - ax)));
+        _bubble.Place(cx, tipY, now);
+    }
+
     // ---------- main loop ----------
 
     private void Tick()
     {
-        double now = _clock.Elapsed.TotalSeconds;
+        double now = Now;
         double dt = Math.Min(0.05, now - _lastTick);
         _lastTick = now;
 
@@ -142,10 +214,12 @@ internal sealed class PetWindow : Form
 
             if (_y >= groundY)
             {
+                bool hard = _vy > HardLanding;
                 if (_vy > 400) _landUntil = now + 0.28;
                 _y = groundY;
                 _vx = _vy = 0;
                 StartIdle(now);
+                if (hard) ThrownHard?.Invoke();
             }
         }
         else if (_mode is Mode.Idle or Mode.Walk or Mode.Sleep)
@@ -155,15 +229,20 @@ internal sealed class PetWindow : Form
             else UpdateGrounded(now, dt, wa);
         }
 
+        if (now > _talkUntil) _reactFrame = null;
         Render();
+        PlaceBubble(now);
 
         // Save CPU: tick fast only while something is moving.
         int wanted = _mode switch
         {
             Mode.Held or Mode.Falling => 16,
+            _ when _bubble.Animating(now) => 16,
             Mode.Walk => 33,
             Mode.Sleep => 150,
-            _ => (now < _landUntil || now < _happyUntil) ? 16 : 100,
+            _ when now < _landUntil || now < _happyUntil => 16,
+            _ when now < _talkUntil => 66,
+            _ => 100,
         };
         if (_timer.Interval != wanted) _timer.Interval = wanted;
     }
@@ -176,11 +255,11 @@ internal sealed class PetWindow : Form
         if (_mode == Mode.Sleep)
         {
             // Wake when the user comes back (unless it was told to nap from the menu).
-            if (!_manualNap && userIdle < 1) WakeUp(now);
+            if (!_manualNap && userIdle < 1) { WakeUp(now); WokeUp?.Invoke(); }
             return;
         }
 
-        if (userIdle > SleepAfter && now >= _landUntil && now >= _happyUntil && now >= _wakeUntil)
+        if (userIdle > SleepAfter && now >= _landUntil && now >= _happyUntil && now >= _wakeUntil && now >= _talkUntil)
         {
             GoToSleep(now, manual: false);
             return;
@@ -197,17 +276,11 @@ internal sealed class PetWindow : Form
         }
         else if (_mode == Mode.Idle)
         {
-            if (WalkingEnabled && now > _modeUntil && now >= _happyUntil && now >= _chatterUntil && now >= _wakeUntil)
+            if (WalkingEnabled && now > _modeUntil && now >= _happyUntil && now >= _talkUntil && now >= _wakeUntil)
             {
                 _mode = Mode.Walk;
                 if (_rng.NextDouble() < 0.5) _facingLeft = !_facingLeft;
                 _modeUntil = now + 3 + _rng.NextDouble() * 6;
-            }
-            else if (now > _nextChatter)
-            {
-                // Hums to itself now and then (speech bubbles arrive in v0.3).
-                _chatterUntil = now + 1.2;
-                _nextChatter = now + 15 + _rng.NextDouble() * 25;
             }
         }
     }
@@ -224,6 +297,7 @@ internal sealed class PetWindow : Form
         _mode = Mode.Sleep;
         _manualNap = manual;
         _sleepStart = now;
+        _bubble.Dismiss(now);
     }
 
     private void WakeUp(double now)
@@ -237,7 +311,7 @@ internal sealed class PetWindow : Form
     public void Nap()
     {
         if (_mode is Mode.Held or Mode.Falling or Mode.Sleep) return;
-        GoToSleep(_clock.Elapsed.TotalSeconds, manual: true);
+        GoToSleep(Now, manual: true);
     }
 
     private string PickFrame(double now)
@@ -253,14 +327,15 @@ internal sealed class PetWindow : Form
                 string s = (int)(now / 0.9) % 2 == 0 ? "sleeping_01" : "sleeping_02";
                 return $"{s}+z{(int)(now / 0.5) % SpriteSet.ZzzPhases}";
             case Mode.Walk:
-                // Prefer dedicated right-facing walk art when the Designer adds it; mirror it for walking left.
+                // Prefer the right-facing walk art; it is mirrored for walking left.
                 int f = (int)(now * 6) % 4 + 1;
                 return _sprites!.Has($"walkR_0{f}") ? $"walkR_0{f}" : $"walk_0{f}";
         }
+        if (_reactFrame != null && now < _reactUntil) return _reactFrame;
         if (now < _landUntil) return "landing_squash";
         if (now < _wakeUntil) return "wake_up";
         if (now < _happyUntil) return "happy_clicked";
-        if (now < _chatterUntil) return (int)(now * 6) % 2 == 0 ? "talking_01" : "talking_02";
+        if (now < _talkUntil && _talkMouth) return (int)(now * 6) % 2 == 0 ? "talking_01" : "talking_02";
 
         if (now > _nextBlink)
         {
@@ -275,7 +350,7 @@ internal sealed class PetWindow : Form
     {
         if (_sprites == null || !IsHandleCreated) return;
         bool mirrored = _facingLeft && (_mode is Mode.Walk or Mode.Falling);
-        IntPtr bmp = _sprites.Get(PickFrame(_clock.Elapsed.TotalSeconds), mirrored);
+        IntPtr bmp = _sprites.Get(PickFrame(Now), mirrored);
         int x = (int)Math.Round(_x), y = (int)Math.Round(_y);
         if (bmp == _lastBitmap && x == _lastX && y == _lastY) return;
 
@@ -330,14 +405,16 @@ internal sealed class PetWindow : Form
             _mode = Mode.Held;
             _dragTrail.Clear();
             _timer.Interval = 16;
+            Grabbed?.Invoke();
         }
         if (_dragging)
         {
             _x = p.X - _grabDx;
             _y = p.Y - _grabDy;
-            _dragTrail.Enqueue((_clock.Elapsed.TotalSeconds, _x, _y));
+            _dragTrail.Enqueue((Now, _x, _y));
             while (_dragTrail.Count > 6) _dragTrail.Dequeue();
             Render();
+            PlaceBubble(Now);
         }
     }
 
@@ -351,7 +428,7 @@ internal sealed class PetWindow : Form
         }
         if (e.Button != MouseButtons.Left || !_pressed) return;
         _pressed = false;
-        double now = _clock.Elapsed.TotalSeconds;
+        double now = Now;
 
         if (_dragging)
         {
@@ -368,15 +445,21 @@ internal sealed class PetWindow : Form
             if (Math.Abs(_vx) > 150) _facingLeft = _vx < 0;
             _mode = Mode.Falling;
         }
+        else if (_bubble.IsShowing && _bubble.Kind == BubbleKind.Reminder)
+        {
+            _bubble.Dismiss(now); // clicking the pet also clears a reminder
+        }
+        else if (_mode == Mode.Sleep)
+        {
+            WakeUp(now);
+            WokeUp?.Invoke();
+        }
         else
         {
-            // Plain click: wake up, or a happy little hop.
-            if (_mode == Mode.Sleep) WakeUp(now);
-            else
-            {
-                _happyUntil = now + 0.8;
-                if (_mode is Mode.Idle or Mode.Walk) { _vy = -520; _mode = Mode.Falling; }
-            }
+            // Plain click: a happy little hop, then a line.
+            _happyUntil = now + 0.8;
+            if (_mode is Mode.Idle or Mode.Walk) { _vy = -520; _mode = Mode.Falling; }
+            Clicked?.Invoke();
         }
         _dragging = false;
         _timer.Interval = 16;
@@ -387,6 +470,7 @@ internal sealed class PetWindow : Form
         if (disposing)
         {
             _timer.Dispose();
+            _bubble.Dispose();
             _sprites?.Dispose();
         }
         base.Dispose(disposing);

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -6,8 +7,14 @@ namespace MaiFigure;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--render-preview")
+        {
+            SelfTest.RenderPreview(args[1]);
+            return;
+        }
+
         // Only one ghost at a time.
         using var mutex = new Mutex(true, @"Local\MaiFigure.SingleInstance", out bool first);
         if (!first) return;
@@ -17,22 +24,38 @@ internal static class Program
     }
 }
 
-/// <summary>Owns the pet window and the tray icon; the app lives as long as this does.</summary>
+/// <summary>Owns the pet window, its companion brain and the tray icon; the app lives as long as this does.</summary>
 internal sealed class PetContext : ApplicationContext
 {
     private readonly PetWindow _pet = new();
+    private readonly Companion _brain;
     private readonly NotifyIcon _tray;
     private readonly ContextMenuStrip _menu = new();
     private readonly ToolStripMenuItem _showHide;
 
     public PetContext()
     {
+        _pet.Show();
+        _brain = new Companion(_pet);
+
         _showHide = new ToolStripMenuItem("Hide", null, (_, _) => ToggleVisible());
-        _menu.Items.Add(_showHide);
         var walk = new ToolStripMenuItem("Walk around") { Checked = true, CheckOnClick = true };
         walk.CheckedChanged += (_, _) => _pet.WalkingEnabled = walk.Checked;
-        _menu.Items.Add(walk);
+        var reminders = new ToolStripMenuItem("Reminders") { Checked = true, CheckOnClick = true };
+        reminders.CheckedChanged += (_, _) => _brain.RemindersEnabled = reminders.Checked;
+        var quiet = new ToolStripMenuItem("Quiet mode") { CheckOnClick = true, ToolTipText = "No chatting on its own. It still answers clicks and reminders." };
+        quiet.CheckedChanged += (_, _) => _brain.QuietMode = quiet.Checked;
+
+        _menu.Items.Add(_showHide);
+        _menu.Items.Add("Say something", null, (_, _) => _brain.SaySomething());
         _menu.Items.Add("Nap now", null, (_, _) => _pet.Nap());
+        _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add(walk);
+        _menu.Items.Add(reminders);
+        _menu.Items.Add(quiet);
+        _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add("Edit lines...", null, (_, _) => OpenInNotepad(_brain.LinesPath));
+        _menu.Items.Add("Edit settings and reminders...", null, (_, _) => OpenInNotepad(_brain.SettingsPath));
         _menu.Items.Add("Bring back to screen", null, (_, _) => { ShowPet(); _pet.ResetPosition(); });
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add("Quit", null, (_, _) => ExitThread());
@@ -45,9 +68,7 @@ internal sealed class PetContext : ApplicationContext
             Visible = true,
         };
         _tray.DoubleClick += (_, _) => { ShowPet(); _pet.ResetPosition(); };
-
         _pet.MenuRequested += p => _menu.Show(p);
-        _pet.Show();
     }
 
     private static Icon LoadIcon()
@@ -56,15 +77,22 @@ internal sealed class PetContext : ApplicationContext
         return s != null ? new Icon(s) : SystemIcons.Application;
     }
 
+    private static void OpenInNotepad(string path)
+    {
+        try { Process.Start(new ProcessStartInfo("notepad.exe", $"\"{path}\"") { UseShellExecute = false }); }
+        catch (Exception) { /* nothing to do */ }
+    }
+
     private void ShowPet()
     {
+        _brain.UserHidden = false;
         if (!_pet.Visible) _pet.Show();
         _showHide.Text = "Hide";
     }
 
     private void ToggleVisible()
     {
-        if (_pet.Visible) { _pet.Hide(); _showHide.Text = "Show"; }
+        if (_pet.Visible) { _brain.UserHidden = true; _pet.Hide(); _showHide.Text = "Show"; }
         else ShowPet();
     }
 
@@ -73,6 +101,7 @@ internal sealed class PetContext : ApplicationContext
         _tray.Visible = false;
         _tray.Dispose();
         _menu.Dispose();
+        _brain.Dispose();
         _pet.Close();
         _pet.Dispose();
         base.ExitThreadCore();

@@ -1,0 +1,31 @@
+{
+  // MaiFigure settings. Save the file and the ghost picks up changes within a few seconds.
+
+  // Seconds without keyboard or mouse input before the ghost falls asleep.
+  "sleep_after_seconds": 120,
+
+  // The ghost says a random "idle" line every this many minutes (a random time in between).
+  "idle_chat_min_minutes": 3,
+  "idle_chat_max_minutes": 8,
+
+  // React when you switch to an app listed in lines.json. The same app gets at most one line per cooldown.
+  "app_reactions": true,
+  "app_reaction_cooldown_minutes": 20,
+
+  // When a game or video is fullscreen, hide the ghost (true) or just keep it quiet (false).
+  "hide_when_fullscreen": true,
+
+  // Speech bubble style: true = dark outline (default), false = softer look without the outline.
+  "bubble_outline": true,
+
+  // Repeating reminders. Set "enabled": false to turn one off, or add your own.
+  // A reminder waits if you're away from the PC or in fullscreen, and pops up when you're back.
+  "reminders": [
+    { "name": "Water", "every_minutes": 60, "enabled": true, "frame": "wave",
+      "lines": ["Time to drink some water!", "Hydration check! Have a sip."] },
+    { "name": "Stretch", "every_minutes": 45, "enabled": true, "frame": "wave",
+      "lines": ["Stand up and stretch for a minute!", "Roll your shoulders, it feels nice."] },
+    { "name": "Eyes", "every_minutes": 20, "enabled": false,
+      "lines": ["20-20-20: look at something far away for 20 seconds."] }
+  ]
+}

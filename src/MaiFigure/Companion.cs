@@ -1,0 +1,158 @@
+namespace MaiFigure;
+
+/// <summary>
+/// Decides what the pet says and when: greetings, click replies, idle musings, reminders and
+/// reactions to the app in front. Everything runs locally from lines.json and settings.json.
+/// </summary>
+internal sealed class Companion : IDisposable
+{
+    private readonly PetWindow _pet;
+    private readonly ConfigStore _store = new();
+    private readonly ForegroundWatcher _fg = new();
+    private readonly System.Windows.Forms.Timer _timer = new() { Interval = 1000 };
+    private readonly Random _rng = new();
+
+    private readonly Dictionary<string, double> _reminderDue = new();
+    private readonly Dictionary<string, double> _appCooldown = new();
+    private double _nextIdleChat, _nextReload, _greetAt;
+    private bool _hiddenForFullscreen;
+
+    public bool RemindersEnabled { get; set; } = true;
+    public bool QuietMode { get; set; }
+
+    /// <summary>True when the user hid the pet from the menu (so fullscreen logic must not show it).</summary>
+    public bool UserHidden { get; set; }
+
+    public string LinesPath => _store.LinesPath;
+    public string SettingsPath => _store.SettingsPath;
+    public string Folder => _store.Folder;
+
+    public Companion(PetWindow pet)
+    {
+        _pet = pet;
+        _store.Problem += msg => _pet.Say(msg, BubbleKind.Say, "sad");
+        _store.ReloadIfChanged();
+        _pet.Clicked += () => Say(_store.Lines.Click, BubbleKind.Say, null);
+        _pet.Grabbed += () => { if (_rng.NextDouble() < 0.5) Say(_store.Lines.Grabbed, BubbleKind.Say, "surprised"); };
+        _pet.ThrownHard += () => Say(_store.Lines.Thrown, BubbleKind.Say, _store.Lines.ThrownFrame ?? "dizzy");
+        _pet.WokeUp += () => { if (_rng.NextDouble() < 0.5) Say(_store.Lines.Wake, BubbleKind.Say, null); };
+
+        double now = _pet.Now;
+        _greetAt = now + 1.5;
+        ApplySettings(now);
+        _timer.Tick += (_, _) => Tick();
+        _timer.Start();
+    }
+
+    /// <summary>Says a random idle line right now (tray menu).</summary>
+    public void SaySomething() => Say(_store.Lines.Idle, BubbleKind.Say, null);
+
+    private void Say(List<string> lines, BubbleKind kind, string? frame)
+    {
+        if (lines.Count == 0) return;
+        _pet.Say(lines[_rng.Next(lines.Count)], kind, frame);
+    }
+
+    private void ApplySettings(double now)
+    {
+        var s = _store.Settings;
+        _pet.SleepAfter = Math.Max(10, s.SleepAfterSeconds);
+        _pet.BubbleOutline = s.BubbleOutline;
+        ScheduleIdleChat(now);
+
+        // Keep existing countdowns; start new reminders from now.
+        var names = new HashSet<string>();
+        foreach (var r in s.Reminders)
+        {
+            names.Add(r.Name);
+            if (!_reminderDue.ContainsKey(r.Name)) _reminderDue[r.Name] = now + Minutes(r.EveryMinutes);
+        }
+        foreach (var gone in _reminderDue.Keys.Where(k => !names.Contains(k)).ToList()) _reminderDue.Remove(gone);
+    }
+
+    private void ScheduleIdleChat(double now)
+    {
+        var s = _store.Settings;
+        double lo = Math.Max(0.5, s.IdleChatMinMinutes), hi = Math.Max(lo, s.IdleChatMaxMinutes);
+        _nextIdleChat = now + Minutes(lo + _rng.NextDouble() * (hi - lo));
+    }
+
+    private static double Minutes(double m) => Math.Max(0.5, m) * 60;
+
+    private void Tick()
+    {
+        double now = _pet.Now;
+
+        if (now >= _nextReload)
+        {
+            _nextReload = now + 3;
+            var before = (_store.Lines, _store.Settings);
+            _store.ReloadIfChanged();
+            if (!ReferenceEquals(before.Settings, _store.Settings)) ApplySettings(now);
+        }
+
+        bool appChanged = _fg.Poll(_pet.IsHandleCreated ? _pet.Handle : IntPtr.Zero);
+        HandleFullscreen();
+
+        bool away = Native.UserIdleSeconds() > 300;
+        bool canTalk = _pet.Visible && !_fg.Fullscreen && !_pet.IsBusy;
+
+        if (_greetAt > 0 && now >= _greetAt && canTalk)
+        {
+            _greetAt = 0;
+            Say(_store.Lines.Greeting, BubbleKind.Say, _store.Lines.GreetingFrame ?? "wave");
+            return;
+        }
+
+        // Reminders wait while you're away or in fullscreen, then pop up when you're back.
+        if (RemindersEnabled && canTalk && !away)
+        {
+            foreach (var r in _store.Settings.Reminders)
+            {
+                if (!r.Enabled || r.Lines.Count == 0 || !_reminderDue.TryGetValue(r.Name, out var due) || now < due) continue;
+                _reminderDue[r.Name] = now + Minutes(r.EveryMinutes);
+                Say(r.Lines, BubbleKind.Reminder, r.Frame ?? "thinking");
+                return; // one bubble at a time
+            }
+        }
+
+        if (QuietMode || !canTalk || _pet.IsAsleep || _pet.IsTalking) return;
+
+        if (appChanged && _store.Settings.AppReactions && TryReactToApp(now)) return;
+
+        if (now >= _nextIdleChat)
+        {
+            ScheduleIdleChat(now);
+            if (!away) Say(_store.Lines.Idle, BubbleKind.Thought, null);
+        }
+    }
+
+    private bool TryReactToApp(double now)
+    {
+        string app = _fg.App;
+        if (app.Length == 0) return false;
+        var hit = _store.Lines.Apps.FirstOrDefault(a => a.Match.Any(m => string.Equals(m, app, StringComparison.OrdinalIgnoreCase)));
+        if (hit == null || hit.Lines.Count == 0) return false;
+        if (_appCooldown.TryGetValue(app, out var until) && now < until) return false;
+        _appCooldown[app] = now + Minutes(_store.Settings.AppReactionCooldownMinutes);
+        Say(hit.Lines, BubbleKind.Thought, hit.Frame);
+        return true;
+    }
+
+    private void HandleFullscreen()
+    {
+        bool hide = _store.Settings.HideWhenFullscreen && _fg.Fullscreen;
+        if (hide && _pet.Visible && !UserHidden)
+        {
+            _pet.Hide();
+            _hiddenForFullscreen = true;
+        }
+        else if (!hide && _hiddenForFullscreen)
+        {
+            _hiddenForFullscreen = false;
+            if (!UserHidden) _pet.Show();
+        }
+    }
+
+    public void Dispose() => _timer.Dispose();
+}

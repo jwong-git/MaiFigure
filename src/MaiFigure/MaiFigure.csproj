@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>MaiFigure</AssemblyName>
     <RootNamespace>MaiFigure</RootNamespace>
-    <Version>0.2.2</Version>
+    <Version>0.3.0</Version>
     <ApplicationIcon>..\..\assets\ghost.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <!-- Keep the footprint small -->
@@ -23,6 +23,7 @@
   <ItemGroup>
     <EmbeddedResource Include="..\..\assets\frames\*.png" LogicalName="frames.%(Filename).png" />
     <EmbeddedResource Include="..\..\assets\ghost.ico" LogicalName="ghost.ico" />
+    <EmbeddedResource Include="..\..\assets\defaults\*.json" LogicalName="defaults.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

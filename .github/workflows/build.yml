@@ -21,6 +21,18 @@ jobs:
       - name: Publish standalone exe (no install needed)
         run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish/standalone
 
+      - name: Self-test - render code-drawn graphics
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath publish/small/MaiFigure.exe -ArgumentList '--render-preview', "$PWD/render-preview" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "render-preview failed with $($p.ExitCode)" }
+          Get-ChildItem render-preview | Measure-Object | ForEach-Object { "Rendered $($_.Count) images" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-preview
+          path: render-preview/
+
       - uses: actions/upload-artifact@v4
         with:
           name: MaiFigure-small

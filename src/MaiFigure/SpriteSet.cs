@@ -58,7 +58,24 @@ internal sealed class SpriteSet : IDisposable
 
     private static IntPtr Render(Bitmap src, int size, bool mirror, Action<Graphics>? overlay)
     {
-        using var dst = new Bitmap(size, size, PixelFormat.Format32bppArgb);
+        using var dst = RenderBitmap(src, size, mirror, overlay);
+        // GetHbitmap with a transparent background yields a 32-bit premultiplied DIB,
+        // which is what UpdateLayeredWindow with ULW_ALPHA expects.
+        return dst.GetHbitmap(Color.FromArgb(0));
+    }
+
+    /// <summary>Used by the --render-preview self-test to save a sleeping frame with its Zzz.</summary>
+    internal static Bitmap RenderSleepPreview(int size, int phase)
+    {
+        var asm = typeof(SpriteSet).Assembly;
+        using var stream = asm.GetManifestResourceStream("frames.sleeping_01.png")!;
+        using var src = new Bitmap(stream);
+        return RenderBitmap(src, size, false, g => DrawZzz(g, size, phase));
+    }
+
+    private static Bitmap RenderBitmap(Bitmap src, int size, bool mirror, Action<Graphics>? overlay)
+    {
+        var dst = new Bitmap(size, size, PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(dst))
         {
             g.Clear(Color.Transparent);
@@ -80,9 +97,7 @@ internal sealed class SpriteSet : IDisposable
                 overlay(g);
             }
         }
-        // GetHbitmap with a transparent background yields a 32-bit premultiplied DIB,
-        // which is what UpdateLayeredWindow with ULW_ALPHA expects.
-        return dst.GetHbitmap(Color.FromArgb(0));
+        return dst;
     }
 
     /// <summary>Three z's drifting up from the top-right of the head. The art leaves room above the head.</summary>

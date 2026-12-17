@@ -1,0 +1,47 @@
+{
+  // Everything MaiFigure says. Edit freely, then save: the ghost reloads it within a few seconds.
+  // Each list is picked from at random. "frame" names an animation frame to show while talking
+  // (for example wave, thinking, surprised, sad, dizzy, happy_clicked). If the frame doesn't exist,
+  // it just uses its talking animation.
+
+  "greeting": ["Hi! I'm here if you need me.", "Boo! Did you miss me?", "Good to see you!"],
+  "greeting_frame": "wave",
+
+  "click": ["Hehe, that tickles!", "Boo!", "Pat pat!", "Hi there!", "I'm watching you work~", "Need something?"],
+  "grabbed": ["Whoa!", "Where are we going?", "Wheee!"],
+  "thrown": ["The world is spinning...", "Again! Again!", "Ouch, my sheet!"],
+  "thrown_frame": "dizzy",
+  "wake": ["Huh? I was awake!", "Five more minutes...", "Oh, you're back!"],
+  "idle": ["Hmm-hmm-hmm~", "Don't forget to stretch!", "I like it down here.", "Nice screen you have.", "Remember to blink!"],
+
+  "apps": [
+    {
+      "match": ["code", "devenv", "rider64", "idea64", "pycharm64", "notepad++"],
+      "lines": ["Ooh, coding? Good luck with the bugs!", "Remember to save your work!", "I believe in you, it'll compile!"],
+      "frame": "thinking"
+    },
+    {
+      "match": ["steam", "steamwebhelper", "epicgameslauncher", "riotclientservices", "leagueclient", "minecraft", "battle.net"],
+      "lines": ["Game time! Can I watch?", "Go win one for me!", "Don't stay up too late!"],
+      "frame": "surprised"
+    },
+    {
+      "match": ["chrome", "msedge", "firefox", "opera", "brave"],
+      "lines": ["What are we looking up?", "Don't fall down a rabbit hole!"]
+    },
+    {
+      "match": ["spotify"],
+      "lines": ["Ooh, music! I love this one.", "Can I pick the next song?"]
+    },
+    {
+      "match": ["discord", "whatsapp", "telegram", "line"],
+      "lines": ["Say hi to your friends for me!"],
+      "frame": "wave"
+    },
+    {
+      "match": ["winword", "excel", "powerpnt", "outlook", "onenote"],
+      "lines": ["Work mode! You've got this.", "Take a little break after this one."],
+      "frame": "thinking"
+    }
+  ]
+}
