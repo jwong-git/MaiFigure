@@ -19,7 +19,9 @@ jobs:
         run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish/small
 
       - name: Publish standalone exe (no install needed)
-        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish/standalone
+        # Not compressed on purpose: compression made the app unpack itself into RAM (+40 MB).
+        # The download is a zip either way, so it stays about the same size.
+        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -o publish/standalone
 
       - name: Self-test - render code-drawn graphics
         shell: pwsh
@@ -51,23 +53,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Publish variants
+      - name: Publish the two shipped builds
         shell: pwsh
         run: |
           dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o v/small
-          dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -p:PublishReadyToRun=true -o v/small-r2r
-          dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o v/standalone
-          dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -o v/standalone-uncompressed
-          dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:PublishReadyToRun=true -o v/standalone-r2r
-          Get-ChildItem v -Recurse -Filter MaiFigure.exe | ForEach-Object { "$($_.Directory.Name): $([math]::Round($_.Length/1MB,1)) MB" }
+          dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -o v/standalone
       - name: Measure
         shell: pwsh
         run: |
           ./tools/measure-ram.ps1 -Exe v/small/MaiFigure.exe -Label "small"
-          ./tools/measure-ram.ps1 -Exe v/small-r2r/MaiFigure.exe -Label "small R2R"
-          ./tools/measure-ram.ps1 -Exe v/standalone/MaiFigure.exe -Label "standalone (current)"
-          ./tools/measure-ram.ps1 -Exe v/standalone-uncompressed/MaiFigure.exe -Label "standalone uncompressed"
-          ./tools/measure-ram.ps1 -Exe v/standalone-r2r/MaiFigure.exe -Label "standalone R2R"
-          ./tools/measure-ram.ps1 -Exe v/small/MaiFigure.exe -Label "small gen0 4MB" -Env "DOTNET_GCgen0size=0x400000"
-          ./tools/measure-ram.ps1 -Exe v/small/MaiFigure.exe -Label "small heap limit 64MB" -Env "DOTNET_GCHeapHardLimit=0x4000000"
+          ./tools/measure-ram.ps1 -Exe v/standalone/MaiFigure.exe -Label "standalone"
           Get-ChildItem v -Recurse -Filter MaiFigure.exe | ForEach-Object { Write-Output "::notice title=Size $($_.Directory.Name)::$([math]::Round($_.Length/1MB,1)) MB" }

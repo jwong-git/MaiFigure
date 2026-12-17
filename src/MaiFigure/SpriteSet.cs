@@ -33,14 +33,14 @@ internal sealed class SpriteSet : IDisposable
             using var stream = asm.GetManifestResourceStream(res)!;
             using var src = new Bitmap(stream);
             _frames[name] = Render(src, size, mirror: false, null);
-            _frames[name + "@L"] = Render(src, size, mirror: true, null);
+            // Only frames used while moving left need a mirrored copy (saves memory).
+            if (NeedsMirror(name)) _frames[name + "@L"] = Render(src, size, mirror: true, null);
 
             if (name.StartsWith("sleeping_"))
                 for (int p = 0; p < ZzzPhases; p++)
                 {
                     int phase = p;
                     _frames[$"{name}+z{p}"] = Render(src, size, false, g => DrawZzz(g, size, phase));
-                    _frames[$"{name}+z{p}@L"] = Render(src, size, true, g => DrawZzz(g, size, phase));
                 }
         }
         if (!_frames.ContainsKey("idle_01_up"))
@@ -48,6 +48,9 @@ internal sealed class SpriteSet : IDisposable
     }
 
     public bool Has(string name) => _frames.ContainsKey(name);
+
+    private static bool NeedsMirror(string name) =>
+        name.StartsWith("walk") || name is "falling" or "happy_clicked" or "held_dragged";
 
     /// <summary>Returns the GDI bitmap for a frame, falling back to the idle frame.</summary>
     public IntPtr Get(string name, bool mirrored = false)

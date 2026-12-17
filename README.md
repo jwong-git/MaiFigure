@@ -5,7 +5,7 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
 ## Run it
 
 1. Open the **Actions** tab on GitHub, pick the latest green run, and download an artifact:
-   - **MaiFigure-standalone**: about 50 MB and runs anywhere. Use this one to share with friends.
+   - **MaiFigure-standalone**: about 45 MB to download (112 MB unzipped) and runs anywhere. Use this one to share with friends.
    - **MaiFigure-small**: about 1 MB, but needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
 2. Unzip it and run `MaiFigure.exe`. Windows SmartScreen may warn you because the exe isn't signed. Click **More info**, then **Run anyway**.
 
