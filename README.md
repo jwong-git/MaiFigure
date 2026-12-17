@@ -22,11 +22,17 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
 - **Reminders**: drink water every 60 min and stretch every 45 min by default. They wait while you're away or in fullscreen. Click the bubble or the ghost to dismiss one.
 - **App reactions**: a line when you switch to VS Code, Steam, a browser, Spotify, Discord, Office and more. Only the app's process name is checked, and nothing leaves your PC.
 - **Fullscreen**: hides while a game or video is fullscreen, and comes back afterwards.
+- **Settings window** (tray > Settings...): General, Behaviour, Chat, Reminders and About pages, with Save/Cancel. Add, edit and test reminders there.
+- **Light, dark or follow Windows** theme for the settings window, speech bubbles and tray menu. The ghost itself never changes.
 - Right-click it, or use the tray icon, for Hide, Say something, Nap now, Walk around, Reminders, Quiet mode, Typing bounce, Start with Windows, Edit lines, Edit settings, Bring back and Quit. The toggles are saved to settings.json, so they stick after a restart.
+
+### Share it with friends
+
+Actions tab > **Build Windows exe** > **Run workflow**, type a version such as `v0.5.0` in the box, and run it. That makes a GitHub Release with `MaiFigure-v0.5.0.zip` (the standalone exe plus a readme with the SmartScreen steps). The repo is private, so download the zip yourself and send it on.
 
 ### Make it your own
 
-Use **Edit lines...** and **Edit settings and reminders...** from the menu, or open `%APPDATA%\MaiFigure\`.
+Use **Settings...**, or **Edit lines...** and **Edit settings and reminders...** for the raw files,, or open `%APPDATA%\MaiFigure\`.
 
 - `lines.json` holds everything it says, plus which apps it reacts to.
 - `settings.json` holds the sleep time, chat frequency, reminders and bubble style (`"bubble_outline": false` gives a softer look).
