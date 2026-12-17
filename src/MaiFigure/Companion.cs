@@ -11,6 +11,12 @@ internal sealed class Companion : IDisposable
     private readonly ForegroundWatcher _fg = new();
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 1000 };
     private readonly Random _rng = new();
+    private readonly KeyboardHook _keys;
+    private bool? _typingFromSettings;
+
+    /// <summary>Typing bounce on/off (tray). Starts from settings.json.</summary>
+    public bool TypingBounce { get => _keys.Enabled; set => _keys.Enabled = value; }
+    public event Action? TypingBounceChanged;
 
     private readonly Dictionary<string, double> _reminderDue = new();
     private readonly Dictionary<string, double> _appCooldown = new();
@@ -42,6 +48,9 @@ internal sealed class Companion : IDisposable
         _pet.ThrownHard += () => Say(_store.Lines.Thrown, BubbleKind.Say, _store.Lines.ThrownFrame ?? "dizzy");
         _pet.Shaken += () => Say(_store.Lines.Shaken.Count > 0 ? _store.Lines.Shaken : _store.Lines.Thrown, BubbleKind.Say, "dizzy");
         _pet.Touched += () => _ignoredSince = _pet.Now;
+        _pet.AngryOver += () => Say(_store.Lines.Angry, BubbleKind.Say, null);
+        _pet.SulkPoked += () => Say(_store.Lines.SulkPoked.Count > 0 ? _store.Lines.SulkPoked : new List<string> { "Hmph." }, BubbleKind.Say, null);
+        _keys = new KeyboardHook(_pet.TypingPulse);
         _pet.WokeUp += () => { if (_rng.NextDouble() < 0.5) Say(_store.Lines.Wake, BubbleKind.Say, null); };
 
         double now = _pet.Now;
@@ -66,6 +75,12 @@ internal sealed class Companion : IDisposable
         var s = _store.Settings;
         _pet.SleepAfter = Math.Max(10, s.SleepAfterSeconds);
         _pet.BubbleOutline = s.BubbleOutline;
+        if (_typingFromSettings != s.TypingBounce)
+        {
+            _typingFromSettings = s.TypingBounce;
+            _keys.Enabled = s.TypingBounce;
+            TypingBounceChanged?.Invoke();
+        }
         ScheduleIdleChat(now);
 
         // Keep existing countdowns; start new reminders from now.
@@ -202,5 +217,9 @@ internal sealed class Companion : IDisposable
         if (!_pet.Visible) _pet.Show();
     }
 
-    public void Dispose() => _timer.Dispose();
+    public void Dispose()
+    {
+        _timer.Dispose();
+        _keys.Dispose();
+    }
 }

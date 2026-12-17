@@ -24,6 +24,9 @@
   // Speech bubble style: true = dark outline (default), false = softer look without the outline.
   "bubble_outline": true,
 
+  // The ghost bounces a little while you type. It only counts key presses, never which keys.
+  "typing_bounce": true,
+
   // Repeating reminders. Set "enabled": false to turn one off, or add your own.
   // A reminder waits if you're away from the PC or in fullscreen, and pops up when you're back.
   "reminders": [

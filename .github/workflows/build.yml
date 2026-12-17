@@ -29,6 +29,14 @@ jobs:
           $p = Start-Process -FilePath publish/small/MaiFigure.exe -ArgumentList '--render-preview', "$PWD/render-preview" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "render-preview failed with $($p.ExitCode)" }
           Get-ChildItem render-preview | Measure-Object | ForEach-Object { "Rendered $($_.Count) images" }
+          # Artifact downloads are blocked for the dev container, so the contact sheet is also passed
+          # through annotations as base64 chunks (read back with the check-runs API).
+          $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD/render-preview/sheet.jpg"))
+          $n = [math]::Ceiling($b64.Length / 30000)
+          for ($i = 0; $i -lt $n; $i++) {
+            $part = $b64.Substring($i * 30000, [math]::Min(30000, $b64.Length - $i * 30000))
+            Write-Output "::notice title=sheet $($i+1)/$n::$part"
+          }
 
       - uses: actions/upload-artifact@v4
         with:

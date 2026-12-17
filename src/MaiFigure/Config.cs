@@ -22,6 +22,8 @@ internal sealed class LinesConfig
     public List<string> Ignored { get; set; } = new();
     public string? IgnoredFrame { get; set; }
     public List<string> Shaken { get; set; } = new();
+    public List<string> Angry { get; set; } = new();
+    public List<string> SulkPoked { get; set; } = new();
     public List<AppReaction> Apps { get; set; } = new();
 }
 
@@ -45,6 +47,7 @@ internal sealed class SettingsConfig
     public double AppReactionCooldownMinutes { get; set; } = 20;
     public bool HideWhenFullscreen { get; set; } = true;
     public bool BubbleOutline { get; set; } = true;
+    public bool TypingBounce { get; set; } = true;
     public List<Reminder> Reminders { get; set; } = new();
 }
 

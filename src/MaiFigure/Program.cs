@@ -52,6 +52,10 @@ internal sealed class PetContext : ApplicationContext
         reminders.CheckedChanged += (_, _) => _brain.RemindersEnabled = reminders.Checked;
         var quiet = new ToolStripMenuItem("Quiet mode") { CheckOnClick = true, ToolTipText = "No chatting on its own. It still answers clicks and reminders." };
         quiet.CheckedChanged += (_, _) => _brain.QuietMode = quiet.Checked;
+        var typing = new ToolStripMenuItem("Typing bounce") { CheckOnClick = true, Checked = _brain.TypingBounce,
+            ToolTipText = "Bounces while you type. Only counts key presses, never which keys." };
+        typing.CheckedChanged += (_, _) => _brain.TypingBounce = typing.Checked;
+        _brain.TypingBounceChanged += () => typing.Checked = _brain.TypingBounce;
 
         _menu.Items.Add(_showHide);
         _menu.Items.Add("Say something", null, (_, _) => _brain.SaySomething());
@@ -60,6 +64,7 @@ internal sealed class PetContext : ApplicationContext
         _menu.Items.Add(walk);
         _menu.Items.Add(reminders);
         _menu.Items.Add(quiet);
+        _menu.Items.Add(typing);
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add("Edit lines...", null, (_, _) => OpenInNotepad(_brain.LinesPath));
         _menu.Items.Add("Edit settings and reminders...", null, (_, _) => OpenInNotepad(_brain.SettingsPath));

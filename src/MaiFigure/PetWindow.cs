@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 namespace MaiFigure;
@@ -7,21 +8,32 @@ namespace MaiFigure;
 /// <summary>
 /// The pet itself: a borderless, always-on-top layered window drawn with per-pixel alpha.
 /// Fully transparent pixels let clicks fall through to whatever is behind the pet.
-/// It moves on its own (idle, walk, sleep), can be dragged and thrown, and talks through a SpeechBubble.
+/// It moves on its own (idle, walk, sleep), can be dragged and thrown (with impacts and a temper),
+/// and talks through a SpeechBubble.
+///
+/// Drawing: every frame is composed into one reusable canvas (sprite + transforms + effects) that is
+/// a little larger than the sprite, so effects can spill outside it. _x/_y are the sprite's top-left.
 /// </summary>
 internal sealed class PetWindow : Form
 {
-    private enum Mode { Idle, Walk, Sleep, Held, Falling }
+    private enum Mode { Idle, Walk, Sleep, Held, Falling, Splat, Angry, Sulk }
 
     private const int BaseSize = 140;          // pet size in pixels at 100% scaling
     private const double Gravity = 2600;       // px/s²
     private const double DragThreshold = 4;    // px before a press counts as a drag
     private const double WalkSpeed = 70;       // px/s at 100% scaling
-    private const double HardLanding = 1500;   // px/s: landing faster than this makes it dizzy
+    private const double HardLanding = 1500;   // px/s: landing faster than this is a hard hit
+    private const double ThrowSpeed = 1500;    // px/s at release: faster than this is a throw (makes it angry)
+    private const double WallHitSpeed = 600;   // px/s sideways: hitting a screen edge faster than this splats
+    private const double MarginRatio = 0.32;   // room around the sprite for effects
     private const double HeadTopRatio = 40.0 / 256.0; // top of the head inside a frame
     private const double DrowsyTime = 1.6, YawnTime = 1.0, WakeTime = 0.7;
+    private const double SplatTime = 0.25, GroundSplatTime = 0.3, SulkTime = 4, TurnBackTime = 0.2;
 
     private SpriteSet? _sprites;
+    private Canvas? _canvas;
+    private int _margin;
+    private readonly Effects _effects = new();
     private readonly SpeechBubble _bubble = new();
     private readonly System.Windows.Forms.Timer _timer = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -43,6 +55,16 @@ internal sealed class PetWindow : Form
     private string? _reactFrame;
     private bool _talkMouth;         // say/reminder: mouth moves; thought: it doesn't
 
+    // Throw, impact, temper, sulk
+    private bool _thrown;            // released fast: angry once it lands
+    private int _splatSide;          // -1 left wall, +1 right wall
+    private double _splatUntil, _groundSplatUntil, _angryFrom, _angryUntil, _sulkUntil, _turnBackUntil;
+    private bool _sulkAfterAngry, _sulkPoked;
+    private readonly Queue<double> _throwTimes = new();
+
+    // Typing squash
+    private double _squashAt = double.MinValue;
+
     // Drag tracking
     private Point _pressScreen;
     private double _grabDx, _grabDy;
@@ -53,9 +75,11 @@ internal sealed class PetWindow : Form
     private double _shakeAnchorX;
     private bool _wasShaken, _shakenPending;
 
-    // What was last drawn, so we only call UpdateLayeredWindow when something changed
-    private IntPtr _lastBitmap;
+    // What was last drawn and where, so we only redraw or move when something changed
+    private string _lastKey = "";
     private int _lastX = int.MinValue, _lastY = int.MinValue;
+
+    private double _nextDrawErrorLog, _nextHealthLog = 60, _nextWatchdog = 5, _nextKeepOnTop;
 
     /// <summary>When off, the pet stays put instead of wandering.</summary>
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -69,19 +93,28 @@ internal sealed class PetWindow : Form
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool BubbleOutline { get; set; } = true;
 
+    /// <summary>Set by the companion: false while the user or the fullscreen rule wants the ghost hidden.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public Func<bool>? ShouldBeVisible { get; set; }
+
     public event Action<Point>? MenuRequested;
     public event Action? Clicked;
     public event Action? Grabbed;
     public event Action? ThrownHard;
     public event Action? Shaken;
+    /// <summary>Raised when an angry spell ends (the companion says a cross line).</summary>
+    public event Action? AngryOver;
+    /// <summary>Raised once if the user clicks the ghost while it sulks.</summary>
+    public event Action? SulkPoked;
     /// <summary>Any click or drag on the pet.</summary>
     public event Action? Touched;
     public event Action? WokeUp;
 
     public bool IsAsleep => _mode == Mode.Sleep;
-    public bool IsBusy => _mode is Mode.Held or Mode.Falling;
+    public bool IsBusy => _mode is Mode.Held or Mode.Falling or Mode.Splat or Mode.Angry or Mode.Sulk;
     public bool IsTalking => _bubble.IsShowing;
     public double Now => _clock.Elapsed.TotalSeconds;
+    private float U => _sprites!.Size / 256f;   // one sprite unit in pixels
 
     public PetWindow()
     {
@@ -94,96 +127,6 @@ internal sealed class PetWindow : Form
         _bubble.Dismissed += () => _bubble.Dismiss(Now);
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
-    }
-
-    private void OnDisplayChanged(object? sender, EventArgs e)
-    {
-        Log.Write("Display settings changed");
-        Redraw();
-        EnsureOnScreen();
-    }
-
-    private void OnSessionSwitch(object? sender, Microsoft.Win32.SessionSwitchEventArgs e)
-    {
-        if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock or Microsoft.Win32.SessionSwitchReason.ConsoleConnect
-            or Microsoft.Win32.SessionSwitchReason.RemoteConnect)
-        {
-            Log.Write($"Session: {e.Reason}");
-            Redraw();
-            EnsureOnScreen();
-            KeepOnTop();
-        }
-    }
-
-    private double _nextDrawErrorLog, _nextHealthLog = 60, _nextWatchdog = 5;
-
-    /// <summary>Set by the companion: false while the user or the fullscreen rule wants the ghost hidden.</summary>
-    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-    public Func<bool>? ShouldBeVisible { get; set; }
-
-    /// <summary>
-    /// Safety net, run from the ghost's own timer (which kept going in the v0.3.1 log): if the ghost
-    /// should be visible but Windows says it isn't, show it again, whatever WinForms thinks.
-    /// </summary>
-    private void Watchdog(double now)
-    {
-        _nextWatchdog = now + 2;
-        bool want = ShouldBeVisible?.Invoke() ?? true;
-        bool shown = Native.IsWindowVisible(Handle);
-        if (want && !shown)
-        {
-            Log.Write($"Watchdog: ghost should be visible but isn't (WinForms says {Visible}); showing it again");
-            if (!Visible) Show();
-            Native.ShowWindow(Handle, Native.SW_SHOWNOACTIVATE);
-            Redraw();
-            KeepOnTop();
-        }
-        if (want && shown) EnsureOnScreen();
-        if (now >= _nextKeepOnTop) { _nextKeepOnTop = now + 5; KeepOnTop(); }
-    }
-
-    private double _nextKeepOnTop;
-
-    /// <summary>Every 5 minutes: a one-line health check in the log, to catch leaks or a lost window.</summary>
-    private void LogHealth(double now)
-    {
-        _nextHealthLog = now + 300;
-        var (gdi, user) = Native.GuiObjects();
-        bool onTop = (Native.GetWindowLong(Handle, Native.GWL_EXSTYLE) & Native.WS_EX_TOPMOST) != 0;
-        bool layered = (Native.GetWindowLong(Handle, Native.GWL_EXSTYLE) & Native.WS_EX_LAYERED) != 0;
-        using var me = Process.GetCurrentProcess();
-        long ws = me.WorkingSet64 >> 20, priv = me.PrivateMemorySize64 >> 20, heap = GC.GetTotalMemory(false) >> 20;
-        Log.Write($"Health: up {now / 60:0} min, mode {_mode}, pos {(int)_x},{(int)_y}, visible {Visible}/{Native.IsWindowVisible(Handle)}, " +
-                  $"topmost {onTop}, layered {layered}, GDI {gdi}, USER {user}, RAM working set {ws} MB, private {priv} MB, .NET heap {heap} MB");
-        if (gdi > 3000) Log.Write("Warning: GDI object count is high, possible leak");
-    }
-
-    /// <summary>Forces the next frame to be pushed to the screen again.</summary>
-    private void Redraw()
-    {
-        _lastBitmap = IntPtr.Zero;
-        _lastX = _lastY = int.MinValue;
-        if (Visible) Render();
-    }
-
-    /// <summary>If the ghost ended up outside every screen (monitor unplugged, resolution change), put it back.</summary>
-    public void EnsureOnScreen()
-    {
-        if (_sprites == null || _mode == Mode.Held) return;
-        int s = _sprites.Size;
-        var art = new Rectangle((int)_x + s / 4, (int)_y + s / 4, s / 2, s / 2);
-        foreach (var screen in Screen.AllScreens)
-            if (screen.WorkingArea.IntersectsWith(art)) return;
-        Log.Write($"Ghost was off-screen at {(int)_x},{(int)_y}: moving it back");
-        ResetPosition();
-    }
-
-    /// <summary>Re-asserts always-on-top for the ghost and its bubble.</summary>
-    public void KeepOnTop()
-    {
-        if (!IsHandleCreated || !Visible) return;
-        Native.KeepOnTop(Handle);
-        if (_bubble.IsShowing && _bubble.IsHandleCreated) Native.KeepOnTop(_bubble.Handle);
     }
 
     protected override bool ShowWithoutActivation => true;
@@ -220,8 +163,7 @@ internal sealed class PetWindow : Form
     {
         // We draw ourselves, so skip WinForms' own rescaling and just rebuild the frames.
         LoadSprites(e.DeviceDpiNew);
-        _lastBitmap = IntPtr.Zero;
-        Render();
+        Redraw();
     }
 
     protected override void OnVisibleChanged(EventArgs e)
@@ -234,7 +176,95 @@ internal sealed class PetWindow : Form
     private void LoadSprites(int dpi)
     {
         _sprites?.Dispose();
+        _canvas?.Dispose();
         _sprites = new SpriteSet(Math.Max(32, BaseSize * dpi / 96));
+        _margin = (int)Math.Ceiling(_sprites.Size * MarginRatio);
+        _canvas = new Canvas(_sprites.Size + 2 * _margin, _sprites.Size + 2 * _margin);
+        _lastKey = "";
+    }
+
+    private void OnDisplayChanged(object? sender, EventArgs e)
+    {
+        Log.Write("Display settings changed");
+        Redraw();
+        EnsureOnScreen();
+    }
+
+    private void OnSessionSwitch(object? sender, Microsoft.Win32.SessionSwitchEventArgs e)
+    {
+        if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock or Microsoft.Win32.SessionSwitchReason.ConsoleConnect
+            or Microsoft.Win32.SessionSwitchReason.RemoteConnect)
+        {
+            Log.Write($"Session: {e.Reason}");
+            Redraw();
+            EnsureOnScreen();
+            KeepOnTop();
+        }
+    }
+
+    // ---------- keeping it alive and on screen ----------
+
+    /// <summary>
+    /// Safety net, run from the ghost's own timer: if the ghost should be visible but Windows says
+    /// it isn't, show it again, whatever WinForms thinks.
+    /// </summary>
+    private void Watchdog(double now)
+    {
+        _nextWatchdog = now + 2;
+        bool want = ShouldBeVisible?.Invoke() ?? true;
+        bool shown = Native.IsWindowVisible(Handle);
+        if (want && !shown)
+        {
+            Log.Write($"Watchdog: ghost should be visible but isn't (WinForms says {Visible}); showing it again");
+            if (!Visible) Show();
+            Native.ShowWindow(Handle, Native.SW_SHOWNOACTIVATE);
+            Redraw();
+            KeepOnTop();
+        }
+        if (want && shown) EnsureOnScreen();
+        if (now >= _nextKeepOnTop) { _nextKeepOnTop = now + 5; KeepOnTop(); }
+    }
+
+    /// <summary>Every 5 minutes: a one-line health check in the log, to catch leaks or a lost window.</summary>
+    private void LogHealth(double now)
+    {
+        _nextHealthLog = now + 300;
+        var (gdi, user) = Native.GuiObjects();
+        int ex = Native.GetWindowLong(Handle, Native.GWL_EXSTYLE);
+        using var me = Process.GetCurrentProcess();
+        long ws = me.WorkingSet64 >> 20, priv = me.PrivateMemorySize64 >> 20, heap = GC.GetTotalMemory(false) >> 20;
+        Log.Write($"Health: up {now / 60:0} min, mode {_mode}, pos {(int)_x},{(int)_y}, visible {Visible}/{Native.IsWindowVisible(Handle)}, " +
+                  $"topmost {(ex & Native.WS_EX_TOPMOST) != 0}, layered {(ex & Native.WS_EX_LAYERED) != 0}, GDI {gdi}, USER {user}, " +
+                  $"RAM working set {ws} MB, private {priv} MB, .NET heap {heap} MB");
+        if (gdi > 3000) Log.Write("Warning: GDI object count is high, possible leak");
+    }
+
+    /// <summary>Forces the next frame to be pushed to the screen again.</summary>
+    private void Redraw()
+    {
+        _lastKey = "";
+        _lastX = _lastY = int.MinValue;
+        if (Visible) Render();
+    }
+
+    /// <summary>If the ghost ended up outside every screen (monitor unplugged, resolution change), put it back.</summary>
+    public void EnsureOnScreen()
+    {
+        if (_sprites == null || _mode is Mode.Held or Mode.Splat) return;
+        int s = _sprites.Size;
+        var art = new Rectangle((int)_x + s / 4, (int)_y + s / 4, s / 2, s / 2);
+        foreach (var screen in Screen.AllScreens)
+            if (screen.WorkingArea.IntersectsWith(art)) return;
+        Log.Write($"Ghost was off-screen at {(int)_x},{(int)_y}: moving it back");
+        ResetPosition();
+    }
+
+    /// <summary>Re-asserts always-on-top for the ghost and its bubble.</summary>
+    public void KeepOnTop()
+    {
+        if (!IsHandleCreated || !Visible) return;
+        Native.KeepOnTop(Handle);
+        if (_bubble.IsShowing && _bubble.IsHandleCreated) Native.KeepOnTop(_bubble.Handle);
     }
 
     /// <summary>Puts the pet back near the bottom-right of the main screen.</summary>
@@ -245,6 +275,9 @@ internal sealed class PetWindow : Form
         _x = wa.Right - s * 2.5;
         _y = wa.Top + wa.Height * 0.3;
         _vx = _vy = 0;
+        _thrown = false;
+        _effects.Angry = false;
+        _effects.Gloom = false;
         _mode = Mode.Falling;
         Redraw();
         KeepOnTop();
@@ -297,6 +330,27 @@ internal sealed class PetWindow : Form
         _bubble.Place(cx, tipY, now);
     }
 
+    // ---------- typing squash ----------
+
+    /// <summary>Called on each key-down (only counted, never which key). Rate-limited to one squash per 120 ms.</summary>
+    public void TypingPulse()
+    {
+        double now = Now;
+        if (_mode is not (Mode.Idle or Mode.Walk) || now - _squashAt < 0.12) return;
+        _squashAt = now;
+        if (_timer.Interval > 16) _timer.Interval = 16;
+    }
+
+    private (float sx, float sy) Squash(double now)
+    {
+        if (_mode == Mode.Sulk) return (1, 0.96f); // slump
+        double t = now - _squashAt;
+        if (t < 0 || t > 0.15 || _mode is not (Mode.Idle or Mode.Walk)) return (1, 1);
+        double k = t < 0.09 ? 1 : 1 - (t - 0.09) / 0.06; // hold 90 ms, then ease back
+        k = k * k * (3 - 2 * k);
+        return ((float)(1 + 0.07 * k), (float)(1 - 0.08 * k));
+    }
+
     // ---------- main loop ----------
 
     private void Tick()
@@ -313,37 +367,35 @@ internal sealed class PetWindow : Form
         if (now >= _nextHealthLog) LogHealth(now);
         if (now >= _nextWatchdog) Watchdog(now);
 
-        var wa = Screen.FromPoint(new Point((int)_x + _sprites!.Size / 2, (int)_y + _sprites.Size / 2)).WorkingArea;
-        double groundY = wa.Bottom - _sprites.Size * SpriteSet.BaselineRatio;
+        int size = _sprites!.Size;
+        var wa = Screen.FromPoint(new Point((int)_x + size / 2, (int)_y + size / 2)).WorkingArea;
+        double groundY = wa.Bottom - size * SpriteSet.BaselineRatio;
 
-        if (_mode == Mode.Falling)
+        switch (_mode)
         {
-            _vy += Gravity * dt;
-            _x += _vx * dt;
-            _y += _vy * dt;
-            _vx *= Math.Pow(0.4, dt); // air drag
-
-            double minX = wa.Left - _sprites.Size * 0.15, maxX = wa.Right - _sprites.Size * 0.85;
-            if (_x < minX) { _x = minX; _vx = -_vx * 0.5; }
-            if (_x > maxX) { _x = maxX; _vx = -_vx * 0.5; }
-            if (_y < wa.Top) { _y = wa.Top; _vy = Math.Abs(_vy) * 0.3; }
-
-            if (_y >= groundY)
-            {
-                bool hard = _vy > HardLanding;
-                if (_vy > 400) _landUntil = now + 0.28;
-                _y = groundY;
-                _vx = _vy = 0;
-                StartIdle(now);
-                if (_shakenPending) { _shakenPending = false; Shaken?.Invoke(); }
-                else if (hard) ThrownHard?.Invoke();
-            }
-        }
-        else if (_mode is Mode.Idle or Mode.Walk or Mode.Sleep)
-        {
-            // Stay glued to the taskbar even if it moves or the resolution changes.
-            if (Math.Abs(_y - groundY) > 1) { _mode = Mode.Falling; }
-            else UpdateGrounded(now, dt, wa);
+            case Mode.Falling: UpdateFalling(now, dt, wa, groundY); break;
+            case Mode.Splat:
+                // Stuck to the wall for a moment, sliding down 40 px.
+                _y += 40 * U / SplatTime * dt;
+                if (now >= _splatUntil) { _mode = Mode.Falling; _vx = -_splatSide * 120; _vy = 0; }
+                break;
+            case Mode.Angry:
+                if (now >= _angryUntil)
+                {
+                    _effects.Angry = false;
+                    if (_sulkAfterAngry) StartSulk(now);
+                    else StartIdle(now);
+                    AngryOver?.Invoke();
+                }
+                break;
+            case Mode.Sulk:
+                if (now >= _sulkUntil) EndSulk(now);
+                break;
+            case Mode.Idle or Mode.Walk or Mode.Sleep:
+                // Stay glued to the taskbar even if it moves or the resolution changes.
+                if (Math.Abs(_y - groundY) > 1) _mode = Mode.Falling;
+                else UpdateGrounded(now, dt, wa);
+                break;
         }
 
         if (now > _talkUntil) _reactFrame = null;
@@ -353,15 +405,101 @@ internal sealed class PetWindow : Form
         // Save CPU: tick fast only while something is moving.
         int wanted = _mode switch
         {
-            Mode.Held or Mode.Falling => 16,
-            _ when _bubble.Animating(now) => 16,
-            Mode.Walk => 33,
+            Mode.Held or Mode.Falling or Mode.Splat => 16,
+            _ when _effects.Active(now) || _bubble.Animating(now) => 16,
+            _ when now - _squashAt < 0.2 => 16,
+            Mode.Walk or Mode.Angry => 33,
             Mode.Sleep => 150,
-            _ when now < _landUntil || now < _happyUntil => 16,
+            _ when now < _landUntil || now < _happyUntil || now < _groundSplatUntil || now < _turnBackUntil => 16,
             _ when now < _talkUntil => 66,
             _ => 100,
         };
         if (_timer.Interval != wanted) _timer.Interval = wanted;
+    }
+
+    private void UpdateFalling(double now, double dt, Rectangle wa, double groundY)
+    {
+        int size = _sprites!.Size;
+        _vy += Gravity * dt;
+        _x += _vx * dt;
+        _y += _vy * dt;
+        _vx *= Math.Pow(0.4, dt); // air drag
+
+        // Screen sides. Normal sprite: body spans about 16..240 of 256.
+        double minX = wa.Left - size * 0.15, maxX = wa.Right - size * 0.85;
+        if (_x < minX || _x > maxX)
+        {
+            int side = _x < minX ? -1 : 1;
+            if (Math.Abs(_vx) > WallHitSpeed && _sprites.Has("wall_splat"))
+            {
+                // Splat against the wall: the flat edge (x=186 of 256, or 69 when mirrored) touches it.
+                _splatSide = side;
+                _x = side > 0 ? wa.Right - 187 * U : wa.Left - 69 * U;
+                _mode = Mode.Splat;
+                _splatUntil = now + SplatTime;
+                _vx = _vy = 0;
+                _effects.WallHit(now, side, side > 0 ? 186 : 69);
+                return;
+            }
+            _x = side < 0 ? minX : maxX;
+            _vx = -_vx * 0.5;
+        }
+        if (_y < wa.Top) { _y = wa.Top; _vy = Math.Abs(_vy) * 0.3; }
+
+        if (_y < groundY) return;
+
+        // Landing.
+        bool hard = _vy > HardLanding;
+        _y = groundY;
+        if (hard)
+        {
+            _groundSplatUntil = now + GroundSplatTime;
+            _effects.GroundHit(now, big: true);
+        }
+        else if (_vy > 400)
+        {
+            _landUntil = now + 0.28;
+            _effects.GroundHit(now, big: false);
+        }
+        _vx = _vy = 0;
+
+        if (_shakenPending) { _shakenPending = false; _thrown = false; StartIdle(now); Shaken?.Invoke(); }
+        else if (_thrown) StartAngry(now, hard);
+        else
+        {
+            StartIdle(now);
+            if (hard) ThrownHard?.Invoke();
+        }
+    }
+
+    private void StartAngry(double now, bool afterSplat)
+    {
+        _thrown = false;
+        // Three throws within a minute: a longer temper, then it sulks with its back turned.
+        while (_throwTimes.Count > 0 && now - _throwTimes.Peek() > 60) _throwTimes.Dequeue();
+        bool fedUp = _throwTimes.Count >= 3;
+        _sulkAfterAngry = fedUp;
+        _mode = Mode.Angry;
+        _angryFrom = now + (afterSplat ? GroundSplatTime : 0.15);
+        _angryUntil = _angryFrom + (fedUp ? 5 : 2.5);
+        _effects.Angry = true;
+        _bubble.Dismiss(now);
+    }
+
+    private void StartSulk(double now)
+    {
+        _mode = Mode.Sulk;
+        _sulkUntil = now + SulkTime;
+        _sulkPoked = false;
+        _effects.Gloom = true;
+    }
+
+    private void EndSulk(double now)
+    {
+        _effects.Gloom = false;
+        _throwTimes.Clear();
+        _turnBackUntil = now + TurnBackTime; // a quick "surprised" as it turns back round
+        StartIdle(now);
     }
 
     /// <summary>The pet's own decisions while it stands on the taskbar.</summary>
@@ -393,7 +531,8 @@ internal sealed class PetWindow : Form
         }
         else if (_mode == Mode.Idle)
         {
-            if (WalkingEnabled && now > _modeUntil && now >= _happyUntil && now >= _talkUntil && now >= _wakeUntil)
+            if (WalkingEnabled && now > _modeUntil && now >= _happyUntil && now >= _talkUntil && now >= _wakeUntil
+                && now >= _groundSplatUntil && now >= _turnBackUntil)
             {
                 _mode = Mode.Walk;
                 if (_rng.NextDouble() < 0.5) _facingLeft = !_facingLeft;
@@ -427,84 +566,128 @@ internal sealed class PetWindow : Form
     /// <summary>Puts the pet to sleep until it is clicked.</summary>
     public void Nap()
     {
-        if (_mode is Mode.Held or Mode.Falling or Mode.Sleep) return;
+        if (IsBusy || _mode == Mode.Sleep) return;
         GoToSleep(Now, manual: true);
     }
 
-    private string PickFrame(double now)
+    // ---------- drawing ----------
+
+    private string Pick(string name, string fallback) => _sprites!.Has(name) ? name : fallback;
+
+    /// <summary>Which frame to show, and whether it's mirrored.</summary>
+    private (string frame, bool mirrored) PickFrame(double now)
     {
         switch (_mode)
         {
-            case Mode.Held: return "held_dragged";
-            case Mode.Falling: return now < _happyUntil ? "happy_clicked" : "falling";
+            case Mode.Held: return ("held_dragged", false);
+            case Mode.Falling: return (now < _happyUntil ? "happy_clicked" : "falling", _facingLeft);
+            case Mode.Splat: return ("wall_splat", _splatSide < 0);
+            case Mode.Angry:
+                if (now < _groundSplatUntil) return (Pick("ground_splat", "landing_squash"), false);
+                if (now < _angryFrom) return ("landing_squash", false);
+                return ((int)(now * 4) % 2 == 0 ? Pick("angry_01", "held_dragged") : Pick("angry_02", "held_dragged"), false);
+            case Mode.Sulk:
+                // Back turned, slow 1.5 fps breathing loop.
+                return ((int)(now * 1.5) % 2 == 0 ? Pick("sulk_back_01", "sad") : Pick("sulk_back_02", "sad"), false);
             case Mode.Sleep:
                 double asleep = now - _sleepStart;
-                if (asleep < DrowsyTime) return "drowsy";
-                if (asleep < DrowsyTime + YawnTime) return "yawn";
-                string s = (int)(now / 0.9) % 2 == 0 ? "sleeping_01" : "sleeping_02";
-                return $"{s}+z{(int)(now / 0.5) % SpriteSet.ZzzPhases}";
+                if (asleep < DrowsyTime) return ("drowsy", false);
+                if (asleep < DrowsyTime + YawnTime) return ("yawn", false);
+                return ((int)(now / 0.9) % 2 == 0 ? "sleeping_01" : "sleeping_02", false);
             case Mode.Walk:
                 // Prefer the right-facing walk art; it is mirrored for walking left.
                 int f = (int)(now * 6) % 4 + 1;
-                return _sprites!.Has($"walkR_0{f}") ? $"walkR_0{f}" : $"walk_0{f}";
+                return (_sprites!.Has($"walkR_0{f}") ? $"walkR_0{f}" : $"walk_0{f}", _facingLeft);
         }
-        if (_reactFrame != null && now < _reactUntil) return _reactFrame;
-        if (now < _landUntil) return "landing_squash";
-        if (now < _wakeUntil) return "wake_up";
-        if (now < _happyUntil) return "happy_clicked";
-        if (now < _talkUntil && _talkMouth) return (int)(now * 6) % 2 == 0 ? "talking_01" : "talking_02";
+        if (now < _turnBackUntil) return (Pick("surprised", "idle_01_up"), false);
+        if (now < _groundSplatUntil) return (Pick("ground_splat", "landing_squash"), false);
+        if (_reactFrame != null && now < _reactUntil) return (_reactFrame, false);
+        if (now < _landUntil) return ("landing_squash", false);
+        if (now < _wakeUntil) return ("wake_up", false);
+        if (now < _happyUntil) return ("happy_clicked", false);
+        if (now < _talkUntil && _talkMouth) return ((int)(now * 6) % 2 == 0 ? "talking_01" : "talking_02", false);
 
         if (now > _nextBlink)
         {
             _blinkUntil = now + 0.16;
             _nextBlink = now + 2.5 + _rng.NextDouble() * 3;
         }
-        if (now < _blinkUntil) return "blink";
-        return ((int)(now / 0.6) % 2 == 0) ? "idle_01_up" : "idle_02_down";
+        if (now < _blinkUntil) return ("blink", false);
+        return ((int)(now / 0.6) % 2 == 0 ? "idle_01_up" : "idle_02_down", false);
     }
 
     private void Render()
     {
-        if (_sprites == null || !IsHandleCreated) return;
-        bool mirrored = _facingLeft && (_mode is Mode.Walk or Mode.Falling);
-        IntPtr bmp = _sprites.Get(PickFrame(Now), mirrored);
-        int x = (int)Math.Round(_x), y = (int)Math.Round(_y);
-        if (bmp == _lastBitmap && x == _lastX && y == _lastY) return;
+        if (_sprites == null || _canvas == null || !IsHandleCreated) return;
+        double now = Now;
+        var (frame, mirrored) = PickFrame(now);
 
-        IntPtr screenDc = Native.GetDC(IntPtr.Zero);
-        IntPtr memDc = Native.CreateCompatibleDC(screenDc);
-        IntPtr old = Native.SelectObject(memDc, bmp);
-        try
+        // Rotation while flying after a throw (up to ±25° toward the direction of travel).
+        float rot = _mode == Mode.Falling && _thrown ? (float)Math.Clamp(_vx / 1200 * 25, -25, 25) : 0;
+        var (sx, sy) = Squash(now);
+        int zzz = _mode == Mode.Sleep && now - _sleepStart >= DrowsyTime + YawnTime ? (int)(now / 0.5) % SpriteSet.ZzzPhases : -1;
+        bool fx = _effects.Active(now);
+
+        string key = $"{frame}|{mirrored}|{rot:0}|{sx:0.000}|{sy:0.000}|{zzz}";
+        int x = (int)Math.Round(_x) - _margin, y = (int)Math.Round(_y) - _margin;
+        if (!fx && key == _lastKey)
         {
-            var size = new Native.SIZE(_sprites.Size, _sprites.Size);
-            var src = new Native.POINT(0, 0);
-            var dst = new Native.POINT(x, y);
-            var blend = new Native.BLENDFUNCTION
+            if (x != _lastX || y != _lastY) Present(x, y); // same picture, new place
+            return;
+        }
+
+        using (var g = Graphics.FromImage(_canvas.Bitmap))
+        {
+            g.CompositingMode = CompositingMode.SourceCopy;
+            g.Clear(Color.Transparent);
+            g.CompositingMode = CompositingMode.SourceOver;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int size = _sprites.Size;
+            var img = _sprites.Get(frame);
+            if (rot == 0 && sx == 1 && sy == 1 && !mirrored)
             {
-                BlendOp = Native.AC_SRC_OVER,
-                SourceConstantAlpha = 255,
-                AlphaFormat = Native.AC_SRC_ALPHA,
-            };
-            if (!Native.UpdateLayeredWindow(Handle, screenDc, ref dst, ref size, memDc, ref src, 0, ref blend, Native.ULW_ALPHA))
-            {
-                // Drawing failed: report it (at most once a minute) and try again on the next tick.
-                int err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
-                if (Now >= _nextDrawErrorLog)
-                {
-                    _nextDrawErrorLog = Now + 60;
-                    var (gdi, user) = Native.GuiObjects();
-                    Log.Write($"Drawing the ghost failed (Win32 error {err}, GDI {gdi}, USER {user}, screenDc {screenDc}, memDc {memDc})");
-                }
-                return;
+                g.InterpolationMode = InterpolationMode.NearestNeighbor; // 1:1 copy
+                g.DrawImage(img, _margin, _margin, size, size);
             }
+            else
+            {
+                // Squash pivots on the baseline (stays on the floor); rotation pivots on the middle.
+                float px = _margin + size / 2f;
+                float py = rot != 0 ? _margin + size / 2f : _margin + (float)(size * SpriteSet.BaselineRatio);
+                g.InterpolationMode = InterpolationMode.Bilinear;
+                g.PixelOffsetMode = PixelOffsetMode.Half;
+                g.TranslateTransform(px, py);
+                if (rot != 0) g.RotateTransform(rot);
+                g.ScaleTransform(mirrored ? -sx : sx, sy);
+                g.TranslateTransform(-px, -py);
+                g.DrawImage(img, _margin, _margin, size, size);
+                g.ResetTransform();
+                g.PixelOffsetMode = PixelOffsetMode.Default;
+            }
+
+            if (zzz >= 0) SpriteSet.DrawZzz(g, _margin, _margin, size, zzz);
+            if (fx) _effects.Draw(g, now, _margin, _margin, size, _facingLeft);
         }
-        finally
+        _lastKey = fx ? "" : key;
+        Present(x, y);
+    }
+
+    private void Present(int x, int y)
+    {
+        if (!_canvas!.Present(Handle, x, y))
         {
-            Native.SelectObject(memDc, old);
-            Native.DeleteDC(memDc);
-            Native.ReleaseDC(IntPtr.Zero, screenDc);
+            // Drawing failed: report it (at most once a minute) and try again on the next tick.
+            int err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
+            if (Now >= _nextDrawErrorLog)
+            {
+                _nextDrawErrorLog = Now + 60;
+                var (gdi, user) = Native.GuiObjects();
+                Log.Write($"Drawing the ghost failed (Win32 error {err}, GDI {gdi}, USER {user})");
+            }
+            _lastKey = "";
+            return;
         }
-        _lastBitmap = bmp;
         _lastX = x;
         _lastY = y;
     }
@@ -525,12 +708,14 @@ internal sealed class PetWindow : Form
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        if (!_pressed) return;
+        if (!_pressed || _mode == Mode.Splat) return;
         var p = Cursor.Position;
         if (!_dragging && Math.Abs(p.X - _pressScreen.X) + Math.Abs(p.Y - _pressScreen.Y) > DragThreshold)
         {
             _dragging = true;
-            _mode = Mode.Held;
+            _mode = Mode.Held;           // also cancels anger or a sulk
+            _effects.Angry = false;
+            _effects.Gloom = false;
             _dragTrail.Clear();
             _shakeFlips.Clear();
             _shakeDir = 0;
@@ -577,8 +762,16 @@ internal sealed class PetWindow : Form
                 _vy = Math.Clamp((b.y - a.y) / span, -3000, 3000);
             }
             if (Math.Abs(_vx) > 150) _facingLeft = _vx < 0;
-            _mode = Mode.Falling;
             _shakenPending = _wasShaken;
+            // A gentle drag and drop never makes it angry; a real throw does.
+            _thrown = !_wasShaken && Math.Sqrt(_vx * _vx + _vy * _vy) > ThrowSpeed;
+            if (_thrown) _throwTimes.Enqueue(now);
+            _mode = Mode.Falling;
+        }
+        else if (_mode == Mode.Sulk)
+        {
+            // It ignores you, but says so once.
+            if (!_sulkPoked) { _sulkPoked = true; SulkPoked?.Invoke(); }
         }
         else if (_bubble.IsShowing && _bubble.Kind == BubbleKind.Reminder)
         {
@@ -589,11 +782,12 @@ internal sealed class PetWindow : Form
             WakeUp(now);
             WokeUp?.Invoke();
         }
-        else
+        else if (_mode is Mode.Idle or Mode.Walk)
         {
             // Plain click: a happy little hop, then a line.
             _happyUntil = now + 0.8;
-            if (_mode is Mode.Idle or Mode.Walk) { _vy = -520; _mode = Mode.Falling; }
+            _vy = -520;
+            _mode = Mode.Falling;
             Clicked?.Invoke();
         }
         _dragging = false;
@@ -625,6 +819,7 @@ internal sealed class PetWindow : Form
             _timer.Dispose();
             _bubble.Dispose();
             _sprites?.Dispose();
+            _canvas?.Dispose();
         }
         base.Dispose(disposing);
     }
