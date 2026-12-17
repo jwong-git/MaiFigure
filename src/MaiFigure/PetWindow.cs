@@ -33,6 +33,8 @@ internal sealed class PetWindow : Form
     private double _chatterUntil, _nextChatter = 20;
     private double _modeUntil = 5;   // when the current idle/walk spell ends
     private bool _manualNap;         // napping from the menu: only a click wakes it
+    private double _sleepStart, _wakeUntil;
+    private const double DrowsyTime = 1.6, YawnTime = 1.0, WakeTime = 0.7;
 
     /// <summary>When off, the pet stays put instead of wandering.</summary>
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -178,10 +180,9 @@ internal sealed class PetWindow : Form
             return;
         }
 
-        if (userIdle > SleepAfter && now >= _landUntil && now >= _happyUntil)
+        if (userIdle > SleepAfter && now >= _landUntil && now >= _happyUntil && now >= _wakeUntil)
         {
-            _mode = Mode.Sleep;
-            _manualNap = false;
+            GoToSleep(now, manual: false);
             return;
         }
 
@@ -196,7 +197,7 @@ internal sealed class PetWindow : Form
         }
         else if (_mode == Mode.Idle)
         {
-            if (WalkingEnabled && now > _modeUntil && now >= _happyUntil && now >= _chatterUntil)
+            if (WalkingEnabled && now > _modeUntil && now >= _happyUntil && now >= _chatterUntil && now >= _wakeUntil)
             {
                 _mode = Mode.Walk;
                 if (_rng.NextDouble() < 0.5) _facingLeft = !_facingLeft;
@@ -217,19 +218,26 @@ internal sealed class PetWindow : Form
         _modeUntil = now + 4 + _rng.NextDouble() * 6;
     }
 
+    private void GoToSleep(double now, bool manual)
+    {
+        // Sequence: drowsy -> yawn -> sleeping loop with Zzz (see PickFrame).
+        _mode = Mode.Sleep;
+        _manualNap = manual;
+        _sleepStart = now;
+    }
+
     private void WakeUp(double now)
     {
         _manualNap = false;
         StartIdle(now);
-        _happyUntil = now + 0.8;
+        _wakeUntil = now + WakeTime;
     }
 
     /// <summary>Puts the pet to sleep until it is clicked.</summary>
     public void Nap()
     {
-        if (_mode is Mode.Held or Mode.Falling) return;
-        _mode = Mode.Sleep;
-        _manualNap = true;
+        if (_mode is Mode.Held or Mode.Falling or Mode.Sleep) return;
+        GoToSleep(_clock.Elapsed.TotalSeconds, manual: true);
     }
 
     private string PickFrame(double now)
@@ -239,6 +247,9 @@ internal sealed class PetWindow : Form
             case Mode.Held: return "held_dragged";
             case Mode.Falling: return now < _happyUntil ? "happy_clicked" : "falling";
             case Mode.Sleep:
+                double asleep = now - _sleepStart;
+                if (asleep < DrowsyTime) return "drowsy";
+                if (asleep < DrowsyTime + YawnTime) return "yawn";
                 string s = (int)(now / 0.9) % 2 == 0 ? "sleeping_01" : "sleeping_02";
                 return $"{s}+z{(int)(now / 0.5) % SpriteSet.ZzzPhases}";
             case Mode.Walk:
@@ -247,6 +258,7 @@ internal sealed class PetWindow : Form
                 return _sprites!.Has($"walkR_0{f}") ? $"walkR_0{f}" : $"walk_0{f}";
         }
         if (now < _landUntil) return "landing_squash";
+        if (now < _wakeUntil) return "wake_up";
         if (now < _happyUntil) return "happy_clicked";
         if (now < _chatterUntil) return (int)(now * 6) % 2 == 0 ? "talking_01" : "talking_02";
 
