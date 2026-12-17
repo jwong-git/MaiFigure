@@ -9,12 +9,14 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
    - **MaiFigure-small**: about 1 MB, but needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
 2. Unzip it and run `MaiFigure.exe`. Windows SmartScreen may warn you because the exe isn't signed. Click **More info**, then **Run anyway**.
 
-## What it does (v0.1)
+## What it does (v0.2)
 
-- The ghost floats on your screen with idle and blink animations.
-- Drag it and throw it, and it falls back onto the taskbar.
-- Click it and it does a happy hop.
-- Right-click it, or use the tray icon, for Hide, Show, Bring back and Quit.
+- The ghost lives on your taskbar. It idles, blinks, hums to itself, and wanders left and right, turning at the screen edges.
+- After 2 minutes without keyboard or mouse input it falls asleep (with a Zzz), and it wakes up when you come back.
+- Drag it and throw it, and it falls back onto the taskbar. Click it and it does a happy hop.
+- Right-click it, or use the tray icon, for Hide, Walk around (on/off), Nap now, Bring back and Quit.
+
+Right-facing walk frames named `walkR_01`..`walkR_04` in `assets/frames/` are picked up automatically and mirrored for walking left.
 
 ## Build it yourself
 

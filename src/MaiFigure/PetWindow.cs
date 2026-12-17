@@ -10,11 +10,13 @@ namespace MaiFigure;
 /// </summary>
 internal sealed class PetWindow : Form
 {
-    private enum Mode { Idle, Held, Falling }
+    private enum Mode { Idle, Walk, Sleep, Held, Falling }
 
     private const int BaseSize = 140;          // pet size in pixels at 100% scaling
     private const double Gravity = 2600;       // px/s²
     private const double DragThreshold = 4;    // px before a press counts as a drag
+    private const double WalkSpeed = 70;       // px/s at 100% scaling
+    private const double SleepAfter = 120;     // seconds without keyboard/mouse input before napping
 
     private SpriteSet? _sprites;
     private readonly System.Windows.Forms.Timer _timer = new();
@@ -26,8 +28,15 @@ internal sealed class PetWindow : Form
     private double _lastTick;
     private bool _facingLeft;
 
-    // Timed overlays (seconds on _clock)
+    // Timed overlays and behaviour timers (seconds on _clock)
     private double _happyUntil, _landUntil, _blinkUntil, _nextBlink = 3;
+    private double _chatterUntil, _nextChatter = 20;
+    private double _modeUntil = 5;   // when the current idle/walk spell ends
+    private bool _manualNap;         // napping from the menu: only a click wakes it
+
+    /// <summary>When off, the pet stays put instead of wandering.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public bool WalkingEnabled { get; set; } = true;
 
     // Drag tracking
     private Point _pressScreen;
@@ -134,21 +143,93 @@ internal sealed class PetWindow : Form
                 if (_vy > 400) _landUntil = now + 0.28;
                 _y = groundY;
                 _vx = _vy = 0;
-                _mode = Mode.Idle;
+                StartIdle(now);
             }
         }
-        else if (_mode == Mode.Idle)
+        else if (_mode is Mode.Idle or Mode.Walk or Mode.Sleep)
         {
             // Stay glued to the taskbar even if it moves or the resolution changes.
-            if (Math.Abs(_y - groundY) > 1) _mode = Mode.Falling;
+            if (Math.Abs(_y - groundY) > 1) { _mode = Mode.Falling; }
+            else UpdateGrounded(now, dt, wa);
         }
 
         Render();
 
         // Save CPU: tick fast only while something is moving.
-        bool busy = _mode != Mode.Idle || now < _landUntil || now < _happyUntil;
-        int wanted = busy ? 16 : 100;
+        int wanted = _mode switch
+        {
+            Mode.Held or Mode.Falling => 16,
+            Mode.Walk => 33,
+            Mode.Sleep => 150,
+            _ => (now < _landUntil || now < _happyUntil) ? 16 : 100,
+        };
         if (_timer.Interval != wanted) _timer.Interval = wanted;
+    }
+
+    /// <summary>The pet's own decisions while it stands on the taskbar.</summary>
+    private void UpdateGrounded(double now, double dt, Rectangle wa)
+    {
+        double userIdle = Native.UserIdleSeconds();
+
+        if (_mode == Mode.Sleep)
+        {
+            // Wake when the user comes back (unless it was told to nap from the menu).
+            if (!_manualNap && userIdle < 1) WakeUp(now);
+            return;
+        }
+
+        if (userIdle > SleepAfter && now >= _landUntil && now >= _happyUntil)
+        {
+            _mode = Mode.Sleep;
+            _manualNap = false;
+            return;
+        }
+
+        if (_mode == Mode.Walk)
+        {
+            double scale = _sprites!.Size / (double)BaseSize;
+            _x += (_facingLeft ? -1 : 1) * WalkSpeed * scale * dt;
+            double minX = wa.Left - _sprites.Size * 0.1, maxX = wa.Right - _sprites.Size * 0.9;
+            if (_x <= minX) { _x = minX; _facingLeft = false; }
+            if (_x >= maxX) { _x = maxX; _facingLeft = true; }
+            if (!WalkingEnabled || now > _modeUntil) StartIdle(now);
+        }
+        else if (_mode == Mode.Idle)
+        {
+            if (WalkingEnabled && now > _modeUntil && now >= _happyUntil && now >= _chatterUntil)
+            {
+                _mode = Mode.Walk;
+                if (_rng.NextDouble() < 0.5) _facingLeft = !_facingLeft;
+                _modeUntil = now + 3 + _rng.NextDouble() * 6;
+            }
+            else if (now > _nextChatter)
+            {
+                // Hums to itself now and then (speech bubbles arrive in v0.3).
+                _chatterUntil = now + 1.2;
+                _nextChatter = now + 15 + _rng.NextDouble() * 25;
+            }
+        }
+    }
+
+    private void StartIdle(double now)
+    {
+        _mode = Mode.Idle;
+        _modeUntil = now + 4 + _rng.NextDouble() * 6;
+    }
+
+    private void WakeUp(double now)
+    {
+        _manualNap = false;
+        StartIdle(now);
+        _happyUntil = now + 0.8;
+    }
+
+    /// <summary>Puts the pet to sleep until it is clicked.</summary>
+    public void Nap()
+    {
+        if (_mode is Mode.Held or Mode.Falling) return;
+        _mode = Mode.Sleep;
+        _manualNap = true;
     }
 
     private string PickFrame(double now)
@@ -157,9 +238,17 @@ internal sealed class PetWindow : Form
         {
             case Mode.Held: return "held_dragged";
             case Mode.Falling: return now < _happyUntil ? "happy_clicked" : "falling";
+            case Mode.Sleep:
+                string s = (int)(now / 0.9) % 2 == 0 ? "sleeping_01" : "sleeping_02";
+                return $"{s}+z{(int)(now / 0.5) % SpriteSet.ZzzPhases}";
+            case Mode.Walk:
+                // Prefer dedicated right-facing walk art when the Designer adds it; mirror it for walking left.
+                int f = (int)(now * 6) % 4 + 1;
+                return _sprites!.Has($"walkR_0{f}") ? $"walkR_0{f}" : $"walk_0{f}";
         }
         if (now < _landUntil) return "landing_squash";
         if (now < _happyUntil) return "happy_clicked";
+        if (now < _chatterUntil) return (int)(now * 6) % 2 == 0 ? "talking_01" : "talking_02";
 
         if (now > _nextBlink)
         {
@@ -173,7 +262,8 @@ internal sealed class PetWindow : Form
     private void Render()
     {
         if (_sprites == null || !IsHandleCreated) return;
-        IntPtr bmp = _sprites.Get(PickFrame(_clock.Elapsed.TotalSeconds), _facingLeft);
+        bool mirrored = _facingLeft && (_mode is Mode.Walk or Mode.Falling);
+        IntPtr bmp = _sprites.Get(PickFrame(_clock.Elapsed.TotalSeconds), mirrored);
         int x = (int)Math.Round(_x), y = (int)Math.Round(_y);
         if (bmp == _lastBitmap && x == _lastX && y == _lastY) return;
 
@@ -268,9 +358,13 @@ internal sealed class PetWindow : Form
         }
         else
         {
-            // Plain click: a happy little hop.
-            _happyUntil = now + 0.8;
-            if (_mode == Mode.Idle) { _vy = -520; _mode = Mode.Falling; }
+            // Plain click: wake up, or a happy little hop.
+            if (_mode == Mode.Sleep) WakeUp(now);
+            else
+            {
+                _happyUntil = now + 0.8;
+                if (_mode is Mode.Idle or Mode.Walk) { _vy = -520; _mode = Mode.Falling; }
+            }
         }
         _dragging = false;
         _timer.Interval = 16;

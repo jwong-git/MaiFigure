@@ -29,6 +29,10 @@ internal sealed class PetContext : ApplicationContext
     {
         _showHide = new ToolStripMenuItem("Hide", null, (_, _) => ToggleVisible());
         _menu.Items.Add(_showHide);
+        var walk = new ToolStripMenuItem("Walk around") { Checked = true, CheckOnClick = true };
+        walk.CheckedChanged += (_, _) => _pet.WalkingEnabled = walk.Checked;
+        _menu.Items.Add(walk);
+        _menu.Items.Add("Nap now", null, (_, _) => _pet.Nap());
         _menu.Items.Add("Bring back to screen", null, (_, _) => { ShowPet(); _pet.ResetPosition(); });
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add("Quit", null, (_, _) => ExitThread());
