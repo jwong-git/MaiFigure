@@ -72,7 +72,8 @@ internal static class SelfTest
             using var form = new SettingsForm(host, page) { StartPosition = FormStartPosition.Manual, Location = new Point(-3000, 0), ShowInTaskbar = false };
             form.Show();
             for (int i = 0; i < 5; i++) { Application.DoEvents(); Thread.Sleep(20); }
-            File.AppendAllText(Path.Combine(folder, "theme.txt"), $"page {page}: dark={Theme.Current.Dark}\n");
+            string px = form.PreviewImage is Bitmap pb ? pb.GetPixel(pb.Width / 2, pb.Height / 3).Name : "none";
+            File.AppendAllText(Path.Combine(folder, "theme.txt"), $"page {page}: dark={Theme.Current.Dark} preview fill={px}\n");
             var shot = new Bitmap(form.Width, form.Height);
             form.DrawToBitmap(shot, new Rectangle(0, 0, form.Width, form.Height));
             shot.Save(Path.Combine(folder, $"settings_{page}_{tag}.png"), ImageFormat.Png);

@@ -518,6 +518,8 @@ internal sealed class SettingsForm : Form
         _footNote.ForeColor = ok ? Theme.Current.Muted : Theme.Current.AccentStrong;
     }
 
+    internal Image? PreviewImage => _bubblePreview.Image;
+
     private void UpdateBubblePreview()
     {
         var old = _bubblePreview.Image;
