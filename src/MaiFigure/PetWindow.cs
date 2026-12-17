@@ -48,6 +48,10 @@ internal sealed class PetWindow : Form
     private double _grabDx, _grabDy;
     private bool _pressed, _dragging;
     private readonly Queue<(double t, double x, double y)> _dragTrail = new();
+    private readonly Queue<double> _shakeFlips = new();   // times the drag reversed direction
+    private int _shakeDir;
+    private double _shakeAnchorX;
+    private bool _wasShaken, _shakenPending;
 
     // What was last drawn, so we only call UpdateLayeredWindow when something changed
     private IntPtr _lastBitmap;
@@ -69,6 +73,9 @@ internal sealed class PetWindow : Form
     public event Action? Clicked;
     public event Action? Grabbed;
     public event Action? ThrownHard;
+    public event Action? Shaken;
+    /// <summary>Any click or drag on the pet.</summary>
+    public event Action? Touched;
     public event Action? WokeUp;
 
     public bool IsAsleep => _mode == Mode.Sleep;
@@ -219,7 +226,8 @@ internal sealed class PetWindow : Form
                 _y = groundY;
                 _vx = _vy = 0;
                 StartIdle(now);
-                if (hard) ThrownHard?.Invoke();
+                if (_shakenPending) { _shakenPending = false; Shaken?.Invoke(); }
+                else if (hard) ThrownHard?.Invoke();
             }
         }
         else if (_mode is Mode.Idle or Mode.Walk or Mode.Sleep)
@@ -404,6 +412,10 @@ internal sealed class PetWindow : Form
             _dragging = true;
             _mode = Mode.Held;
             _dragTrail.Clear();
+            _shakeFlips.Clear();
+            _shakeDir = 0;
+            _shakeAnchorX = p.X;
+            _wasShaken = false;
             _timer.Interval = 16;
             Grabbed?.Invoke();
         }
@@ -413,6 +425,7 @@ internal sealed class PetWindow : Form
             _y = p.Y - _grabDy;
             _dragTrail.Enqueue((Now, _x, _y));
             while (_dragTrail.Count > 6) _dragTrail.Dequeue();
+            TrackShake(p.X);
             Render();
             PlaceBubble(Now);
         }
@@ -429,6 +442,7 @@ internal sealed class PetWindow : Form
         if (e.Button != MouseButtons.Left || !_pressed) return;
         _pressed = false;
         double now = Now;
+        Touched?.Invoke();
 
         if (_dragging)
         {
@@ -444,6 +458,7 @@ internal sealed class PetWindow : Form
             }
             if (Math.Abs(_vx) > 150) _facingLeft = _vx < 0;
             _mode = Mode.Falling;
+            _shakenPending = _wasShaken;
         }
         else if (_bubble.IsShowing && _bubble.Kind == BubbleKind.Reminder)
         {
@@ -463,6 +478,22 @@ internal sealed class PetWindow : Form
         }
         _dragging = false;
         _timer.Interval = 16;
+    }
+
+    /// <summary>Counts quick left-right reversals while held: 4 within a second is a shake.</summary>
+    private void TrackShake(int mouseX)
+    {
+        double step = 25 * DeviceDpi / 96.0;
+        double d = mouseX - _shakeAnchorX;
+        if (Math.Abs(d) < step) return;
+        int dir = Math.Sign(d);
+        _shakeAnchorX = mouseX;
+        if (dir == _shakeDir) return;
+        _shakeDir = dir;
+        double now = Now;
+        _shakeFlips.Enqueue(now);
+        while (_shakeFlips.Count > 0 && now - _shakeFlips.Peek() > 1.0) _shakeFlips.Dequeue();
+        if (_shakeFlips.Count >= 4) _wasShaken = true;
     }
 
     protected override void Dispose(bool disposing)

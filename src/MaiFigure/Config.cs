@@ -19,6 +19,9 @@ internal sealed class LinesConfig
     public string? ThrownFrame { get; set; }
     public List<string> Wake { get; set; } = new();
     public List<string> Idle { get; set; } = new();
+    public List<string> Ignored { get; set; } = new();
+    public string? IgnoredFrame { get; set; }
+    public List<string> Shaken { get; set; } = new();
     public List<AppReaction> Apps { get; set; } = new();
 }
 
@@ -33,6 +36,8 @@ internal sealed class Reminder
 
 internal sealed class SettingsConfig
 {
+    public string Language { get; set; } = "en";
+    public double IgnoredMinutes { get; set; } = 45;
     public double SleepAfterSeconds { get; set; } = 120;
     public double IdleChatMinMinutes { get; set; } = 3;
     public double IdleChatMaxMinutes { get; set; } = 8;
@@ -60,7 +65,23 @@ internal sealed class ConfigStore
     public string Folder { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MaiFigure");
 
-    public string LinesPath => Path.Combine(Folder, "lines.json");
+    /// <summary>lines.json for English, or lines.&lt;language&gt;.json when that file exists.</summary>
+    public string LinesPath
+    {
+        get
+        {
+            string lang = (Settings?.Language ?? "en").Trim();
+            if (lang.Length > 0 && !lang.Equals("en", StringComparison.OrdinalIgnoreCase)
+                && lang.IndexOfAny(Path.GetInvalidFileNameChars()) < 0)
+            {
+                string p = Path.Combine(Folder, $"lines.{lang}.json");
+                if (File.Exists(p)) return p;
+            }
+            return Path.Combine(Folder, "lines.json");
+        }
+    }
+
+    private string _loadedLinesPath = "";
     public string SettingsPath => Path.Combine(Folder, "settings.json");
 
     public LinesConfig Lines { get; private set; }
@@ -79,7 +100,8 @@ internal sealed class ConfigStore
         try
         {
             Directory.CreateDirectory(Folder);
-            if (!File.Exists(LinesPath)) File.WriteAllText(LinesPath, ReadDefault("lines.json"));
+            string en = Path.Combine(Folder, "lines.json");
+            if (!File.Exists(en)) File.WriteAllText(en, ReadDefault("lines.json"));
             if (!File.Exists(SettingsPath)) File.WriteAllText(SettingsPath, ReadDefault("settings.json"));
         }
         catch (Exception) { /* read-only profile: run on defaults */ }
@@ -89,8 +111,10 @@ internal sealed class ConfigStore
     /// <summary>Cheap check (two file timestamps). Call every few seconds.</summary>
     public void ReloadIfChanged()
     {
-        Lines = Load(LinesPath, ref _linesStamp, Lines);
         Settings = Load(SettingsPath, ref _settingsStamp, Settings);
+        string lp = LinesPath;
+        if (lp != _loadedLinesPath) { _loadedLinesPath = lp; _linesStamp = default; } // language switched
+        Lines = Load(lp, ref _linesStamp, Lines);
     }
 
     private T Load<T>(string path, ref DateTime stamp, T current) where T : class

@@ -1,6 +1,12 @@
 {
   // MaiFigure settings. Save the file and the ghost picks up changes within a few seconds.
 
+  // Language of the lines: "en" uses lines.json; any other code uses lines.<code>.json if it exists.
+  "language": "en",
+
+  // Minutes of you being at the PC without touching the ghost before it gets a bit sad (0 = never).
+  "ignored_minutes": 45,
+
   // Seconds without keyboard or mouse input before the ghost falls asleep.
   "sleep_after_seconds": 120,
 

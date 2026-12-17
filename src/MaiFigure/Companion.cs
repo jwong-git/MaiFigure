@@ -14,7 +14,7 @@ internal sealed class Companion : IDisposable
 
     private readonly Dictionary<string, double> _reminderDue = new();
     private readonly Dictionary<string, double> _appCooldown = new();
-    private double _nextIdleChat, _nextReload, _greetAt;
+    private double _nextIdleChat, _nextReload, _greetAt, _ignoredSince;
     private bool _hiddenForFullscreen;
 
     public bool RemindersEnabled { get; set; } = true;
@@ -35,10 +35,13 @@ internal sealed class Companion : IDisposable
         _pet.Clicked += () => Say(_store.Lines.Click, BubbleKind.Say, null);
         _pet.Grabbed += () => { if (_rng.NextDouble() < 0.5) Say(_store.Lines.Grabbed, BubbleKind.Say, "surprised"); };
         _pet.ThrownHard += () => Say(_store.Lines.Thrown, BubbleKind.Say, _store.Lines.ThrownFrame ?? "dizzy");
+        _pet.Shaken += () => Say(_store.Lines.Shaken.Count > 0 ? _store.Lines.Shaken : _store.Lines.Thrown, BubbleKind.Say, "dizzy");
+        _pet.Touched += () => _ignoredSince = _pet.Now;
         _pet.WokeUp += () => { if (_rng.NextDouble() < 0.5) Say(_store.Lines.Wake, BubbleKind.Say, null); };
 
         double now = _pet.Now;
         _greetAt = now + 1.5;
+        _ignoredSince = now;
         ApplySettings(now);
         _timer.Tick += (_, _) => Tick();
         _timer.Start();
@@ -120,6 +123,16 @@ internal sealed class Companion : IDisposable
 
         if (appChanged && _store.Settings.AppReactions && TryReactToApp(now)) return;
 
+        // A little sad when you've been at the PC a long time without touching it.
+        double ignored = _store.Settings.IgnoredMinutes;
+        if (ignored > 0 && !away && now - _ignoredSince > Minutes(ignored))
+        {
+            _ignoredSince = now;
+            Say(_store.Lines.Ignored, BubbleKind.Thought, _store.Lines.IgnoredFrame ?? "sad");
+            return;
+        }
+        if (away) _ignoredSince = now; // time away doesn't count
+
         if (now >= _nextIdleChat)
         {
             ScheduleIdleChat(now);
@@ -135,7 +148,7 @@ internal sealed class Companion : IDisposable
         if (hit == null || hit.Lines.Count == 0) return false;
         if (_appCooldown.TryGetValue(app, out var until) && now < until) return false;
         _appCooldown[app] = now + Minutes(_store.Settings.AppReactionCooldownMinutes);
-        Say(hit.Lines, BubbleKind.Thought, hit.Frame);
+        Say(hit.Lines, BubbleKind.Thought, hit.Frame ?? "surprised");
         return true;
     }
 

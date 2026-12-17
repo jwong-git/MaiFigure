@@ -1,5 +1,7 @@
 {
-  // Everything MaiFigure says. Edit freely, then save: the ghost reloads it within a few seconds.
+  // Everything MaiFigure says, in English. Edit freely, then save: the ghost reloads it within a few seconds.
+  // Other languages: copy this file to lines.<code>.json (for example lines.zh-HK.json), translate it,
+  // and set "language" in settings.json to that code.
   // Each list is picked from at random. "frame" names an animation frame to show while talking
   // (for example wave, thinking, surprised, sad, dizzy, happy_clicked). If the frame doesn't exist,
   // it just uses its talking animation.
@@ -12,13 +14,16 @@
   "thrown": ["The world is spinning...", "Again! Again!", "Ouch, my sheet!"],
   "thrown_frame": "dizzy",
   "wake": ["Huh? I was awake!", "Five more minutes...", "Oh, you're back!"],
+  "ignored": ["You haven't said hi in a while...", "Did you forget about me?", "I'm still here, you know."],
+  "ignored_frame": "sad",
+  "shaken": ["Stop shaking me!", "Everything is spinning..."],
   "idle": ["Hmm-hmm-hmm~", "Don't forget to stretch!", "I like it down here.", "Nice screen you have.", "Remember to blink!"],
 
   "apps": [
     {
       "match": ["code", "devenv", "rider64", "idea64", "pycharm64", "notepad++"],
       "lines": ["Ooh, coding? Good luck with the bugs!", "Remember to save your work!", "I believe in you, it'll compile!"],
-      "frame": "thinking"
+      "frame": "surprised"
     },
     {
       "match": ["steam", "steamwebhelper", "epicgameslauncher", "riotclientservices", "leagueclient", "minecraft", "battle.net"],
@@ -27,11 +32,13 @@
     },
     {
       "match": ["chrome", "msedge", "firefox", "opera", "brave"],
-      "lines": ["What are we looking up?", "Don't fall down a rabbit hole!"]
+      "lines": ["What are we looking up?", "Don't fall down a rabbit hole!"],
+      "frame": "surprised"
     },
     {
       "match": ["spotify"],
-      "lines": ["Ooh, music! I love this one.", "Can I pick the next song?"]
+      "lines": ["Ooh, music! I love this one.", "Can I pick the next song?"],
+      "frame": "surprised"
     },
     {
       "match": ["discord", "whatsapp", "telegram", "line"],
@@ -41,7 +48,7 @@
     {
       "match": ["winword", "excel", "powerpnt", "outlook", "onenote"],
       "lines": ["Work mode! You've got this.", "Take a little break after this one."],
-      "frame": "thinking"
+      "frame": "surprised"
     }
   ]
 }

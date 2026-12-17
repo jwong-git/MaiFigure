@@ -14,6 +14,7 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
 - The ghost lives on your taskbar. It idles, blinks and wanders left and right, turning at the screen edges.
 - After 2 minutes without keyboard or mouse input it gets drowsy, yawns and falls asleep (with a Zzz), then wakes up when you come back.
 - Drag it and throw it, and it falls back onto the taskbar. Click it and it hops and says something.
+- Expressions: it waves hello, looks surprised at your apps, thinks over reminders, gets dizzy if you throw it hard or shake it, and gets a little sad if you ignore it for 45 minutes.
 - **Speech bubbles** with preset lines: greetings, click replies, idle thoughts.
 - **Reminders**: drink water every 60 min and stretch every 45 min by default. They wait while you're away or in fullscreen. Click the bubble or the ghost to dismiss one.
 - **App reactions**: a line when you switch to VS Code, Steam, a browser, Spotify, Discord, Office and more. Only the app's process name is checked, and nothing leaves your PC.
@@ -26,6 +27,7 @@ Use **Edit lines...** and **Edit settings and reminders...** from the menu, or o
 
 - `lines.json` holds everything it says, plus which apps it reacts to.
 - `settings.json` holds the sleep time, chat frequency, reminders and bubble style (`"bubble_outline": false` gives a softer look).
+- Other languages: copy `lines.json` to `lines.<code>.json` (for example `lines.zh-HK.json`), translate it, and set `"language"` in `settings.json` to that code.
 
 Save the file and the ghost picks up the change within a few seconds. If a file has a typo, the ghost tells you which line and keeps using the last good version.
 
