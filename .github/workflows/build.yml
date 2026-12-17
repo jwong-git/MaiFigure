@@ -1,0 +1,32 @@
+name: Build Windows exe
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish small exe (needs .NET 10 Desktop Runtime)
+        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish/small
+
+      - name: Publish standalone exe (no install needed)
+        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish/standalone
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MaiFigure-small
+          path: publish/small/MaiFigure.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MaiFigure-standalone
+          path: publish/standalone/MaiFigure.exe
