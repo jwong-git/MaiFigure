@@ -9,12 +9,14 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
    - **MaiFigure-small**: about 1 MB, but needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
 2. Unzip it and run `MaiFigure.exe`. Windows SmartScreen may warn you because the exe isn't signed. Click **More info**, then **Run anyway**.
 
-## What it does (v0.3)
+## What it does (v0.4)
 
 - The ghost lives on your taskbar. It idles, blinks and wanders left and right, turning at the screen edges.
 - After 2 minutes without keyboard or mouse input it gets drowsy, yawns and falls asleep (with a Zzz), then wakes up when you come back.
-- Drag it and throw it, and it falls back onto the taskbar. Click it and it hops and says something.
-- Expressions: it waves hello, looks surprised at your apps, thinks over reminders, gets dizzy if you throw it hard or shake it, and gets a little sad if you ignore it for 45 minutes.
+- Drag it and drop it gently, or **throw** it: it spins in the air, splats against the screen edge (stars and bonk lines) or the floor (dust), and then gets **angry** (vein mark and steam). Throw it 3 times in a minute and it **sulks** with its back turned for a few seconds.
+- Click it and it hops and says something. Shake it and it gets dizzy.
+- **Typing bounce**: it bounces a little as you type. It only counts key presses, never which keys. Turn it off in the menu or in settings.
+- Expressions: it waves hello, looks surprised at your apps, thinks over reminders, and gets a little sad if you ignore it for 45 minutes.
 - **Speech bubbles** with preset lines: greetings, click replies, idle thoughts.
 - **Reminders**: drink water every 60 min and stretch every 45 min by default. They wait while you're away or in fullscreen. Click the bubble or the ghost to dismiss one.
 - **App reactions**: a line when you switch to VS Code, Steam, a browser, Spotify, Discord, Office and more. Only the app's process name is checked, and nothing leaves your PC.
