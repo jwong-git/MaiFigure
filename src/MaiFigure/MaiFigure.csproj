@@ -9,15 +9,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>MaiFigure</AssemblyName>
     <RootNamespace>MaiFigure</RootNamespace>
-    <Version>0.3.1</Version>
+    <Version>0.3.2</Version>
     <ApplicationIcon>..\..\assets\ghost.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <!-- Keep the footprint small -->
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Not invariant: WinForms needs real culture data when the keyboard language changes (v0.3.1 bug). -->
+    <InvariantGlobalization>false</InvariantGlobalization>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <TieredPGO>false</TieredPGO>
-    <UseSystemResourceKeys>true</UseSystemResourceKeys>
   </PropertyGroup>
 
   <ItemGroup>

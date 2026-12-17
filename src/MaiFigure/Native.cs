@@ -55,6 +55,9 @@ internal static class Native
     [DllImport("user32.dll")]
     public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int cmd);
+    public const int SW_SHOWNOACTIVATE = 4;
+    public const int WM_INPUTLANGCHANGE = 0x0051;
     [DllImport("user32.dll")] private static extern uint GetGuiResources(IntPtr process, uint flags);
     [DllImport("kernel32.dll")] private static extern IntPtr GetCurrentProcess();
 

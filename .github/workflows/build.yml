@@ -42,3 +42,32 @@ jobs:
         with:
           name: MaiFigure-standalone
           path: publish/standalone/MaiFigure.exe
+
+  ram:
+    # Measures memory of a few build variants so we can pick the lightest one.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish variants
+        shell: pwsh
+        run: |
+          dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o v/small
+          dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -p:PublishReadyToRun=true -o v/small-r2r
+          dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o v/standalone
+          dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -o v/standalone-uncompressed
+          dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:PublishReadyToRun=true -o v/standalone-r2r
+          Get-ChildItem v -Recurse -Filter MaiFigure.exe | ForEach-Object { "$($_.Directory.Name): $([math]::Round($_.Length/1MB,1)) MB" }
+      - name: Measure
+        shell: pwsh
+        run: |
+          ./tools/measure-ram.ps1 -Exe v/small/MaiFigure.exe -Label "small"
+          ./tools/measure-ram.ps1 -Exe v/small-r2r/MaiFigure.exe -Label "small R2R"
+          ./tools/measure-ram.ps1 -Exe v/standalone/MaiFigure.exe -Label "standalone (current)"
+          ./tools/measure-ram.ps1 -Exe v/standalone-uncompressed/MaiFigure.exe -Label "standalone uncompressed"
+          ./tools/measure-ram.ps1 -Exe v/standalone-r2r/MaiFigure.exe -Label "standalone R2R"
+          ./tools/measure-ram.ps1 -Exe v/small/MaiFigure.exe -Label "small gen0 4MB" -Env "DOTNET_GCgen0size=0x400000"
+          ./tools/measure-ram.ps1 -Exe v/small/MaiFigure.exe -Label "small heap limit 64MB" -Env "DOTNET_GCHeapHardLimit=0x4000000"
+          Get-ChildItem v -Recurse -Filter MaiFigure.exe | ForEach-Object { Write-Output "::notice title=Size $($_.Directory.Name)::$([math]::Round($_.Length/1MB,1)) MB" }

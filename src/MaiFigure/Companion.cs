@@ -17,7 +17,9 @@ internal sealed class Companion : IDisposable
     private double _nextIdleChat, _nextReload, _greetAt, _ignoredSince;
     private bool _hiddenForFullscreen;
     private IntPtr _fullscreenOverride;   // a fullscreen window the user chose to show the ghost over
-    private double _nextKeepOnTop;
+    private double _lastAutoTalk = double.MinValue, _visibleSince;
+    private bool _wasVisible = true;
+    private const double AutoTalkGap = 20; // seconds between bubbles the ghost starts on its own
 
     public bool RemindersEnabled { get; set; } = true;
     public bool QuietMode { get; set; }
@@ -32,6 +34,7 @@ internal sealed class Companion : IDisposable
     public Companion(PetWindow pet)
     {
         _pet = pet;
+        _pet.ShouldBeVisible = () => !UserHidden && !_hiddenForFullscreen;
         _store.Problem += msg => _pet.Say(msg, BubbleKind.Say, "sad");
         _store.ReloadIfChanged();
         _pet.Clicked += () => Say(_store.Lines.Click, BubbleKind.Say, null);
@@ -98,7 +101,21 @@ internal sealed class Companion : IDisposable
 
         bool appChanged = _fg.Poll(_pet.IsHandleCreated ? _pet.Handle : IntPtr.Zero);
         HandleFullscreen();
-        Watchdog(now);
+
+        // While hidden nothing piles up: missed reminders and chat are skipped, not saved for later.
+        bool visible = _pet.Visible && !_fg.Fullscreen;
+        if (!visible)
+        {
+            foreach (var r in _store.Settings.Reminders)
+                if (_reminderDue.TryGetValue(r.Name, out var due) && now >= due)
+                    _reminderDue[r.Name] = now + Minutes(r.EveryMinutes);
+            if (now >= _nextIdleChat) ScheduleIdleChat(now);
+            _ignoredSince = now;
+            _wasVisible = false;
+            return;
+        }
+        if (!_wasVisible) { _wasVisible = true; _visibleSince = now; }
+        bool settled = now - _visibleSince > 8 && now - _lastAutoTalk > AutoTalkGap && !_pet.IsTalking;
 
         bool away = Native.UserIdleSeconds() > 300;
         bool canTalk = _pet.Visible && !_fg.Fullscreen && !_pet.IsBusy;
@@ -110,19 +127,20 @@ internal sealed class Companion : IDisposable
             return;
         }
 
-        // Reminders wait while you're away or in fullscreen, then pop up when you're back.
-        if (RemindersEnabled && canTalk && !away)
+        // Reminders wait while you're away, then pop up (one at a time) when you're back.
+        if (RemindersEnabled && canTalk && !away && settled)
         {
             foreach (var r in _store.Settings.Reminders)
             {
                 if (!r.Enabled || r.Lines.Count == 0 || !_reminderDue.TryGetValue(r.Name, out var due) || now < due) continue;
                 _reminderDue[r.Name] = now + Minutes(r.EveryMinutes);
+                _lastAutoTalk = now;
                 Say(r.Lines, BubbleKind.Reminder, r.Frame ?? "thinking");
                 return; // one bubble at a time
             }
         }
 
-        if (QuietMode || !canTalk || _pet.IsAsleep || _pet.IsTalking) return;
+        if (QuietMode || !canTalk || _pet.IsAsleep || !settled) return;
 
         if (appChanged && _store.Settings.AppReactions && TryReactToApp(now)) return;
 
@@ -131,6 +149,7 @@ internal sealed class Companion : IDisposable
         if (ignored > 0 && !away && now - _ignoredSince > Minutes(ignored))
         {
             _ignoredSince = now;
+            _lastAutoTalk = now;
             Say(_store.Lines.Ignored, BubbleKind.Thought, _store.Lines.IgnoredFrame ?? "sad");
             return;
         }
@@ -139,7 +158,7 @@ internal sealed class Companion : IDisposable
         if (now >= _nextIdleChat)
         {
             ScheduleIdleChat(now);
-            if (!away) Say(_store.Lines.Idle, BubbleKind.Thought, null);
+            if (!away) { _lastAutoTalk = now; Say(_store.Lines.Idle, BubbleKind.Thought, null); }
         }
     }
 
@@ -151,6 +170,7 @@ internal sealed class Companion : IDisposable
         if (hit == null || hit.Lines.Count == 0) return false;
         if (_appCooldown.TryGetValue(app, out var until) && now < until) return false;
         _appCooldown[app] = now + Minutes(_store.Settings.AppReactionCooldownMinutes);
+        _lastAutoTalk = now;
         Say(hit.Lines, BubbleKind.Thought, hit.Frame ?? "surprised");
         return true;
     }
@@ -180,23 +200,6 @@ internal sealed class Companion : IDisposable
         if (_fg.Fullscreen) _fullscreenOverride = _fg.FullscreenWindow;
         _hiddenForFullscreen = false;
         if (!_pet.Visible) _pet.Show();
-    }
-
-    /// <summary>Safety net: the ghost must be visible, on a screen and on top unless something chose to hide it.</summary>
-    private void Watchdog(double now)
-    {
-        if (!UserHidden && !_hiddenForFullscreen && !_pet.Visible)
-        {
-            Log.Write("Watchdog: ghost was hidden for no reason, showing it again");
-            _pet.Show();
-        }
-        if (!_pet.Visible) return;
-        _pet.EnsureOnScreen();
-        if (now >= _nextKeepOnTop)
-        {
-            _nextKeepOnTop = now + 5;
-            _pet.KeepOnTop();
-        }
     }
 
     public void Dispose() => _timer.Dispose();

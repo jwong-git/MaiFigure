@@ -115,7 +115,34 @@ internal sealed class PetWindow : Form
         }
     }
 
-    private double _nextDrawErrorLog, _nextHealthLog = 60;
+    private double _nextDrawErrorLog, _nextHealthLog = 60, _nextWatchdog = 5;
+
+    /// <summary>Set by the companion: false while the user or the fullscreen rule wants the ghost hidden.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public Func<bool>? ShouldBeVisible { get; set; }
+
+    /// <summary>
+    /// Safety net, run from the ghost's own timer (which kept going in the v0.3.1 log): if the ghost
+    /// should be visible but Windows says it isn't, show it again, whatever WinForms thinks.
+    /// </summary>
+    private void Watchdog(double now)
+    {
+        _nextWatchdog = now + 2;
+        bool want = ShouldBeVisible?.Invoke() ?? true;
+        bool shown = Native.IsWindowVisible(Handle);
+        if (want && !shown)
+        {
+            Log.Write($"Watchdog: ghost should be visible but isn't (WinForms says {Visible}); showing it again");
+            if (!Visible) Show();
+            Native.ShowWindow(Handle, Native.SW_SHOWNOACTIVATE);
+            Redraw();
+            KeepOnTop();
+        }
+        if (want && shown) EnsureOnScreen();
+        if (now >= _nextKeepOnTop) { _nextKeepOnTop = now + 5; KeepOnTop(); }
+    }
+
+    private double _nextKeepOnTop;
 
     /// <summary>Every 5 minutes: a one-line health check in the log, to catch leaks or a lost window.</summary>
     private void LogHealth(double now)
@@ -124,9 +151,10 @@ internal sealed class PetWindow : Form
         var (gdi, user) = Native.GuiObjects();
         bool onTop = (Native.GetWindowLong(Handle, Native.GWL_EXSTYLE) & Native.WS_EX_TOPMOST) != 0;
         bool layered = (Native.GetWindowLong(Handle, Native.GWL_EXSTYLE) & Native.WS_EX_LAYERED) != 0;
-        long mb = Environment.WorkingSet / (1024 * 1024);
+        using var me = Process.GetCurrentProcess();
+        long ws = me.WorkingSet64 >> 20, priv = me.PrivateMemorySize64 >> 20, heap = GC.GetTotalMemory(false) >> 20;
         Log.Write($"Health: up {now / 60:0} min, mode {_mode}, pos {(int)_x},{(int)_y}, visible {Visible}/{Native.IsWindowVisible(Handle)}, " +
-                  $"topmost {onTop}, layered {layered}, GDI {gdi}, USER {user}, RAM {mb} MB");
+                  $"topmost {onTop}, layered {layered}, GDI {gdi}, USER {user}, RAM working set {ws} MB, private {priv} MB, .NET heap {heap} MB");
         if (gdi > 3000) Log.Write("Warning: GDI object count is high, possible leak");
     }
 
@@ -159,6 +187,14 @@ internal sealed class PetWindow : Form
     }
 
     protected override bool ShowWithoutActivation => true;
+
+    protected override void WndProc(ref Message m)
+    {
+        // The ghost takes no typing, so keyboard-language changes are none of its business.
+        // WinForms' own handler for this message threw and broke the window in v0.3.1.
+        if (m.Msg == Native.WM_INPUTLANGCHANGE) { DefWndProc(ref m); return; }
+        base.WndProc(ref m);
+    }
 
     protected override CreateParams CreateParams
     {
@@ -275,6 +311,7 @@ internal sealed class PetWindow : Form
             ResetPosition();
         }
         if (now >= _nextHealthLog) LogHealth(now);
+        if (now >= _nextWatchdog) Watchdog(now);
 
         var wa = Screen.FromPoint(new Point((int)_x + _sprites!.Size / 2, (int)_y + _sprites.Size / 2)).WorkingArea;
         double groundY = wa.Bottom - _sprites.Size * SpriteSet.BaselineRatio;

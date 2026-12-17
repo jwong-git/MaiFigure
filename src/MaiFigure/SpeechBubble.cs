@@ -48,6 +48,14 @@ internal sealed class SpeechBubble : Form
 
     protected override bool ShowWithoutActivation => true;
 
+    protected override void WndProc(ref Message m)
+    {
+        // The ghost takes no typing, so keyboard-language changes are none of its business.
+        // WinForms' own handler for this message threw and broke the window in v0.3.1.
+        if (m.Msg == Native.WM_INPUTLANGCHANGE) { DefWndProc(ref m); return; }
+        base.WndProc(ref m);
+    }
+
     protected override CreateParams CreateParams
     {
         get
