@@ -6,6 +6,11 @@ on:
     branches: ['**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Make a GitHub Release with this version, e.g. v0.5.0 (leave empty to just build)'
+        required: false
+        default: ''
 
 jobs:
   build:
@@ -104,12 +109,15 @@ jobs:
           Get-ChildItem v -Recurse -Filter MaiFigure.exe | ForEach-Object { Write-Output "::notice title=Size $($_.Directory.Name)::$([math]::Round($_.Length/1MB,1)) MB" }
 
   release:
-    # Push a tag like v0.5.0 and this makes a GitHub Release with a zip for friends.
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Push a tag like v0.5.0, or run this workflow by hand with a version, to make a GitHub Release
+    # with a zip for friends.
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
     needs: build
     runs-on: windows-latest
     permissions:
       contents: write
+    env:
+      TAG: ${{ inputs.release != '' && inputs.release || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -120,9 +128,9 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item docs/FRIENDS-README.txt pkg/MaiFigure/README.txt
-          Compress-Archive -Path pkg/MaiFigure -DestinationPath "MaiFigure-${{ github.ref_name }}.zip"
+          Compress-Archive -Path pkg/MaiFigure -DestinationPath "MaiFigure-$env:TAG.zip"
       - name: Create the release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" "MaiFigure-${{ github.ref_name }}.zip" --title "MaiFigure ${{ github.ref_name }}" --notes "Unzip, run MaiFigure.exe. If Windows SmartScreen appears, click More info > Run anyway. See README.txt inside."
+        run: gh release create "$env:TAG" "MaiFigure-$env:TAG.zip" --target "${{ github.sha }}" --title "MaiFigure $env:TAG" --notes "Unzip, run MaiFigure.exe. If Windows SmartScreen appears, click More info > Run anyway. See README.txt inside."
