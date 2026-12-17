@@ -46,16 +46,25 @@ internal sealed class PetContext : ApplicationContext
         _brain = new Companion(_pet);
 
         _showHide = new ToolStripMenuItem("Hide", null, (_, _) => ToggleVisible());
-        var walk = new ToolStripMenuItem("Walk around") { Checked = true, CheckOnClick = true };
-        walk.CheckedChanged += (_, _) => _pet.WalkingEnabled = walk.Checked;
-        var reminders = new ToolStripMenuItem("Reminders") { Checked = true, CheckOnClick = true };
-        reminders.CheckedChanged += (_, _) => _brain.RemindersEnabled = reminders.Checked;
-        var quiet = new ToolStripMenuItem("Quiet mode") { CheckOnClick = true, ToolTipText = "No chatting on its own. It still answers clicks and reminders." };
-        quiet.CheckedChanged += (_, _) => _brain.QuietMode = quiet.Checked;
-        var typing = new ToolStripMenuItem("Typing bounce") { CheckOnClick = true, Checked = _brain.TypingBounce,
-            ToolTipText = "Bounces while you type. Only counts key presses, never which keys." };
-        typing.CheckedChanged += (_, _) => _brain.TypingBounce = typing.Checked;
-        _brain.TypingBounceChanged += () => typing.Checked = _brain.TypingBounce;
+        // Each toggle saves to settings.json, so it is remembered next time.
+        var walk = new ToolStripMenuItem("Walk around", null, (_, _) => _brain.UpdateSettings(s => s.WalkEnabled = !s.WalkEnabled));
+        var reminders = new ToolStripMenuItem("Reminders", null, (_, _) => _brain.UpdateSettings(s => s.RemindersEnabled = !s.RemindersEnabled));
+        var quiet = new ToolStripMenuItem("Quiet mode", null, (_, _) => _brain.UpdateSettings(s => s.QuietMode = !s.QuietMode))
+            { ToolTipText = "No chatting on its own. It still answers clicks and reminders." };
+        var typing = new ToolStripMenuItem("Typing bounce", null, (_, _) => _brain.UpdateSettings(s => s.TypingBounce = !s.TypingBounce))
+            { ToolTipText = "Bounces while you type. Only counts key presses, never which keys." };
+        var startup = new ToolStripMenuItem("Start with Windows", null, (_, _) => _brain.UpdateSettings(s => s.StartWithWindows = !s.StartWithWindows));
+        void SyncChecks()
+        {
+            var s = _brain.Settings;
+            walk.Checked = s.WalkEnabled;
+            reminders.Checked = s.RemindersEnabled;
+            quiet.Checked = s.QuietMode;
+            typing.Checked = s.TypingBounce;
+            startup.Checked = s.StartWithWindows;
+        }
+        SyncChecks();
+        _brain.SettingsApplied += SyncChecks;
 
         _menu.Items.Add(_showHide);
         _menu.Items.Add("Say something", null, (_, _) => _brain.SaySomething());
@@ -65,6 +74,7 @@ internal sealed class PetContext : ApplicationContext
         _menu.Items.Add(reminders);
         _menu.Items.Add(quiet);
         _menu.Items.Add(typing);
+        _menu.Items.Add(startup);
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add("Edit lines...", null, (_, _) => OpenInNotepad(_brain.LinesPath));
         _menu.Items.Add("Edit settings and reminders...", null, (_, _) => OpenInNotepad(_brain.SettingsPath));

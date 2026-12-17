@@ -173,11 +173,34 @@ internal sealed class PetWindow : Form
         else _bubble.Dismiss(Now);
     }
 
+    private int _sizePercent = 100;
+
+    /// <summary>Pet size in percent (settings.json pet_size_percent, 60 to 200). Keeps the feet in place.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public int SizePercent
+    {
+        get => _sizePercent;
+        set
+        {
+            value = Math.Clamp(value, 60, 200);
+            if (value == _sizePercent) return;
+            _sizePercent = value;
+            if (_sprites == null) return;
+            int old = _sprites.Size;
+            LoadSprites(DeviceDpi);
+            int d = old - _sprites.Size;
+            _x += d / 2.0;
+            _y += d * SpriteSet.BaselineRatio;
+            EnsureOnScreen();
+            Redraw();
+        }
+    }
+
     private void LoadSprites(int dpi)
     {
         _sprites?.Dispose();
         _canvas?.Dispose();
-        _sprites = new SpriteSet(Math.Max(32, BaseSize * dpi / 96));
+        _sprites = new SpriteSet(Math.Max(32, BaseSize * dpi / 96 * _sizePercent / 100));
         _margin = (int)Math.Ceiling(_sprites.Size * MarginRatio);
         _canvas = new Canvas(_sprites.Size + 2 * _margin, _sprites.Size + 2 * _margin);
         _lastKey = "";

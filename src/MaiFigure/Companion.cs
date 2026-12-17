@@ -12,11 +12,21 @@ internal sealed class Companion : IDisposable
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 1000 };
     private readonly Random _rng = new();
     private readonly KeyboardHook _keys;
-    private bool? _typingFromSettings;
 
-    /// <summary>Typing bounce on/off (tray). Starts from settings.json.</summary>
-    public bool TypingBounce { get => _keys.Enabled; set => _keys.Enabled = value; }
-    public event Action? TypingBounceChanged;
+    /// <summary>The settings in force. Change them with UpdateSettings so they are saved.</summary>
+    public SettingsConfig Settings => _store.Settings;
+
+    /// <summary>Raised after settings change (tray click, settings window, or a hand edit of the file).</summary>
+    public event Action? SettingsApplied;
+
+    /// <summary>Edits a copy of the settings, saves settings.json (comments kept) and applies it.</summary>
+    public void UpdateSettings(Action<SettingsConfig> change)
+    {
+        var s = _store.CloneSettings();
+        change(s);
+        _store.SaveSettings(s);
+        ApplySettings(_pet.Now);
+    }
 
     private readonly Dictionary<string, double> _reminderDue = new();
     private readonly Dictionary<string, double> _appCooldown = new();
@@ -27,8 +37,8 @@ internal sealed class Companion : IDisposable
     private bool _wasVisible = true;
     private const double AutoTalkGap = 20; // seconds between bubbles the ghost starts on its own
 
-    public bool RemindersEnabled { get; set; } = true;
-    public bool QuietMode { get; set; }
+    private bool RemindersEnabled => _store.Settings.RemindersEnabled;
+    private bool QuietMode => _store.Settings.QuietMode;
 
     /// <summary>True when the user hid the pet from the menu (so fullscreen logic must not show it).</summary>
     public bool UserHidden { get; set; }
@@ -75,12 +85,10 @@ internal sealed class Companion : IDisposable
         var s = _store.Settings;
         _pet.SleepAfter = Math.Max(10, s.SleepAfterSeconds);
         _pet.BubbleOutline = s.BubbleOutline;
-        if (_typingFromSettings != s.TypingBounce)
-        {
-            _typingFromSettings = s.TypingBounce;
-            _keys.Enabled = s.TypingBounce;
-            TypingBounceChanged?.Invoke();
-        }
+        _pet.WalkingEnabled = s.WalkEnabled;
+        _pet.SizePercent = (int)Math.Round(s.PetSizePercent);
+        _keys.Enabled = s.TypingBounce;
+        if (Startup.IsEnabled() != s.StartWithWindows || s.StartWithWindows) Startup.Apply(s.StartWithWindows);
         ScheduleIdleChat(now);
 
         // Keep existing countdowns; start new reminders from now.
@@ -91,6 +99,7 @@ internal sealed class Companion : IDisposable
             if (!_reminderDue.ContainsKey(r.Name)) _reminderDue[r.Name] = now + Minutes(r.EveryMinutes);
         }
         foreach (var gone in _reminderDue.Keys.Where(k => !names.Contains(k)).ToList()) _reminderDue.Remove(gone);
+        SettingsApplied?.Invoke();
     }
 
     private void ScheduleIdleChat(double now)

@@ -4,12 +4,13 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
 
 ## Run it
 
-1. Open the **Actions** tab on GitHub, pick the latest green run, and download an artifact:
+1. **Easiest:** open **Releases** on GitHub and download `MaiFigure-vX.Y.Z.zip` (standalone exe + a short readme for friends). Or:
+   Open the **Actions** tab on GitHub, pick the latest green run, and download an artifact:
    - **MaiFigure-standalone**: about 45 MB to download (112 MB unzipped) and runs anywhere. Use this one to share with friends.
    - **MaiFigure-small**: about 1 MB, but needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
 2. Unzip it and run `MaiFigure.exe`. Windows SmartScreen may warn you because the exe isn't signed. Click **More info**, then **Run anyway**.
 
-## What it does (v0.4)
+## What it does (v0.5)
 
 - The ghost lives on your taskbar. It idles, blinks and wanders left and right, turning at the screen edges.
 - After 2 minutes without keyboard or mouse input it gets drowsy, yawns and falls asleep (with a Zzz), then wakes up when you come back.
@@ -21,7 +22,7 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
 - **Reminders**: drink water every 60 min and stretch every 45 min by default. They wait while you're away or in fullscreen. Click the bubble or the ghost to dismiss one.
 - **App reactions**: a line when you switch to VS Code, Steam, a browser, Spotify, Discord, Office and more. Only the app's process name is checked, and nothing leaves your PC.
 - **Fullscreen**: hides while a game or video is fullscreen, and comes back afterwards.
-- Right-click it, or use the tray icon, for Hide, Say something, Nap now, Walk around, Reminders, Quiet mode, Edit lines, Edit settings, Bring back and Quit.
+- Right-click it, or use the tray icon, for Hide, Say something, Nap now, Walk around, Reminders, Quiet mode, Typing bounce, Start with Windows, Edit lines, Edit settings, Bring back and Quit. The toggles are saved to settings.json, so they stick after a restart.
 
 ### Make it your own
 

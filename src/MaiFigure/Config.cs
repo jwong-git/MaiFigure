@@ -38,6 +38,16 @@ internal sealed class Reminder
 
 internal sealed class SettingsConfig
 {
+    /// <summary>File format version, for future upgrades.</summary>
+    /// <summary>Keys this version doesn't know (hand edits, newer versions): kept when the app saves.</summary>
+    [System.Text.Json.Serialization.JsonExtensionData] public Dictionary<string, System.Text.Json.JsonElement>? Extra { get; set; }
+
+    public int Version { get; set; } = 1;
+    public bool StartWithWindows { get; set; }
+    public double PetSizePercent { get; set; } = 100;
+    public bool WalkEnabled { get; set; } = true;
+    public bool RemindersEnabled { get; set; } = true;
+    public bool QuietMode { get; set; }
     public string Language { get; set; } = "en";
     public double IgnoredMinutes { get; set; } = 45;
     public double SleepAfterSeconds { get; set; } = 120;
@@ -63,6 +73,8 @@ internal sealed class ConfigStore
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
         PropertyNameCaseInsensitive = true,
+        // Keep non-English lines readable when the app writes the file.
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
     public string Folder { get; } = Path.Combine(
@@ -93,6 +105,36 @@ internal sealed class ConfigStore
     /// <summary>Raised with a short message when a file could not be read.</summary>
     public event Action<string>? Problem;
 
+    private bool _settingsBroken;
+
+    /// <summary>A deep copy of the current settings, to change and pass to SaveSettings.</summary>
+    public SettingsConfig CloneSettings() => Parse<SettingsConfig>(JsonSerializer.Serialize(Settings, Options))!;
+
+    /// <summary>
+    /// Saves settings.json (with its explanatory comments) and makes it the current settings.
+    /// Written to a temp file first, so a crash can't leave half a file. A file that didn't parse
+    /// is kept as settings.broken.json instead of being lost.
+    /// </summary>
+    public void SaveSettings(SettingsConfig s)
+    {
+        Settings = s;
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            if (_settingsBroken && File.Exists(SettingsPath))
+                File.Copy(SettingsPath, Path.Combine(Folder, "settings.broken.json"), overwrite: true);
+            string tmp = SettingsPath + ".tmp";
+            File.WriteAllText(tmp, SettingsWriter.Write(s, Options));
+            File.Move(tmp, SettingsPath, overwrite: true);
+            _settingsStamp = File.GetLastWriteTimeUtc(SettingsPath); // don't reload our own write
+            _settingsBroken = false;
+        }
+        catch (Exception ex)
+        {
+            Log.Write("Could not save settings: " + ex.Message);
+        }
+    }
+
     private DateTime _linesStamp, _settingsStamp;
 
     public ConfigStore()
@@ -114,14 +156,18 @@ internal sealed class ConfigStore
     /// <summary>Cheap check (two file timestamps). Call every few seconds.</summary>
     public void ReloadIfChanged()
     {
-        Settings = Load(SettingsPath, ref _settingsStamp, Settings);
+        var before = Settings;
+        Settings = Load(SettingsPath, ref _settingsStamp, Settings, out bool broken);
+        if (broken) _settingsBroken = true;
+        else if (!ReferenceEquals(before, Settings)) _settingsBroken = false;
         string lp = LinesPath;
         if (lp != _loadedLinesPath) { _loadedLinesPath = lp; _linesStamp = default; } // language switched
-        Lines = Load(lp, ref _linesStamp, Lines);
+        Lines = Load(lp, ref _linesStamp, Lines, out _);
     }
 
-    private T Load<T>(string path, ref DateTime stamp, T current) where T : class
+    private T Load<T>(string path, ref DateTime stamp, T current, out bool broken) where T : class
     {
+        broken = false;
         try
         {
             if (!File.Exists(path)) return current;
@@ -133,6 +179,7 @@ internal sealed class ConfigStore
         }
         catch (JsonException ex)
         {
+            broken = true;
             Problem?.Invoke($"I couldn't read {Path.GetFileName(path)} (line {(ex.LineNumber ?? 0) + 1}). Still using the old one!");
             return current;
         }

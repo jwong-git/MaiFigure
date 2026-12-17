@@ -1,6 +1,24 @@
 {
   // MaiFigure settings. Save the file and the ghost picks up changes within a few seconds.
 
+  // File format version. Leave this as it is.
+  "version": 1,
+
+  // Start MaiFigure when you sign in to Windows.
+  "start_with_windows": false,
+
+  // Size of the ghost, in percent (60 to 200).
+  "pet_size_percent": 100,
+
+  // Let the ghost wander along the taskbar.
+  "walk_enabled": true,
+
+  // Show the reminders listed at the bottom.
+  "reminders_enabled": true,
+
+  // Quiet mode: no chatting on its own. It still answers clicks and reminders.
+  "quiet_mode": false,
+
   // Language of the lines: "en" uses lines.json; any other code uses lines.<code>.json if it exists.
   "language": "en",
 
