@@ -79,7 +79,9 @@ internal sealed class Segmented : Control
         TabStop = true;
         Cursor = Cursors.Hand;
         Height = 24;
-        Width = 8 + options.Sum(o => Math.Max(52, TextRenderer.MeasureText(o, SystemFonts.MessageBoxFont!).Width + 18));
+        using var bold = new Font("Segoe UI", 10f, FontStyle.Bold);
+        int cell = options.Max(o => TextRenderer.MeasureText(o, bold).Width) + 18;
+        Width = 4 + options.Length * Math.Max(52, cell);
     }
 
     public int Selected

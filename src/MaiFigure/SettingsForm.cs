@@ -221,8 +221,11 @@ internal sealed class SettingsForm : Form
         p.Y += h;
     }
 
-    private static Label Unit(string text, int width = 26) =>
-        new() { Text = text, Tag = "muted", AutoSize = false, Size = new Size(width, 20), TextAlign = ContentAlignment.MiddleLeft };
+    private static readonly Font MeasureFont = new("Segoe UI", 10f);
+
+    private static Label Unit(string text) =>
+        new() { Text = text, Tag = "muted", AutoSize = false, TextAlign = ContentAlignment.MiddleLeft,
+                Size = new Size(TextRenderer.MeasureText(text, MeasureFont).Width + 2, 22) };
 
     private static NumericUpDown Num(int min, int max) =>
         new() { Minimum = min, Maximum = max, BorderStyle = BorderStyle.None, TextAlign = HorizontalAlignment.Left };
@@ -284,7 +287,7 @@ internal sealed class SettingsForm : Form
         var p = new Page("Chat");
         AddHeading(p, "Talking");
         AddRow(p, "Quiet mode", "No chatting on its own. Still answers clicks and reminders", _quiet);
-        var to = Unit("to", 18);
+        var to = Unit("to");
         AddRow(p, "Random chat every", null, Unit("min"), Box(_chatMax, 56), to, Box(_chatMin, 56));
         AddHeading(p, "App reactions");
         AddRow(p, "React when I switch apps", "Apps and lines are listed in lines.json", _apps);
@@ -319,7 +322,7 @@ internal sealed class SettingsForm : Form
 
         _list.Columns.Add("Name", 200);
         _list.Columns.Add("Every", 90);
-        _list.Columns.Add("Pose", 110);
+        _list.Columns.Add("Pose", RightEdge - Pad - 2 - 290 - 4);
         var listBox = new FieldBox(_list, RightEdge - Pad, 112) { Location = new Point(Pad, p.Y + 4) };
         p.Panel.Controls.Add(listBox);
         p.Y += 124;

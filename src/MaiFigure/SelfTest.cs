@@ -63,6 +63,7 @@ internal static class SelfTest
         Directory.CreateDirectory(folder);
         Theme.Force(dark ? Theme.Dark : Theme.Light);
         var store = new ConfigStore();
+        store.Settings.Theme = dark ? "dark" : "light"; // closing a page puts back the saved theme
         var host = new SettingsHost { Current = () => store.Settings, Clone = store.CloneSettings, Save = _ => { } };
         string tag = dark ? "dark" : "light";
         var shots = new List<Bitmap>();
