@@ -29,6 +29,8 @@ Use **Edit lines...** and **Edit settings and reminders...** from the menu, or o
 - `settings.json` holds the sleep time, chat frequency, reminders and bubble style (`"bubble_outline": false` gives a softer look).
 - Other languages: copy `lines.json` to `lines.<code>.json` (for example `lines.zh-HK.json`), translate it, and set `"language"` in `settings.json` to that code.
 
+If something goes wrong, **Open log** in the menu shows `%APPDATA%\MaiFigure\maifigure.log`. It records errors, why the ghost was hidden or shown, and a health line every 5 minutes. It never records keystrokes or screen contents.
+
 Save the file and the ghost picks up the change within a few seconds. If a file has a typo, the ghost tells you which line and keeps using the last good version.
 
 Animation frames are picked up by name from `assets/frames/` (for example `wave`, `thinking`, `surprised`, `sad`, `dizzy`). Right-facing walk frames (`walkR_01`..`04`) are mirrored for walking left.

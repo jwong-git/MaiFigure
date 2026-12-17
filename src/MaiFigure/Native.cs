@@ -49,6 +49,22 @@ internal static class Native
     public struct RECT { public int Left, Top, Right, Bottom; }
 
     public const int GWL_EXSTYLE = -20;
+
+    public static readonly IntPtr HWND_TOPMOST = new(-1);
+    public const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOACTIVATE = 0x0010;
+    [DllImport("user32.dll")]
+    public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] private static extern uint GetGuiResources(IntPtr process, uint flags);
+    [DllImport("kernel32.dll")] private static extern IntPtr GetCurrentProcess();
+
+    /// <summary>GDI and USER object counts for this process (Windows caps each at 10,000).</summary>
+    public static (uint gdi, uint user) GuiObjects() =>
+        (GetGuiResources(GetCurrentProcess(), 0), GetGuiResources(GetCurrentProcess(), 1));
+
+    /// <summary>Puts a window back at the top of the always-on-top band without moving or focusing it.</summary>
+    public static void KeepOnTop(IntPtr hwnd) =>
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr hWnd, int index);
     [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr hWnd, int index, int value);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();

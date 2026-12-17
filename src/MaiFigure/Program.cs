@@ -20,6 +20,13 @@ internal static class Program
         if (!first) return;
 
         ApplicationConfiguration.Initialize();
+
+        // An error in one tick must never take the ghost (and its tray icon) away: log it and carry on.
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) => Log.Write("Error: " + e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write("Fatal: " + e.ExceptionObject);
+
+        Log.Write($"Started v{Application.ProductVersion}");
         Application.Run(new PetContext());
     }
 }
@@ -57,6 +64,7 @@ internal sealed class PetContext : ApplicationContext
         _menu.Items.Add("Edit lines...", null, (_, _) => OpenInNotepad(_brain.LinesPath));
         _menu.Items.Add("Edit settings and reminders...", null, (_, _) => OpenInNotepad(_brain.SettingsPath));
         _menu.Items.Add("Bring back to screen", null, (_, _) => { ShowPet(); _pet.ResetPosition(); });
+        _menu.Items.Add("Open log", null, (_, _) => OpenInNotepad(Log.FilePath));
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add("Quit", null, (_, _) => ExitThread());
 
@@ -68,6 +76,7 @@ internal sealed class PetContext : ApplicationContext
             Visible = true,
         };
         _tray.DoubleClick += (_, _) => { ShowPet(); _pet.ResetPosition(); };
+        _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowPet(); };
         _pet.MenuRequested += p => _menu.Show(p);
     }
 
@@ -85,8 +94,7 @@ internal sealed class PetContext : ApplicationContext
 
     private void ShowPet()
     {
-        _brain.UserHidden = false;
-        if (!_pet.Visible) _pet.Show();
+        _brain.ForceShow();
         _showHide.Text = "Hide";
     }
 

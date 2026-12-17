@@ -92,6 +92,70 @@ internal sealed class PetWindow : Form
         Text = "MaiFigure";
         _timer.Tick += (_, _) => Tick();
         _bubble.Dismissed += () => _bubble.Dismiss(Now);
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
+        Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
+    }
+
+    private void OnDisplayChanged(object? sender, EventArgs e)
+    {
+        Log.Write("Display settings changed");
+        Redraw();
+        EnsureOnScreen();
+    }
+
+    private void OnSessionSwitch(object? sender, Microsoft.Win32.SessionSwitchEventArgs e)
+    {
+        if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock or Microsoft.Win32.SessionSwitchReason.ConsoleConnect
+            or Microsoft.Win32.SessionSwitchReason.RemoteConnect)
+        {
+            Log.Write($"Session: {e.Reason}");
+            Redraw();
+            EnsureOnScreen();
+            KeepOnTop();
+        }
+    }
+
+    private double _nextDrawErrorLog, _nextHealthLog = 60;
+
+    /// <summary>Every 5 minutes: a one-line health check in the log, to catch leaks or a lost window.</summary>
+    private void LogHealth(double now)
+    {
+        _nextHealthLog = now + 300;
+        var (gdi, user) = Native.GuiObjects();
+        bool onTop = (Native.GetWindowLong(Handle, Native.GWL_EXSTYLE) & Native.WS_EX_TOPMOST) != 0;
+        bool layered = (Native.GetWindowLong(Handle, Native.GWL_EXSTYLE) & Native.WS_EX_LAYERED) != 0;
+        long mb = Environment.WorkingSet / (1024 * 1024);
+        Log.Write($"Health: up {now / 60:0} min, mode {_mode}, pos {(int)_x},{(int)_y}, visible {Visible}/{Native.IsWindowVisible(Handle)}, " +
+                  $"topmost {onTop}, layered {layered}, GDI {gdi}, USER {user}, RAM {mb} MB");
+        if (gdi > 3000) Log.Write("Warning: GDI object count is high, possible leak");
+    }
+
+    /// <summary>Forces the next frame to be pushed to the screen again.</summary>
+    private void Redraw()
+    {
+        _lastBitmap = IntPtr.Zero;
+        _lastX = _lastY = int.MinValue;
+        if (Visible) Render();
+    }
+
+    /// <summary>If the ghost ended up outside every screen (monitor unplugged, resolution change), put it back.</summary>
+    public void EnsureOnScreen()
+    {
+        if (_sprites == null || _mode == Mode.Held) return;
+        int s = _sprites.Size;
+        var art = new Rectangle((int)_x + s / 4, (int)_y + s / 4, s / 2, s / 2);
+        foreach (var screen in Screen.AllScreens)
+            if (screen.WorkingArea.IntersectsWith(art)) return;
+        Log.Write($"Ghost was off-screen at {(int)_x},{(int)_y}: moving it back");
+        ResetPosition();
+    }
+
+    /// <summary>Re-asserts always-on-top for the ghost and its bubble.</summary>
+    public void KeepOnTop()
+    {
+        if (!IsHandleCreated || !Visible) return;
+        Native.KeepOnTop(Handle);
+        if (_bubble.IsShowing && _bubble.IsHandleCreated) Native.KeepOnTop(_bubble.Handle);
     }
 
     protected override bool ShowWithoutActivation => true;
@@ -127,7 +191,7 @@ internal sealed class PetWindow : Form
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
-        if (Visible) { _lastBitmap = IntPtr.Zero; Render(); }
+        if (Visible) Redraw();
         else _bubble.Dismiss(Now);
     }
 
@@ -146,7 +210,8 @@ internal sealed class PetWindow : Form
         _y = wa.Top + wa.Height * 0.3;
         _vx = _vy = 0;
         _mode = Mode.Falling;
-        Render();
+        Redraw();
+        KeepOnTop();
     }
 
     // ---------- talking ----------
@@ -203,6 +268,13 @@ internal sealed class PetWindow : Form
         double now = Now;
         double dt = Math.Min(0.05, now - _lastTick);
         _lastTick = now;
+
+        if (!double.IsFinite(_x) || !double.IsFinite(_y) || !double.IsFinite(_vx) || !double.IsFinite(_vy))
+        {
+            Log.Write($"Bad position ({_x},{_y}) speed ({_vx},{_vy}): resetting");
+            ResetPosition();
+        }
+        if (now >= _nextHealthLog) LogHealth(now);
 
         var wa = Screen.FromPoint(new Point((int)_x + _sprites!.Size / 2, (int)_y + _sprites.Size / 2)).WorkingArea;
         double groundY = wa.Bottom - _sprites.Size * SpriteSet.BaselineRatio;
@@ -376,7 +448,18 @@ internal sealed class PetWindow : Form
                 SourceConstantAlpha = 255,
                 AlphaFormat = Native.AC_SRC_ALPHA,
             };
-            Native.UpdateLayeredWindow(Handle, screenDc, ref dst, ref size, memDc, ref src, 0, ref blend, Native.ULW_ALPHA);
+            if (!Native.UpdateLayeredWindow(Handle, screenDc, ref dst, ref size, memDc, ref src, 0, ref blend, Native.ULW_ALPHA))
+            {
+                // Drawing failed: report it (at most once a minute) and try again on the next tick.
+                int err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
+                if (Now >= _nextDrawErrorLog)
+                {
+                    _nextDrawErrorLog = Now + 60;
+                    var (gdi, user) = Native.GuiObjects();
+                    Log.Write($"Drawing the ghost failed (Win32 error {err}, GDI {gdi}, USER {user}, screenDc {screenDc}, memDc {memDc})");
+                }
+                return;
+            }
         }
         finally
         {
@@ -500,6 +583,8 @@ internal sealed class PetWindow : Form
     {
         if (disposing)
         {
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
+            Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
             _timer.Dispose();
             _bubble.Dispose();
             _sprites?.Dispose();

@@ -16,6 +16,8 @@ internal sealed class Companion : IDisposable
     private readonly Dictionary<string, double> _appCooldown = new();
     private double _nextIdleChat, _nextReload, _greetAt, _ignoredSince;
     private bool _hiddenForFullscreen;
+    private IntPtr _fullscreenOverride;   // a fullscreen window the user chose to show the ghost over
+    private double _nextKeepOnTop;
 
     public bool RemindersEnabled { get; set; } = true;
     public bool QuietMode { get; set; }
@@ -96,6 +98,7 @@ internal sealed class Companion : IDisposable
 
         bool appChanged = _fg.Poll(_pet.IsHandleCreated ? _pet.Handle : IntPtr.Zero);
         HandleFullscreen();
+        Watchdog(now);
 
         bool away = Native.UserIdleSeconds() > 300;
         bool canTalk = _pet.Visible && !_fg.Fullscreen && !_pet.IsBusy;
@@ -154,16 +157,45 @@ internal sealed class Companion : IDisposable
 
     private void HandleFullscreen()
     {
-        bool hide = _store.Settings.HideWhenFullscreen && _fg.Fullscreen;
+        if (!_fg.Fullscreen) _fullscreenOverride = IntPtr.Zero;
+        bool hide = _store.Settings.HideWhenFullscreen && _fg.Fullscreen && _fg.FullscreenWindow != _fullscreenOverride;
         if (hide && _pet.Visible && !UserHidden)
         {
             _pet.Hide();
             _hiddenForFullscreen = true;
+            Log.Write($"Hidden: fullscreen window {_fg.FullscreenInfo}");
         }
         else if (!hide && _hiddenForFullscreen)
         {
             _hiddenForFullscreen = false;
             if (!UserHidden) _pet.Show();
+            Log.Write("Shown again: fullscreen ended");
+        }
+    }
+
+    /// <summary>"Bring back" from the menu wins over the fullscreen rule until that window goes away.</summary>
+    public void ForceShow()
+    {
+        UserHidden = false;
+        if (_fg.Fullscreen) _fullscreenOverride = _fg.FullscreenWindow;
+        _hiddenForFullscreen = false;
+        if (!_pet.Visible) _pet.Show();
+    }
+
+    /// <summary>Safety net: the ghost must be visible, on a screen and on top unless something chose to hide it.</summary>
+    private void Watchdog(double now)
+    {
+        if (!UserHidden && !_hiddenForFullscreen && !_pet.Visible)
+        {
+            Log.Write("Watchdog: ghost was hidden for no reason, showing it again");
+            _pet.Show();
+        }
+        if (!_pet.Visible) return;
+        _pet.EnsureOnScreen();
+        if (now >= _nextKeepOnTop)
+        {
+            _nextKeepOnTop = now + 5;
+            _pet.KeepOnTop();
         }
     }
 
