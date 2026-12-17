@@ -105,14 +105,14 @@ internal sealed class SpriteSet : IDisposable
     {
         float u = size / 256f;
         float drift = phase * 4f * u;
-        using var outline = new Pen(Color.FromArgb(230, 59, 31, 20), 3.2f * u) { LineJoin = LineJoin.Round };
+        using var outline = new Pen(Color.FromArgb(230, 61, 34, 20), 3.2f * u) { LineJoin = LineJoin.Round };
         var family = FontFamily.GenericSansSerif;
         for (int i = 0; i < 3; i++)
         {
             float em = (18 + i * 7) * u;
             float x = (168 + i * 22) * u;
             float y = (44 - i * 18) * u - drift;
-            int alpha = Math.Clamp(255 - (phase * 40) + i * 10, 80, 255);
+            int alpha = Math.Clamp(255 - phase * 25 + i * 10, 170, 255);
             using var path = new GraphicsPath();
             path.AddString(i == 2 ? "Z" : "z", family, (int)FontStyle.Bold, em, new PointF(x, y), StringFormat.GenericDefault);
             using var fill = new SolidBrush(Color.FromArgb(alpha, 255, 255, 255));

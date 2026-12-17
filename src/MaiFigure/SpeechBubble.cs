@@ -203,7 +203,7 @@ internal sealed class SpeechBubble : Form
 
         float bodyW = contentW + pad * 2 + stripSpace + line;
         float bodyH = contentH + pad * 2 + line;
-        float extra = tailH + line;                          // room for the tail or thought dots
+        float extra = (kind == BubbleKind.Thought ? 30 * s : tailH) + line; // room for the tail or thought dots
         int w = (int)Math.Ceiling(bodyW + line);
         int h = (int)Math.Ceiling(bodyH + line + extra);
 
@@ -229,7 +229,7 @@ internal sealed class SpeechBubble : Form
         {
             // Three shrinking circles heading down-left toward the head (no tail).
             float edge = flipped ? body.Top : body.Bottom, dir = flipped ? -1 : 1;
-            (float dx, float dy, float r)[] dots = { (-2, 7, 6), (-9, 13, 4), (-14, 17, 2.5f) };
+            (float dx, float dy, float r)[] dots = { (-2, 10, 6), (-10, 19, 4), (-16, 25, 2.5f) };
             using var dotPen = new Pen(Ink, outline ? 2 * s : 0);
             foreach (var (dx, dy, r) in dots)
             {
