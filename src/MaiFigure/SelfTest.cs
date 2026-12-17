@@ -77,7 +77,7 @@ internal static class SelfTest
     /// <summary>All tiles on one blue sheet with labels, small enough to pass through CI annotations.</summary>
     private static void SaveSheet(List<(string name, Bitmap image)> tiles, string path)
     {
-        const int cols = 4, cell = 260, label = 18;
+        const int cols = 4, cell = 200, label = 16;
         int rows = (tiles.Count + cols - 1) / cols;
         using var sheet = new Bitmap(cols * cell, rows * (cell + label), PixelFormat.Format32bppArgb);
         using var g = Graphics.FromImage(sheet);
@@ -94,7 +94,7 @@ internal static class SelfTest
         // Quantise a little (indexed PNG isn't easy in GDI+); a JPEG is small enough for the annotations.
         var jpeg = ImageCodecInfo.GetImageEncoders().First(c => c.MimeType == "image/jpeg");
         using var p = new EncoderParameters(1);
-        p.Param[0] = new EncoderParameter(Encoder.Quality, 80L);
+        p.Param[0] = new EncoderParameter(Encoder.Quality, 60L);
         using var flat = new Bitmap(sheet.Width, sheet.Height, PixelFormat.Format24bppRgb);
         using (var fg = Graphics.FromImage(flat)) fg.DrawImage(sheet, 0, 0);
         flat.Save(Path.ChangeExtension(path, ".jpg"), jpeg, p);
