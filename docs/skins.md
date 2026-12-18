@@ -1,6 +1,6 @@
 # Skins and costumes
 
-A **skin** is a character. A **costume** is a skin with `"base"`: it redraws only some strips,
+A **skin** is a character (the ghost is built in; `tests/skins/red-scarf` is a test costume to copy). A **costume** is a skin with `"base"`: it redraws only some strips,
 and everything else comes from the base skin.
 
 ## Files

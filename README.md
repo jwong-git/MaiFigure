@@ -1,4 +1,9 @@
-# MaiFigure
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/maifigure-lockup-dark.png">
+    <img src="docs/img/maifigure-lockup-light.png" alt="MaiFigure" width="420">
+  </picture>
+</h1>
 
 A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
 It stays on your PC, needs no internet or account, and uses about 14 MB of memory.
