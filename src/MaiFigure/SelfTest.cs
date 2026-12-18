@@ -67,6 +67,14 @@ internal static class SelfTest
             tiles.Add(("endfield walk", Compose(ef, "walkR_02", null)));
             tiles.Add(("endfield wall hit", Compose(ef, "wall_splat", null)));
         }
+        var uma = SkinLibrary.LoadAll().FirstOrDefault(k => k.Id == "uma");
+        if (uma != null)
+        {
+            using var us = new SpriteSet(140, uma);
+            tiles.Add(("uma idle", Compose(us, "idle_01_up", null)));
+            tiles.Add(("uma walk", Compose(us, "walkR_02", null)));
+            tiles.Add(("uma wall hit", Compose(us, "wall_splat", null)));
+        }
         using (var big = new SpriteSet(320))
         {
             string last = "";
@@ -167,7 +175,7 @@ internal static class SelfTest
         g.RotateTransform(rot);
         g.ScaleTransform(sx, sy);
         g.TranslateTransform(-px, -py);
-        g.DrawImage(sprites.Get(frame), M, M, size, size);
+        SpriteSet.Draw(g, sprites.Get(frame), M, M, size);
         g.ResetTransform();
         overlay?.Invoke(g);
         return b;

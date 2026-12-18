@@ -21,6 +21,15 @@ internal sealed class SkinDef
     public string? Author { get; set; }
     /// <summary>Frame shown for a name the skin doesn't have.</summary>
     public string Fallback { get; set; } = "idle_01_up";
+    /// <summary>
+    /// Cell size [width, height]. Width is always 256. A taller cell (e.g. 288) adds room on top for
+    /// hats or ears; the baseline stays 42 px above the bottom, so the body keeps its normal size.
+    /// </summary>
+    public int[]? Cell { get; set; }
+    /// <summary>Optional, informational: the baseline row in the cell (cell height - 42).</summary>
+    public int? Baseline { get; set; }
+    /// <summary>Top of the art in normal 256-cell rows (negative = above a 256 cell). Speech bubbles sit above it.</summary>
+    public double? HeadTop { get; set; }
     public Dictionary<string, AnimDef> Anims { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Process names (or game:&lt;id&gt;) that make the pet wear this skin while they run.</summary>
     public List<string> Apps { get; set; } = new();
@@ -80,6 +89,12 @@ internal sealed class Skin
     }
 
     public Stream? Open(string file) => _open(file);
+
+    /// <summary>Height of this skin's own cells: 256, or taller (up to 512) for hats and ears.</summary>
+    public int CellHeight => Def.Cell is { Length: 2 } c && c[0] == 256 && c[1] >= 256 && c[1] <= 512 ? c[1] : 256;
+
+    /// <summary>Top of the art in 256-cell rows, for placing speech bubbles.</summary>
+    public double HeadTop => Def.HeadTop ?? 40 - (CellHeight - 256);
 }
 
 /// <summary>
@@ -105,7 +120,7 @@ internal static class SkinLibrary
     /// <summary>The built-in ghost, always there.</summary>
     public static Skin Ghost => _ghost ??= LoadBuiltIn(DefaultId)!;
 
-    private static readonly string[] BuiltInIds = { "ghost", "endfield" };
+    private static readonly string[] BuiltInIds = { "ghost", "endfield", "uma" };
 
     /// <summary>Built-in skins first, then the user's. A skin that can't be read is logged and skipped.</summary>
     public static List<Skin> LoadAll()

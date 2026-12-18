@@ -2,6 +2,8 @@
   "name": "Endfield",
   "base": "ghost",
   "author": "MaiFigure",
+  // Speech bubbles sit above the visor.
+  "headTop": 8,
   // The ghost in an original Endfield-inspired visor. Same frame names and order as the ghost.
   "anims": {
     "idle": { "strip": "idle.png", "frames": ["idle_01_up", "idle_02_down", "blink"], "fps": 1.67, "loop": true },

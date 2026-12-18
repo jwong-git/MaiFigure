@@ -54,8 +54,31 @@ internal sealed class SpriteSet : IDisposable
     {
         if (!skin.TryFind(name, out var owner, out var anim, out int index)) return null;
         using var strip = DecodeStrip(owner, anim);
-        return strip == null ? null : CutAndScale(strip, index, size);
+        if (strip == null) return null;
+        var bmp = CutAndScale(strip, index, size, owner.CellHeight);
+        if (bmp.Height == size) return bmp;
+        // A tall cell (hat, ears): fit it into a square thumbnail, centred.
+        var sq = new Bitmap(size, size, PixelFormat.Format32bppPArgb);
+        using (var g = Graphics.FromImage(sq))
+        {
+            g.Clear(Color.Transparent);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            int w = size * size / bmp.Height;
+            g.DrawImage(bmp, new Rectangle((size - w) / 2, 0, w, size));
+        }
+        bmp.Dispose();
+        return sq;
     }
+
+    /// <summary>Top of the art in the current skin, as a fraction of Size (can be negative for tall hats).</summary>
+    public double HeadTopRatio => Skin.HeadTop / 256.0;
+
+    /// <summary>
+    /// Draws a frame from Get with its baseline where a normal Size×Size frame's baseline would be:
+    /// a tall cell (hat, ears) just reaches higher.
+    /// </summary>
+    public static void Draw(Graphics g, Bitmap frame, float x, float y, int size) =>
+        g.DrawImage(frame, x, y - (frame.Height - size), size, frame.Height);
 
     /// <summary>True when the current skin (or its base) has this frame. Decodes nothing.</summary>
     public bool Has(string name) => Skin.TryFind(name, out _, out _, out _);
@@ -106,12 +129,13 @@ internal sealed class SpriteSet : IDisposable
         if (_badStrips.Contains(stripKey)) return;
         using var strip = DecodeStrip(owner, anim);
         if (strip == null) { _badStrips.Add(stripKey); return; }
+        int cellH = owner.CellHeight;
         int cells = Math.Min(anim.Frames.Count, strip.Width / Cell);
         for (int i = 0; i < cells; i++)
         {
             string key = owner.Id + "/" + anim.Frames[i];
             if (_cache.ContainsKey(key)) continue;
-            var bmp = CutAndScale(strip, i, Size);
+            var bmp = CutAndScale(strip, i, Size, cellH);
             _cache[key] = _order.AddFirst((key, bmp));
             _bytes += (long)bmp.Width * bmp.Height * 4;
         }
@@ -133,9 +157,9 @@ internal sealed class SpriteSet : IDisposable
             using var stream = owner.Open(anim.Strip);
             if (stream == null) { Log.Write($"Skin {owner.Id}: {anim.Strip} not found"); return null; }
             var bmp = new Bitmap(stream);
-            if (bmp.Height != Cell || bmp.Width < Cell)
+            if (bmp.Height != owner.CellHeight || bmp.Width < Cell)
             {
-                Log.Write($"Skin {owner.Id}: {anim.Strip} is {bmp.Width}x{bmp.Height}, cells must be {Cell}x{Cell}");
+                Log.Write($"Skin {owner.Id}: {anim.Strip} is {bmp.Width}x{bmp.Height}, cells must be {Cell}x{owner.CellHeight}");
                 bmp.Dispose();
                 return null;
             }
@@ -148,17 +172,18 @@ internal sealed class SpriteSet : IDisposable
         }
     }
 
-    private static Bitmap CutAndScale(Bitmap strip, int index, int size)
+    private static Bitmap CutAndScale(Bitmap strip, int index, int size, int cellH)
     {
         // Copy the cell out first, so scaling never samples pixels of the next cell.
-        using var cell = strip.Clone(new Rectangle(index * Cell, 0, Cell, Cell), PixelFormat.Format32bppArgb);
-        var dst = new Bitmap(size, size, PixelFormat.Format32bppPArgb);
+        using var cell = strip.Clone(new Rectangle(index * Cell, 0, Cell, cellH), PixelFormat.Format32bppArgb);
+        int h = (int)Math.Round(size * cellH / (double)Cell);
+        var dst = new Bitmap(size, h, PixelFormat.Format32bppPArgb);
         using var g = Graphics.FromImage(dst);
         g.Clear(Color.Transparent);
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
         g.CompositingMode = CompositingMode.SourceCopy;
-        g.DrawImage(cell, new Rectangle(0, 0, size, size));
+        g.DrawImage(cell, new Rectangle(0, 0, size, h));
         return dst;
     }
 

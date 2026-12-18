@@ -26,7 +26,6 @@ internal sealed class PetWindow : Form
     private const double ThrowSpeed = 1500;    // px/s at release: faster than this is a throw (makes it angry)
     private const double WallHitSpeed = 600;   // px/s sideways: hitting a screen edge faster than this splats
     private const double MarginRatio = 0.36;   // room around the sprite for effects
-    private const double HeadTopRatio = 40.0 / 256.0; // top of the head inside a frame
     private const double DrowsyTime = 1.6, YawnTime = 1.0, WakeTime = 0.7;
     private const double SplatTime = 0.25, GroundSplatTime = 0.3, SulkTime = 4, TurnBackTime = 0.2;
 
@@ -357,7 +356,7 @@ internal sealed class PetWindow : Form
         // Above the head if it fits, otherwise flip below the ghost with the tail pointing up.
         _bubble.Prepare(text, kind, scale, BubbleOutline, flipped: false, now, seconds);
         var wa = Screen.FromHandle(Handle).WorkingArea;
-        double headTop = _y + _sprites.Size * HeadTopRatio - 8 * scale;
+        double headTop = _y + _sprites.Size * _sprites.HeadTopRatio - 8 * scale;
         if (headTop - _bubble.ImageSize.Height < wa.Top)
             _bubble.Prepare(text, kind, scale, BubbleOutline, flipped: true, now, seconds);
 
@@ -375,7 +374,7 @@ internal sealed class PetWindow : Form
         int cx = (int)Math.Round(_x + _sprites.Size / 2.0);
         int tipY = _bubble.Flipped
             ? (int)Math.Round(_y + _sprites.Size * SpriteSet.BaselineRatio + 8 * scale)
-            : (int)Math.Round(_y + _sprites.Size * HeadTopRatio - 8 * scale);
+            : (int)Math.Round(_y + _sprites.Size * _sprites.HeadTopRatio - 8 * scale);
 
         // Keep the whole bubble inside the screen's working area.
         var wa = Screen.FromHandle(Handle).WorkingArea;
@@ -754,7 +753,7 @@ internal sealed class PetWindow : Form
             if (rot == 0 && sx == 1 && sy == 1 && !mirrored)
             {
                 g.InterpolationMode = InterpolationMode.NearestNeighbor; // 1:1 copy
-                g.DrawImage(img, _margin, _margin, size, size);
+                SpriteSet.Draw(g, img, _margin, _margin, size);
             }
             else
             {
@@ -767,7 +766,7 @@ internal sealed class PetWindow : Form
                 if (rot != 0) g.RotateTransform(rot);
                 g.ScaleTransform(mirrored ? -sx : sx, sy);
                 g.TranslateTransform(-px, -py);
-                g.DrawImage(img, _margin, _margin, size, size);
+                SpriteSet.Draw(g, img, _margin, _margin, size);
                 g.ResetTransform();
                 g.PixelOffsetMode = PixelOffsetMode.Default;
             }

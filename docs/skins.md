@@ -1,6 +1,6 @@
 # Skins and costumes
 
-A **skin** is a character. Built in: the ghost, and the **Endfield** costume (worn while Arknights: Endfield is in front). `tests/skins/red-scarf` is a small test costume to copy. A **costume** is a skin with `"base"`: it redraws only some strips,
+A **skin** is a character. Built in: the ghost, and the **Endfield** costume (worn while Arknights: Endfield is in front) and the **Umamusume** costume (cap and ears, worn while Umamusume is in front). `tests/skins/red-scarf` is a small test costume to copy. A **costume** is a skin with `"base"`: it redraws only some strips,
 and everything else comes from the base skin.
 
 ## Files
@@ -14,6 +14,7 @@ my-skin/
 ```
 
 - **Strip**: one PNG, height 256, every frame a 256×256 cell side by side. Frame `i` starts at x = i × 256.
+- **Tall cells** (for hats or ears): add `"cell": [256, 288]` (up to 512) to skin.json. Cells stay 256 wide; the baseline stays 42 px above the bottom (row 246 for 288), so the body keeps its normal size and the extra rows sit on top. Set `"headTop"` to the top of the art in normal 256 rows (negative = above; Uma uses -26) so speech bubbles clear it. Slice with `tools/slice-strip.py ... --cell-height 288`.
 - **Baseline**: the character stands on row 214 of its cell, centred.
 - Share a skin as a `.maiskin` file (a zip of the folder): `python3 tools/pack-skin.py my-skin`.
 - Install: put the `.maiskin` file (or the folder) in `%APPDATA%\MaiFigure\skins`, then pick it in

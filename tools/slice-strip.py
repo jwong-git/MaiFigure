@@ -90,9 +90,15 @@ def main():
     ap.add_argument("--max-width", type=int, default=250, help="no pose wider than this (default 250 of the 256 px cell)")
     ap.add_argument("--height", type=int, default=210, help="height limit above the baseline (default 210)")
     ap.add_argument("--tolerance", type=int, default=40, help="how close to the corner colour counts as background")
+    ap.add_argument("--cell-height", type=int, default=256,
+                    help="taller cells for costumes with hats or ears (e.g. 288): the extra rows go on top, the "
+                         "baseline stays 42 px above the bottom. Set \"cell\": [256, 288] in skin.json to match")
     ap.add_argument("--preview", help="also write a preview with the cell borders and the baseline")
     args = ap.parse_args()
 
+    cell_h = args.cell_height
+    baseline = cell_h - (CELL - BASELINE)
+    height_limit = args.height + (cell_h - CELL)
     a = remove_background(Image.open(args.input), args.tolerance)
     mask = a[:, :, 3] > 24
     cells = find_cells(mask)
@@ -106,14 +112,14 @@ def main():
     widths = sorted(c[2] - c[0] for c in cells)
     median_w = widths[len(widths) // 2]
     max_h = max(c[3] - c[1] for c in cells)
-    scale = min(args.width / median_w, args.max_width / widths[-1], args.height / max_h)
+    scale = min(args.width / median_w, args.max_width / widths[-1], height_limit / max_h)
 
-    strip = Image.new("RGBA", (CELL * len(cells), CELL), (0, 0, 0, 0))
+    strip = Image.new("RGBA", (CELL * len(cells), cell_h), (0, 0, 0, 0))
     for i, (x0, y0, x1, y1) in enumerate(cells):
         part = src.crop((x0, y0, x1, y1))
         pw, ph = max(1, round(part.width * scale)), max(1, round(part.height * scale))
         part = part.resize((pw, ph), Image.LANCZOS)
-        strip.alpha_composite(part, (i * CELL + (CELL - pw) // 2, BASELINE - ph))
+        strip.alpha_composite(part, (i * CELL + (CELL - pw) // 2, baseline - ph))
     strip.save(args.output, optimize=True)
     print(f"{len(cells)} poses, scale {scale:.3f} -> {args.output} ({strip.width}x{strip.height})")
 
@@ -123,8 +129,8 @@ def main():
         pv.alpha_composite(strip)
         d = ImageDraw.Draw(pv)
         for i in range(len(cells)):
-            d.rectangle((i * CELL, 0, i * CELL + CELL - 1, CELL - 1), outline=(160, 160, 160, 255))
-        d.line((0, BASELINE, strip.width, BASELINE), fill=(220, 60, 60, 255))
+            d.rectangle((i * CELL, 0, i * CELL + CELL - 1, cell_h - 1), outline=(160, 160, 160, 255))
+        d.line((0, baseline, strip.width, baseline), fill=(220, 60, 60, 255))
         pv.save(args.preview)
 
 
