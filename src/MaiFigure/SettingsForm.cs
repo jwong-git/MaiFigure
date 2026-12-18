@@ -102,12 +102,7 @@ internal sealed class SettingsForm : Form
         ClientSize = new Size(W, H);
         KeyPreview = true;
         CancelButton = _cancel;
-        try
-        {
-            using var s = typeof(SettingsForm).Assembly.GetManifestResourceStream("ghost.ico");
-            if (s != null) Icon = new Icon(s);
-        }
-        catch { }
+        if (WindowIcon != null) Icon = WindowIcon;
 
         BuildFrame();
         _pages[0] = General();
@@ -762,6 +757,20 @@ internal sealed class SettingsForm : Form
         }
         TextRenderer.DrawText(g, e.SubItem!.Text, _list.Font, new Rectangle(x, e.Bounds.Y, e.Bounds.Right - x, e.Bounds.Height), text,
             TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+    }
+
+    // One icon for every settings window: a Form doesn't free an Icon it was given, so a new one
+    // each time leaked a few GDI/USER objects per open.
+    private static readonly Icon? WindowIcon = LoadWindowIcon();
+
+    private static Icon? LoadWindowIcon()
+    {
+        try
+        {
+            using var s = typeof(SettingsForm).Assembly.GetManifestResourceStream("ghost.ico");
+            return s != null ? new Icon(s) : null;
+        }
+        catch { return null; }
     }
 
     protected override void Dispose(bool disposing)

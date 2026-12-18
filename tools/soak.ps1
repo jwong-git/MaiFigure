@@ -20,4 +20,9 @@ for ($m = 1; $m -le $Minutes; $m++) {
   $rows += "min $m`: private WS $pws MB, commit $commit MB, GDI $gdi, USER $user, handles $($p.HandleCount)"
 }
 Write-Output ("::notice title=Soak::" + ($rows -join ' | '))
+$log = Join-Path $env:APPDATA "MaiFigure\maifigure.log"
+if (Test-Path $log) {
+  $inside = (Get-Content $log | Select-String "Soak " | ForEach-Object { $_.Line }) -join ' | '
+  Write-Output "::notice title=Soak inside::$inside"
+}
 Stop-Process -Id $p.Id -Force

@@ -105,6 +105,12 @@ internal sealed class PetContext : ApplicationContext
             if (_settings is { IsDisposed: false }) _settings.Close();
             else OpenSettings(n % 5);
             _brain.UpdateSettings(s => s.Skin = n % 4 < 2 ? "red-scarf" : "ghost");
+            if (n % 4 == 0)
+            {
+                long heap = GC.GetTotalMemory(forceFullCollection: true) >> 10;
+                var (gdi, user) = Native.GuiObjects();
+                Log.Write($"Soak {n / 4}: heap after full GC {heap} KB, GDI {gdi}, USER {user}, frames {_pet.FrameCacheBytes >> 10} KB");
+            }
         };
         t.Start();
     }
