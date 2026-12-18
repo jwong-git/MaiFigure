@@ -91,7 +91,9 @@ internal sealed class PetWindow : Form
     private static readonly string[] Moods = { "wave", "surprised", "thinking" }; // Jerry: no sad or dizzy at random
     private string? _moodFrame;
     private double _moodUntil, _nextAction = 8;
-    private double _rot, _rotAt;
+    private double _rot, _rotAt, _spinLeft;
+    private int _spinDir = 1;
+    private const double SpinSpeed = 480; // degrees per second
 
     /// <summary>Seconds without keyboard/mouse input before napping.</summary>
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -467,6 +469,7 @@ internal sealed class PetWindow : Form
                 _splatSide = side;
                 _x = side > 0 ? wa.Right - 187 * U : wa.Left - 69 * U;
                 _mode = Mode.Splat;
+                _spinLeft = 0; _rot = 0; // after the wall it falls upright
                 _splatUntil = now + SplatTime;
                 _vx = _vy = 0;
                 _effects.WallHit(now, side, side > 0 ? 186 : 69);
@@ -688,12 +691,18 @@ internal sealed class PetWindow : Form
         var (frame, mirrored) = PickFrame(now);
 
         // Rotation while flying after a throw (up to ±25° toward the direction of travel).
-        // Thrown: lean with the flight, eased so it turns slowly instead of snapping (Jerry: spin slower).
-        double targetRot = _mode == Mode.Falling && _thrown ? Math.Clamp(_vx / 1500 * 15, -15, 15) : 0;
+        // A hard throw spins it gently once (about 8° a frame at 60 fps, 360° in all), then it falls
+        // upright. After a wall splat it just drops, no spin.
         double rdt = Math.Clamp(now - _rotAt, 0, 0.1);
         _rotAt = now;
-        _rot += (targetRot - _rot) * Math.Min(1, rdt * 4); // about a quarter second to follow
-        if (Math.Abs(_rot) < 0.5 && targetRot == 0) _rot = 0;
+        if (_mode == Mode.Falling && _spinLeft > 0)
+        {
+            double step = Math.Min(_spinLeft, SpinSpeed * rdt);
+            _rot += _spinDir * step;
+            _spinLeft -= step;
+            if (_spinLeft <= 0) _rot = 0; // a full turn: upright again
+        }
+        else { _spinLeft = 0; _rot = 0; }
         float rot = (float)_rot;
         var (sx, sy) = Squash(now);
         int zzz = _mode == Mode.Sleep && now - _sleepStart >= DrowsyTime + YawnTime ? (int)(now / 0.5) % SpriteSet.ZzzPhases : -1;
@@ -836,7 +845,13 @@ internal sealed class PetWindow : Form
             _shakenPending = _wasShaken;
             // A gentle drag and drop never makes it angry; a real throw does.
             _thrown = !_wasShaken && Math.Sqrt(_vx * _vx + _vy * _vy) > ThrowSpeed;
-            if (_thrown) _throwTimes.Enqueue(now);
+            if (_thrown)
+            {
+                _throwTimes.Enqueue(now);
+                _spinLeft = 360;
+                _spinDir = _vx < 0 ? -1 : 1;
+                _rot = 0;
+            }
             _mode = Mode.Falling;
         }
         else if (_mode == Mode.Sulk)
