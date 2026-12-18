@@ -1,3 +1,4 @@
+# Not run by CI (Jerry: too slow). Run by hand on Windows when a leak is suspected.
 # Runs MaiFigure with --soak (settings window and skins switching every 15 s) and samples its
 # memory and GDI/USER objects once a minute. A leak shows as a line that keeps rising.
 # Usage: soak.ps1 -Exe path\MaiFigure.exe [-Minutes 8]
