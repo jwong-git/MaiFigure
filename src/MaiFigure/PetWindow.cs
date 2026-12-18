@@ -85,6 +85,13 @@ internal sealed class PetWindow : Form
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool WalkingEnabled { get; set; } = true;
 
+    /// <summary>Random jumps and moods now and then (settings: random_actions).</summary>
+    public bool RandomActions { get; set; } = true;
+
+    private static readonly string[] Moods = { "wave", "surprised", "thinking", "sad", "dizzy" };
+    private string? _moodFrame;
+    private double _moodUntil, _nextAction = 15;
+
     /// <summary>Seconds without keyboard/mouse input before napping.</summary>
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public double SleepAfter { get; set; } = 120;
@@ -554,14 +561,45 @@ internal sealed class PetWindow : Form
         }
         else if (_mode == Mode.Idle)
         {
-            if (WalkingEnabled && now > _modeUntil && now >= _happyUntil && now >= _talkUntil && now >= _wakeUntil
-                && now >= _groundSplatUntil && now >= _turnBackUntil)
+            bool calm = now >= _happyUntil && now >= _talkUntil && now >= _wakeUntil && now >= _moodUntil
+                        && now >= _groundSplatUntil && now >= _turnBackUntil && now >= _landUntil;
+            if (now >= _nextAction)
+            {
+                _nextAction = now + 20 + _rng.NextDouble() * 40; // every 20-60 s
+                if (RandomActions && calm) { RandomAction(now); return; }
+            }
+            if (WalkingEnabled && now > _modeUntil && calm)
             {
                 _mode = Mode.Walk;
                 if (_rng.NextDouble() < 0.5) _facingLeft = !_facingLeft;
                 _modeUntil = now + 3 + _rng.NextDouble() * 6;
             }
         }
+    }
+
+    /// <summary>A little jump of random height, or a mood face for a moment.</summary>
+    private void RandomAction(double now)
+    {
+        if (_rng.NextDouble() < 0.4)
+        {
+            Jump(now, 300 + _rng.NextDouble() * 500); // px/s up: a small hop to a big jump
+            return;
+        }
+        string mood = Moods[_rng.Next(Moods.Length)];
+        if (!_sprites!.Has(mood)) return;
+        _moodFrame = mood;
+        _moodUntil = now + 1.4 + _rng.NextDouble() * 1.2;
+        if (mood == "surprised") Jump(now, 260);          // startled hop
+        if (mood == "dizzy") _effects.Dizzy(now);
+    }
+
+    private void Jump(double now, double speed)
+    {
+        _vy = -speed * (_sprites!.Size / (double)BaseSize);
+        _vx = 0;
+        _thrown = false;
+        _mode = Mode.Falling;
+        if (_moodFrame == null || now >= _moodUntil) _happyUntil = now + Math.Min(0.9, speed / 900);
     }
 
     private void StartIdle(double now)
@@ -603,7 +641,9 @@ internal sealed class PetWindow : Form
         switch (_mode)
         {
             case Mode.Held: return ("held_dragged", false);
-            case Mode.Falling: return (now < _happyUntil ? "happy_clicked" : "falling", _facingLeft);
+            case Mode.Falling:
+                if (_moodFrame != null && now < _moodUntil) return (_moodFrame, false);
+                return (now < _happyUntil ? "happy_clicked" : "falling", _facingLeft);
             case Mode.Splat: return ("wall_splat", _splatSide < 0);
             case Mode.Angry:
                 if (now < _groundSplatUntil) return (Pick("ground_splat", "landing_squash"), false);
@@ -625,6 +665,7 @@ internal sealed class PetWindow : Form
         if (now < _turnBackUntil) return (Pick("surprised", "idle_01_up"), false);
         if (now < _groundSplatUntil) return (Pick("ground_splat", "landing_squash"), false);
         if (_reactFrame != null && now < _reactUntil) return (_reactFrame, false);
+        if (_moodFrame != null && now < _moodUntil) return (_moodFrame, false);
         if (now < _landUntil) return ("landing_squash", false);
         if (now < _wakeUntil) return ("wake_up", false);
         if (now < _happyUntil) return ("happy_clicked", false);

@@ -47,6 +47,10 @@ internal static class SelfTest
         tiles.Add(("typing squash", Compose(sprites, "idle_01_up", null, sx: 1.07f, sy: 0.92f)));
         tiles.Add(("thrown, rotated", Compose(sprites, "falling", null, rot: 20)));
 
+        fx = new Effects();
+        fx.Dizzy(0);
+        tiles.Add(("dizzy mood 0.4s", Compose(sprites, "dizzy", g => fx.Draw(g, 0.4, M, M, 140, false))));
+
         foreach (var (name, image) in tiles.Skip(3))
             image.Save(Path.Combine(folder, $"fx_{name.Replace(' ', '_').Replace(",", "").Replace("+", "and")}.png"), ImageFormat.Png);
 
@@ -108,7 +112,7 @@ internal static class SelfTest
         shots.Add(bubbles);
 
         // Sheet: 2 columns of full-size shots, then JPEG.
-        const float k = 0.8f; // small enough to pass through CI annotations
+        const float k = 0.65f; // small enough to pass through CI annotations
         int cw = (int)(shots.Max(s => s.Width) * k), ch = (int)(shots.Max(s => s.Height) * k);
         using var sheet = new Bitmap(cw * 2, ch * 3, PixelFormat.Format24bppRgb);
         using (var g = Graphics.FromImage(sheet))

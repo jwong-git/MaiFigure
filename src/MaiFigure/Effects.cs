@@ -37,6 +37,14 @@ internal sealed class Effects
     // ---------- spawning ----------
 
     /// <summary>Stars and bonk lines on the side of the head that hit the wall (side = -1 left, +1 right).</summary>
+    /// <summary>Little stars drifting around the head (random dizzy mood).</summary>
+    public void Dizzy(double now)
+    {
+        (float x, float y, float vx)[] stars = { (84, 30, 14), (128, 14, -10), (172, 30, -14) };
+        foreach (var (x, y, vx) in stars)
+            _list.Add(new Particle(Kind.Star, now, 1.2, x, y, vx, -4, 9, 0));
+    }
+
     public void WallHit(double now, int side, float edgeX)
     {
         float[] radii = { 13, 9, 7 };

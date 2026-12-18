@@ -46,6 +46,7 @@ internal sealed class SettingsConfig
     public bool StartWithWindows { get; set; }
     public double PetSizePercent { get; set; } = 100;
     public bool WalkEnabled { get; set; } = true;
+    public bool RandomActions { get; set; } = true;
     public bool RemindersEnabled { get; set; } = true;
     public bool QuietMode { get; set; }
     public string Theme { get; set; } = "system";

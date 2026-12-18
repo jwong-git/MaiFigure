@@ -60,7 +60,7 @@ internal sealed class SettingsForm : Form
     private readonly Segmented _theme = new(L.T("Light"), L.T("Dark"), L.T("Windows"));
     private readonly Segmented _bubble = new(L.T("Outline"), L.T("Soft"));
     // Behaviour
-    private readonly Toggle _walk = new(), _typing = new();
+    private readonly Toggle _walk = new(), _typing = new(), _random = new();
     private readonly NumericUpDown _sleep = Num(30, 3600), _ignored = Num(0, 600);
     // Chat
     private readonly Toggle _quiet = new(), _apps = new();
@@ -88,9 +88,9 @@ internal sealed class SettingsForm : Form
         _savedTheme = host.Current().Theme;
 
         SuspendLayout();
-        AutoScaleDimensions = new SizeF(96F, 96F);
+        AutoScaleDimensions = new SizeF(96F / Ui.Zoom, 96F / Ui.Zoom); // laid out at 620×500, shown 25% larger
         AutoScaleMode = AutoScaleMode.Dpi;
-        Font = L.Font(10f);
+        Font = Fnt(10f);
         Text = L.T("MaiFigure settings");
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
@@ -135,9 +135,9 @@ internal sealed class SettingsForm : Form
         var ghost = SpriteSet.LoadFrame("wave", 160);
         if (ghost != null) { _owned.Add(ghost); _ghost.Image = ghost; }
         _ghost.Location = new Point((Side - 80) / 2, 20);
-        var name = new Label { Text = "MaiFigure", Font = L.Font(12f, bold: true), AutoSize = false,
+        var name = new Label { Text = "MaiFigure", Font = Fnt(12f, bold: true), AutoSize = false,
                                TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 104, Side, 24) };
-        var ver = new Label { Text = "v" + Version(), Tag = "muted", Font = L.Font(8.5f), AutoSize = false,
+        var ver = new Label { Text = "v" + Version(), Tag = "muted", Font = Fnt(8.5f), AutoSize = false,
                               TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 128, Side, 18) };
         _sidebar.Controls.AddRange(new Control[] { _ghost, name, ver });
         for (int i = 0; i < _nav.Length; i++)
@@ -149,7 +149,7 @@ internal sealed class SettingsForm : Form
         }
 
         _footNote.Text = L.T("Changes apply when you press Save.");
-        _footNote.Font = L.Font(8.5f);
+        _footNote.Font = Fnt(8.5f);
         _footNote.Location = new Point(16, 18);
         _cancel.Location = new Point(ContentW - 16 - 80 - 10 - 80, 12);
         _save.Location = new Point(ContentW - 16 - 80, 12);
@@ -165,6 +165,9 @@ internal sealed class SettingsForm : Form
         _strip.Controls.AddRange(new Control[] { msg, reload });
         _content.Controls.Add(_strip);
     }
+
+    /// <summary>A font at the window's zoom (layout is scaled by AutoScale; fonts are not).</summary>
+    private static Font Fnt(float size, bool bold = false) => L.Font(size * Ui.Zoom, bold);
 
     private static string Version()
     {
@@ -186,13 +189,13 @@ internal sealed class SettingsForm : Form
         public int Y;
         public Page(string title)
         {
-            Panel.Controls.Add(new Label { Text = title, Tag = "text", Font = L.Font(15f, bold: true), AutoSize = true, Location = new Point(Pad, 16) });
+            Panel.Controls.Add(new Label { Text = title, Tag = "text", Font = Fnt(15f, bold: true), AutoSize = true, Location = new Point(Pad, 16) });
             Y = 58;
         }
     }
 
     private static Label Heading(string text) =>
-        new() { Text = text.ToUpperInvariant(), Tag = "heading", Font = L.Font(8.5f, bold: true), AutoSize = true };
+        new() { Text = text.ToUpperInvariant(), Tag = "heading", Font = Fnt(8.5f, bold: true), AutoSize = true };
 
     private static void AddHeading(Page p, string text)
     {
@@ -210,7 +213,7 @@ internal sealed class SettingsForm : Form
         var l = new Label { Text = label, Tag = "text", AutoSize = true, Location = new Point(Pad, p.Y + (hint == null ? 6 : 2)) };
         p.Panel.Controls.Add(l);
         if (hint != null)
-            p.Panel.Controls.Add(new Label { Text = hint, Tag = "muted", Font = L.Font(8.5f), AutoSize = true, Location = new Point(Pad, p.Y + 22) });
+            p.Panel.Controls.Add(new Label { Text = hint, Tag = "muted", Font = Fnt(8.5f), AutoSize = true, Location = new Point(Pad, p.Y + 22) });
         int x = RightEdge;
         foreach (var c in rightToLeft)
         {
@@ -222,7 +225,7 @@ internal sealed class SettingsForm : Form
         p.Y += h;
     }
 
-    private static Font MeasureFont => L.Font(10f);
+    private static Font MeasureFont => L.Font(10f); // design size; the window scales it up
 
     private static Label Unit(string text) =>
         new() { Text = text, Tag = "muted", AutoSize = false, TextAlign = ContentAlignment.MiddleLeft,
@@ -236,7 +239,7 @@ internal sealed class SettingsForm : Form
     private static ComboBox Combo(int width) => new()
     {
         DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = width,
-        DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 20,
+        DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = (int)(22 * Ui.Zoom),
     };
 
     private Panel General()
@@ -271,6 +274,7 @@ internal sealed class SettingsForm : Form
         var p = new Page(L.T("Behaviour"));
         AddHeading(p, L.T("Moving"));
         AddRow(p, L.T("Walk along the taskbar"), null, _walk);
+        AddRow(p, L.T("Jump and make faces on its own"), L.T("Random jumps and moods now and then"), _random);
         AddRow(p, L.T("Bounce while I type"), L.T("Only counts key presses, never which keys"), _typing);
         AddHeading(p, L.T("Moods"));
         AddRow(p, L.T("Fall asleep after no input for"), null, Unit(L.T("sec")), Box(_sleep));
@@ -278,6 +282,7 @@ internal sealed class SettingsForm : Form
 
         _walk.CheckedChanged += (_, _) => Edit(s => s.WalkEnabled = _walk.Checked);
         _typing.CheckedChanged += (_, _) => Edit(s => s.TypingBounce = _typing.Checked);
+        _random.CheckedChanged += (_, _) => Edit(s => s.RandomActions = _random.Checked);
         _sleep.ValueChanged += (_, _) => Edit(s => s.SleepAfterSeconds = (double)_sleep.Value);
         _ignored.ValueChanged += (_, _) => Edit(s => s.IgnoredMinutes = (double)_ignored.Value);
         return p.Panel;
@@ -343,7 +348,7 @@ internal sealed class SettingsForm : Form
         _pose.Width = RightEdge - (Pad + 220);
         _pose.Location = new Point(Pad + 220, p.Y + 1);
         p.Y += 34;
-        var linesL = new Label { Text = L.T("Lines (one per line, picked at random)"), Tag = "muted", Font = L.Font(8.5f), AutoSize = true, Location = new Point(Pad, p.Y) };
+        var linesL = new Label { Text = L.T("Lines (one per line, picked at random)"), Tag = "muted", Font = Fnt(8.5f), AutoSize = true, Location = new Point(Pad, p.Y) };
         p.Y += 20;
         var linesBox = new FieldBox(_lines, RightEdge - Pad, 64) { Location = new Point(Pad, p.Y) };
         _editArea.AddRange(new Control[] { _editHeading, everyL, everyBox, minL, poseL, _pose, linesL, linesBox });
@@ -420,7 +425,7 @@ internal sealed class SettingsForm : Form
         p.Panel.Controls.Add(new Label
         {
             Text = L.T("Everything stays on this PC. No internet, no account.\nTyping bounce counts key presses only, never which keys."),
-            Tag = "muted", Font = L.Font(8.5f), AutoSize = true, Location = new Point(Pad, p.Y),
+            Tag = "muted", Font = Fnt(8.5f), AutoSize = true, Location = new Point(Pad, p.Y),
         });
         return p.Panel;
     }
@@ -468,6 +473,7 @@ internal sealed class SettingsForm : Form
         _bubble.Selected = s.BubbleOutline ? 0 : 1;
         _walk.Checked = s.WalkEnabled;
         _typing.Checked = s.TypingBounce;
+        _random.Checked = s.RandomActions;
         _sleep.Value = Clamp(_sleep, s.SleepAfterSeconds);
         _ignored.Value = Clamp(_ignored, s.IgnoredMinutes);
         _quiet.Checked = s.QuietMode;
@@ -531,7 +537,7 @@ internal sealed class SettingsForm : Form
     private void UpdateBubblePreview()
     {
         var old = _bubblePreview.Image;
-        _bubblePreview.Image = SpeechBubble.Draw(L.T("Hi! This is how I talk."), BubbleKind.Say, Ui.Scale(this), _work.BubbleOutline, false, out _);
+        _bubblePreview.Image = SpeechBubble.Draw(L.T("Hi! This is how I talk."), BubbleKind.Say, DeviceDpi / 96f, _work.BubbleOutline, false, out _);
         old?.Dispose();
         _bubblePreview.Left = _content.Width - (int)(Pad * Ui.Scale(this)) - _bubblePreview.Width;
     }
@@ -662,7 +668,7 @@ internal sealed class SettingsForm : Form
     {
         var p = Theme.Current;
         using (var b = new SolidBrush(p.Field)) e.Graphics.FillRectangle(b, e.Bounds);
-        using var bold = new Font(_list.Font.FontFamily, 8.5f, FontStyle.Bold);
+        using var bold = Fnt(8.5f, bold: true);
         int indent = e.ColumnIndex == 0 ? (int)(30 * Ui.Scale(this)) : 6;
         TextRenderer.DrawText(e.Graphics, e.Header!.Text, bold, new Rectangle(e.Bounds.X + indent, e.Bounds.Y, e.Bounds.Width - indent, e.Bounds.Height),
             p.Muted, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);

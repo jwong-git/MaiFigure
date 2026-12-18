@@ -16,6 +16,7 @@ internal static class SettingsWriter
         ("start_with_windows", "Start MaiFigure when you sign in to Windows."),
         ("pet_size_percent", "Size of the ghost, in percent (60 to 200)."),
         ("walk_enabled", "Let the ghost wander along the taskbar."),
+        ("random_actions", "Now and then the ghost jumps or makes a face (wave, surprised, thinking, sad, dizzy)."),
         ("reminders_enabled", "Show the reminders listed at the bottom."),
         ("quiet_mode", "Quiet mode: no chatting on its own. It still answers clicks and reminders."),
         ("theme", "Colours of the bubbles, tray menu and settings window: \"light\", \"dark\" or \"system\" (follow Windows)."),

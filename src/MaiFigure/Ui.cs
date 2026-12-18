@@ -32,7 +32,10 @@ internal static class Ui
         TextRenderer.DrawText(g, text, font, r, color,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
 
-    public static float Scale(Control c) => c.DeviceDpi / 96f;
+    /// <summary>The settings window is drawn this much larger than its 620×500 design (v1.1: easier to read).</summary>
+    public const float Zoom = 1.25f;
+
+    public static float Scale(Control c) => c.DeviceDpi / 96f * Zoom;
 }
 
 /// <summary>On/off pill (34×18).</summary>

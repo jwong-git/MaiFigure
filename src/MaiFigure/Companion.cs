@@ -108,6 +108,7 @@ internal sealed class Companion : IDisposable
         _pet.SleepAfter = Math.Max(10, s.SleepAfterSeconds);
         _pet.BubbleOutline = s.BubbleOutline;
         _pet.WalkingEnabled = s.WalkEnabled;
+        _pet.RandomActions = s.RandomActions;
         _pet.SizePercent = (int)Math.Round(s.PetSizePercent);
         _keys.Enabled = s.TypingBounce;
         if (Startup.IsEnabled() != s.StartWithWindows || s.StartWithWindows) Startup.Apply(s.StartWithWindows);

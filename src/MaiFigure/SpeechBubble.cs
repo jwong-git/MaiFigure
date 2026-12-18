@@ -188,12 +188,12 @@ internal sealed class SpeechBubble : Form
         Color Ink = theme.BubbleOutline, Paper = theme.BubbleFill, Accent = theme.BubbleAccent, TextColor = theme.BubbleText;
         float line = outline ? 3 * s : 0, pad = 14 * s, radius = 16 * s;
         float tailW = 20 * s, tailH = 16 * s, tipShift = -4 * s;
-        float maxText = 220 * s, lineH = 19 * s;
+        float maxText = 250 * s, lineH = 23 * s;
         bool reminder = kind == BubbleKind.Reminder;
         float stripSpace = reminder ? 10 * s : 0;           // strip sits in the left padding, text moves right
 
-        using var font = L.Font(13 * s, unit: GraphicsUnit.Pixel);
-        using var titleFont = L.Font(13 * s, bold: true, unit: GraphicsUnit.Pixel);
+        using var font = L.Font(16 * s, unit: GraphicsUnit.Pixel);       // v1.1: was 13 px
+        using var titleFont = L.Font(15 * s, bold: true, unit: GraphicsUnit.Pixel);
         using var fmt = new StringFormat(StringFormatFlags.LineLimit) { Trimming = StringTrimming.EllipsisWord };
         string title = reminder ? $"{L.T("Reminder")} \u00b7 {DateTime.Now:HH:mm}" : "";
 
