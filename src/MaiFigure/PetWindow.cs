@@ -91,6 +91,7 @@ internal sealed class PetWindow : Form
     private static readonly string[] Moods = { "wave", "surprised", "thinking" }; // Jerry: no sad or dizzy at random
     private string? _moodFrame;
     private double _moodUntil, _nextAction = 8;
+    private double _rot, _rotAt;
 
     /// <summary>Seconds without keyboard/mouse input before napping.</summary>
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -687,7 +688,13 @@ internal sealed class PetWindow : Form
         var (frame, mirrored) = PickFrame(now);
 
         // Rotation while flying after a throw (up to ±25° toward the direction of travel).
-        float rot = _mode == Mode.Falling && _thrown ? (float)Math.Clamp(_vx / 1200 * 25, -25, 25) : 0;
+        // Thrown: lean with the flight, eased so it turns slowly instead of snapping (Jerry: spin slower).
+        double targetRot = _mode == Mode.Falling && _thrown ? Math.Clamp(_vx / 1500 * 15, -15, 15) : 0;
+        double rdt = Math.Clamp(now - _rotAt, 0, 0.1);
+        _rotAt = now;
+        _rot += (targetRot - _rot) * Math.Min(1, rdt * 4); // about a quarter second to follow
+        if (Math.Abs(_rot) < 0.5 && targetRot == 0) _rot = 0;
+        float rot = (float)_rot;
         var (sx, sy) = Squash(now);
         int zzz = _mode == Mode.Sleep && now - _sleepStart >= DrowsyTime + YawnTime ? (int)(now / 0.5) % SpriteSet.ZzzPhases : -1;
         bool fx = _effects.Active(now);
