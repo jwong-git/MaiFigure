@@ -444,9 +444,11 @@ internal sealed class SettingsForm : Form
         var item = _list.Items[i];
         _loading = true;
         item.SubItems[1].Text = Every(_work.Reminders[i]);
-        item.SubItems[2].Text = _work.Reminders[i].Frame ?? "(thinking)";
+        item.SubItems[2].Text = PoseName(_work.Reminders[i].Frame);
         _loading = false;
     }
+
+    private static string PoseName(string? frame) => frame == null ? $"({L.T("thinking")})" : L.T(frame);
 
     private static string Every(Reminder r) => L.F("{0} min", r.EveryMinutes.ToString("0.#"));
 
@@ -489,7 +491,7 @@ internal sealed class SettingsForm : Form
         _list.BeginUpdate();
         _list.Items.Clear();
         foreach (var r in _work.Reminders)
-            _list.Items.Add(new ListViewItem(new[] { r.Name, Every(r), r.Frame ?? "(thinking)" }) { Checked = r.Enabled });
+            _list.Items.Add(new ListViewItem(new[] { r.Name, Every(r), PoseName(r.Frame) }) { Checked = r.Enabled });
         _list.EndUpdate();
         if (_list.IsHandleCreated) _list.Columns[2].Width = -2; // last column fills the rest (no blank header end)
         _loading = false;
@@ -643,7 +645,7 @@ internal sealed class SettingsForm : Form
         bool sel = (e.State & DrawItemState.Selected) != 0 && (e.State & DrawItemState.ComboBoxEdit) == 0;
         using (var b = new SolidBrush(sel ? p.Sidebar : p.Field)) e.Graphics.FillRectangle(b, e.Bounds);
         string code = (string)cb.Items[e.Index]!;
-        string text = cb == _language ? (L.Languages.FirstOrDefault(l => l.code == code).name ?? code) : code;
+        string text = cb == _language ? (L.Languages.FirstOrDefault(l => l.code == code).name ?? code) : L.T(code);
         int x = e.Bounds.X + 4;
         if (_thumbs.TryGetValue(code, out var thumb))
         {

@@ -186,6 +186,13 @@ internal static class L
         ["Lines (one per line, picked at random)"] = new[] { "セリフ（1行に1つ、ランダムに選びます）", "對白（每行一句，隨機選出）", "台词（每行一句，随机选出）" },
         ["New reminder"] = new[] { "新しいリマインダー", "新提醒", "新提醒" },
         ["Time for a little break!"] = new[] { "ちょっと休憩しよう！", "休息一下吧！", "休息一下吧！" },
+        // poses (frame names shown in the reminder list)
+        ["talking"] = new[] { "話す", "說話", "说话" },
+        ["wave"] = new[] { "手をふる", "揮手", "挥手" },
+        ["thinking"] = new[] { "考える", "思考", "思考" },
+        ["surprised"] = new[] { "びっくり", "驚訝", "惊讶" },
+        ["sad"] = new[] { "かなしい", "傷心", "伤心" },
+        ["happy_clicked"] = new[] { "よろこぶ", "開心", "开心" },
         // about
         ["Version"] = new[] { "バージョン", "版本", "版本" },
         ["Ghost wandered off-screen?"] = new[] { "おばけが画面の外に行っちゃった？", "小幽靈走出螢幕了？", "小幽灵走出屏幕了？" },

@@ -1,0 +1,168 @@
+# MaiFigure translations for review
+
+Columns: **EN** English · **JA** Japanese · **zh-TW** Traditional Chinese (`zh-Hant`) · **zh-CN** Simplified Chinese (`zh-Hans`).
+Source files: UI strings in `src/MaiFigure/Strings.cs`; the ghost's lines in `assets/defaults/lines*.json`.
+Mark anything that sounds wrong and send it back; fixes go into those files.
+
+## 1. App interface (settings window, tray menu, bubbles)
+
+| # | EN | JA | zh-TW | zh-CN |
+|---|---|---|---|---|
+| 1 | Hide | 隠す | 隱藏 | 隐藏 |
+| 2 | Show | 表示 | 顯示 | 显示 |
+| 3 | Say something | 何か話して | 說點甚麼 | 说点什么 |
+| 4 | Nap now | お昼寝する | 小睡一下 | 小睡一下 |
+| 5 | Settings... | 設定… | 設定… | 设置… |
+| 6 | Bring back to screen | 画面に呼び戻す | 叫回螢幕 | 叫回屏幕 |
+| 7 | Quit | 終了 | 結束 | 退出 |
+| 8 | Reminder | リマインダー | 提醒 | 提醒 |
+| 9 | Hi! This is how I talk. | やあ！こんなふうに話すよ。 | 你好！我說話是這樣的。 | 你好！我说话是这样的。 |
+| 10 | MaiFigure settings | MaiFigure の設定 | MaiFigure 設定 | MaiFigure 设置 |
+| 11 | General | 一般 | 一般 | 常规 |
+| 12 | Behaviour | 動き | 行為 | 行为 |
+| 13 | Chat | おしゃべり | 聊天 | 聊天 |
+| 14 | Reminders | リマインダー | 提醒 | 提醒 |
+| 15 | About | 情報 | 關於 | 关于 |
+| 16 | Changes apply when you press Save. | 「保存」を押すと反映されます。 | 按「儲存」後生效。 | 按“保存”后生效。 |
+| 17 | Add at least one line to every reminder. | 各リマインダーにセリフを1つ以上入れてください。 | 每個提醒至少要有一句對白。 | 每个提醒至少要有一句台词。 |
+| 18 | Cancel | キャンセル | 取消 | 取消 |
+| 19 | Save | 保存 | 儲存 | 保存 |
+| 20 | settings.json changed outside. Reload? | 設定ファイルが外で変更されました。再読み込みしますか？ | 設定檔已在外部變更，要重新載入嗎？ | 设置文件已在外部更改，要重新加载吗？ |
+| 21 | Reload | 再読み込み | 重新載入 | 重新加载 |
+| 22 | sec | 秒 | 秒 | 秒 |
+| 23 | min | 分 | 分鐘 | 分钟 |
+| 24 | to | ～ | 至 | 至 |
+| 25 | {0} min | {0} 分 | {0} 分鐘 | {0} 分钟 |
+| 26 | Startup | 起動 | 啟動 | 启动 |
+| 27 | Start with Windows | Windows と一緒に起動 | 隨 Windows 啟動 | 随 Windows 启动 |
+| 28 | Adds MaiFigure to your sign-in apps | サインイン時に MaiFigure を起動します | 登入時自動啟動 MaiFigure | 登录时自动启动 MaiFigure |
+| 29 | Language | 言語 | 語言 | 语言 |
+| 30 | The ghost's lines and this window | おばけのセリフとこの画面 | 小幽靈的對白和這個視窗 | 小幽灵的台词和这个窗口 |
+| 31 | Fullscreen apps | 全画面のアプリ | 全螢幕程式 | 全屏程序 |
+| 32 | When a game or video is fullscreen | ゲームや動画が全画面のとき | 遊戲或影片全螢幕時 | 游戏或视频全屏时 |
+| 33 | Hide ghost | 隠れる | 隱藏 | 隐藏 |
+| 34 | Stay quiet | 静かにする | 保持安靜 | 保持安静 |
+| 35 | Look | 見た目 | 外觀 | 外观 |
+| 36 | Theme | テーマ | 主題 | 主题 |
+| 37 | Light | ライト | 淺色 | 浅色 |
+| 38 | Dark | ダーク | 深色 | 深色 |
+| 39 | Windows | Windows | 系統 | 系统 |
+| 40 | Windows = follow your Windows setting | Windows = Windows の設定に合わせる | 系統 = 跟隨 Windows 設定 | 系统 = 跟随 Windows 设置 |
+| 41 | Speech bubble style | 吹き出しのスタイル | 對話框樣式 | 对话框样式 |
+| 42 | Outline | 縁取り | 外框 | 描边 |
+| 43 | Soft | ソフト | 柔和 | 柔和 |
+| 44 | Moving | 移動 | 移動 | 移动 |
+| 45 | Walk along the taskbar | タスクバーを歩く | 沿工作列散步 | 沿任务栏散步 |
+| 46 | Bounce while I type | 入力中にはねる | 打字時跳動 | 打字时跳动 |
+| 47 | Only counts key presses, never which keys | 押した回数だけ数え、どのキーかは記録しません | 只計算按鍵次數，不記錄按了哪個鍵 | 只计算按键次数，不记录按了哪个键 |
+| 48 | Moods | 気分 | 心情 | 心情 |
+| 49 | Fall asleep after no input for | 操作がないと眠るまで | 無操作多久後睡覺 | 无操作多久后睡觉 |
+| 50 | Get sad if I ignore it for | 放っておくと悲しくなるまで | 被冷落多久後會傷心 | 被冷落多久后会伤心 |
+| 51 | 0 = never | 0 = しない | 0 = 永不 | 0 = 永不 |
+| 52 | Talking | 会話 | 說話 | 说话 |
+| 53 | Quiet mode | おとなしいモード | 安靜模式 | 安静模式 |
+| 54 | No chatting on its own. Still answers clicks and reminders | 自分からは話しません。クリックとリマインダーには応えます | 不會主動聊天，但仍會回應點擊和提醒 | 不会主动聊天，但仍会回应点击和提醒 |
+| 55 | Random chat every | ランダムに話す間隔 | 隨機聊天間隔 | 随机聊天间隔 |
+| 56 | App reactions | アプリへの反応 | 程式反應 | 程序反应 |
+| 57 | React when I switch apps | アプリを切り替えたら反応する | 切換程式時作出反應 | 切换程序时做出反应 |
+| 58 | Apps and lines are listed in lines.json | アプリとセリフは lines ファイルにあります | 程式和對白列在 lines 檔案中 | 程序和台词列在 lines 文件中 |
+| 59 | Same app at most once every | 同じアプリへの反応は最短で | 同一程式最少相隔 | 同一程序最少相隔 |
+| 60 | Lines | セリフ | 對白 | 台词 |
+| 61 | Everything it says | 話す内容すべて | 所有對白 | 所有台词 |
+| 62 | Opens lines.json in Notepad | メモ帳で開きます | 用記事本開啟 | 用记事本打开 |
+| 63 | Edit lines… | セリフを編集… | 編輯對白… | 编辑台词… |
+| 64 | Reminders on | リマインダーを使う | 啟用提醒 | 启用提醒 |
+| 65 | Wait while you are away or in fullscreen | 離席中や全画面のときは待ちます | 離開或全螢幕時會等待 | 离开或全屏时会等待 |
+| 66 | Name | 名前 | 名稱 | 名称 |
+| 67 | Every | 間隔 | 間隔 | 间隔 |
+| 68 | Pose | ポーズ | 姿勢 | 姿势 |
+| 69 | + Add | ＋ 追加 | ＋ 新增 | ＋ 添加 |
+| 70 | Remove | 削除 | 移除 | 删除 |
+| 71 | ▶ Test now | ▶ 試す | ▶ 立即測試 | ▶ 立即测试 |
+| 72 | Edit "{0}" | 「{0}」を編集 | 編輯「{0}」 | 编辑“{0}” |
+| 73 | Lines (one per line, picked at random) | セリフ（1行に1つ、ランダムに選びます） | 對白（每行一句，隨機選出） | 台词（每行一句，随机选出） |
+| 74 | New reminder | 新しいリマインダー | 新提醒 | 新提醒 |
+| 75 | Time for a little break! | ちょっと休憩しよう！ | 休息一下吧！ | 休息一下吧！ |
+| 76 | talking | 話す | 說話 | 说话 |
+| 77 | wave | 手をふる | 揮手 | 挥手 |
+| 78 | thinking | 考える | 思考 | 思考 |
+| 79 | surprised | びっくり | 驚訝 | 惊讶 |
+| 80 | sad | かなしい | 傷心 | 伤心 |
+| 81 | happy_clicked | よろこぶ | 開心 | 开心 |
+| 82 | Version | バージョン | 版本 | 版本 |
+| 83 | Ghost wandered off-screen? | おばけが画面の外に行っちゃった？ | 小幽靈走出螢幕了？ | 小幽灵走出屏幕了？ |
+| 84 | Bring back | 呼び戻す | 叫回來 | 叫回来 |
+| 85 | Settings and lines files | 設定とセリフのファイル | 設定和對白檔案 | 设置和台词文件 |
+| 86 | Open folder | フォルダーを開く | 開啟資料夾 | 打开文件夹 |
+| 87 | Settings file | 設定ファイル | 設定檔 | 设置文件 |
+| 88 | Every option, in Notepad | すべての設定をメモ帳で | 用記事本編輯所有選項 | 用记事本编辑所有选项 |
+| 89 | Edit file… | ファイルを編集… | 編輯檔案… | 编辑文件… |
+| 90 | Log | ログ | 記錄 | 日志 |
+| 91 | Useful when something goes wrong | 困ったときに役立ちます | 出問題時有用 | 出问题时有用 |
+| 92 | Open log | ログを開く | 開啟記錄 | 打开日志 |
+| 93 | Everything stays on this PC. No internet, no account.<br>Typing bounce counts key presses only, never which keys. | すべてこの PC の中だけで動きます。ネットもアカウントも不要です。<br>「入力中にはねる」はキーを押した回数だけを数えます。 | 一切只在這部電腦上運作，不需上網，也不需帳號。<br>打字跳動只計算按鍵次數，不記錄按了哪個鍵。 | 一切只在这台电脑上运行，无需联网，也无需账号。<br>打字跳动只计算按键次数，不记录按了哪个键。 |
+| 94 | I couldn't read {0} (line {1}). Still using the old one! | {0} が読めなかったよ（{1} 行目）。前のを使い続けるね！ | 我讀不到 {0}（第 {1} 行），先繼續用舊的！ | 我读不了 {0}（第 {1} 行），先继续用旧的！ |
+
+## 2. Built-in reminders (name, then lines)
+
+| EN | JA | zh-TW | zh-CN |
+|---|---|---|---|
+| **Water** | **水分補給** | **喝水** | **喝水** |
+| Time to drink some water! | お水を飲む時間だよ！ | 該喝水了！ | 该喝水了！ |
+| Hydration check! Have a sip. | 水分補給しよう！ひと口どうぞ。 | 補充水分時間！喝一口吧。 | 补充水分时间！喝一口吧。 |
+| **Stretch** | **ストレッチ** | **伸展** | **伸展** |
+| Stand up and stretch for a minute! | 立って1分ストレッチしよう！ | 站起來伸展一分鐘吧！ | 站起来伸展一分钟吧！ |
+| Roll your shoulders, it feels nice. | 肩を回すと気持ちいいよ。 | 轉轉肩膀，很舒服的。 | 转转肩膀，很舒服的。 |
+| **Eyes** | **目の休憩** | **護眼** | **护眼** |
+| 20-20-20: look at something far away for 20 seconds. | 20-20-20：20秒間、遠くを見てね。 | 20-20-20：望向遠處 20 秒。 | 20-20-20：望向远处 20 秒。 |
+
+## 3. What the ghost says
+
+| When | EN | JA | zh-TW | zh-CN |
+|---|---|---|---|---|
+| greeting 1 | Hi! I'm here if you need me. | やあ！何かあったら呼んでね。 | 你好！有事就叫我吧。 | 你好！有事就叫我吧。 |
+| greeting 2 | Boo! Did you miss me? | ばあ！さみしかった？ | 嚇！有沒有想我？ | 吓！有没有想我？ |
+| greeting 3 | Good to see you! | 会えてうれしいな！ | 見到你真開心！ | 见到你真开心！ |
+| click 1 | Hehe, that tickles! | くすぐったいよ～ | 好癢啊！ | 好痒啊！ |
+| click 2 | Boo! | ばあ！ | 嚇！ | 吓！ |
+| click 3 | Pat pat! | なでなで！ | 拍拍！ | 拍拍！ |
+| click 4 | Hi there! | こんにちは！ | 你好！ | 你好！ |
+| click 5 | I'm watching you work~ | お仕事、見てるよ～ | 我在看你工作喔～ | 我在看你工作哦～ |
+| click 6 | Need something? | 何か用？ | 有甚麼事嗎？ | 有什么事吗？ |
+| grabbed 1 | Whoa! | わっ！ | 哇！ | 哇！ |
+| grabbed 2 | Where are we going? | どこに行くの？ | 我們去哪裡？ | 我们去哪里？ |
+| grabbed 3 | Wheee! | わーい！ | 好好玩！ | 好好玩！ |
+| thrown 1 | The world is spinning... | 目が回る～ | 天旋地轉…… | 天旋地转…… |
+| thrown 2 | Again! Again! | もう一回！もう一回！ | 再來！再來！ | 再来！再来！ |
+| thrown 3 | Ouch, my sheet! | いたた… | 好痛啊…… | 好痛啊…… |
+| wake 1 | Huh? I was awake! | え？起きてたよ！ | 咦？我一直醒著啊！ | 咦？我一直醒着啊！ |
+| wake 2 | Five more minutes... | あと5分だけ… | 再睡五分鐘…… | 再睡五分钟…… |
+| wake 3 | Oh, you're back! | おかえり！ | 你回來啦！ | 你回来啦！ |
+| ignored 1 | You haven't said hi in a while... | しばらくあいさつしてくれないね… | 你好久沒理我了…… | 你好久没理我了…… |
+| ignored 2 | Did you forget about me? | ぼくのこと忘れちゃった？ | 你是不是忘了我？ | 你是不是忘了我？ |
+| ignored 3 | I'm still here, you know. | まだここにいるよ。 | 我還在這裡喔。 | 我还在这里哦。 |
+| shaken 1 | Stop shaking me! | ゆらさないで～！ | 別再搖我了！ | 别再摇我了！ |
+| shaken 2 | Everything is spinning... | ぐるぐるする… | 頭好暈…… | 头好晕…… |
+| angry 1 | Hey! Rude! | ちょっと！ひどい！ | 喂！好過分！ | 喂！太过分了！ |
+| angry 2 | I'm not a ball! | ボールじゃないよ！ | 我不是球啦！ | 我不是球啦！ |
+| angry 3 | Hmph! | ふん！ | 哼！ | 哼！ |
+| angry 4 | Do that again and I'm telling! | もう一回やったら言いつけるよ！ | 再這樣我就告狀！ | 再这样我就告状！ |
+| sulk_poked 1 | Hmph. | ふん。 | 哼。 | 哼。 |
+| idle 1 | Hmm-hmm-hmm~ | ふんふふ～ん♪ | 哼哼哼～ | 哼哼哼～ |
+| idle 2 | Don't forget to stretch! | ストレッチを忘れずにね！ | 記得伸展一下！ | 记得伸展一下！ |
+| idle 3 | I like it down here. | ここ、居心地いいな。 | 我喜歡待在這裡。 | 我喜欢待在这里。 |
+| idle 4 | Nice screen you have. | すてきな画面だね。 | 你的螢幕真漂亮。 | 你的屏幕真漂亮。 |
+| idle 5 | Remember to blink! | まばたきしてね！ | 記得眨眼睛！ | 记得眨眼睛！ |
+| app: code, devenv | Ooh, coding? Good luck with the bugs! | コーディング？バグに負けないでね！ | 在寫程式？祝你順利除錯！ | 在写代码？祝你顺利除错！ |
+| app: code, devenv | Remember to save your work! | こまめに保存しようね！ | 記得儲存你的工作！ | 记得保存你的工作！ |
+| app: code, devenv | I believe in you, it'll compile! | 大丈夫、きっと動くよ！ | 相信你，一定能成功！ | 相信你，一定能成功！ |
+| app: steam, steamwebhelper | Game time! Can I watch? | ゲームの時間！見ててもいい？ | 遊戲時間！我可以看嗎？ | 游戏时间！我可以看吗？ |
+| app: steam, steamwebhelper | Go win one for me! | がんばって勝ってね！ | 幫我贏一場吧！ | 帮我赢一局吧！ |
+| app: steam, steamwebhelper | Don't stay up too late! | 夜ふかしはほどほどにね！ | 別玩到太晚喔！ | 别玩到太晚哦！ |
+| app: chrome, msedge | What are we looking up? | 何を調べてるの？ | 在查甚麼呢？ | 在查什么呢？ |
+| app: chrome, msedge | Don't fall down a rabbit hole! | ネットの沼にはまらないでね！ | 別在網上越看越久喔！ | 别在网上越看越久哦！ |
+| app: spotify | Ooh, music! I love this one. | 音楽だ！この曲好き。 | 有音樂！我喜歡這首。 | 有音乐！我喜欢这首。 |
+| app: spotify | Can I pick the next song? | 次の曲、選んでもいい？ | 下一首可以讓我選嗎？ | 下一首可以让我选吗？ |
+| app: discord, whatsapp | Say hi to your friends for me! | お友だちによろしくね！ | 幫我跟朋友打聲招呼！ | 帮我跟朋友打声招呼！ |
+| app: winword, excel | Work mode! You've got this. | お仕事モード！がんばって。 | 工作模式！你做得到的。 | 工作模式！你做得到的。 |
+| app: winword, excel | Take a little break after this one. | これが終わったら少し休もうね。 | 做完這個就休息一下吧。 | 做完这个就休息一下吧。 |

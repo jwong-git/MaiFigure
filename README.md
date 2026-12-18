@@ -10,7 +10,7 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
    - **MaiFigure-small**: about 1 MB, but needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
 2. Unzip it and run `MaiFigure.exe`. Windows SmartScreen may warn you because the exe isn't signed. Click **More info**, then **Run anyway**.
 
-## What it does (v0.5)
+## What it does (v1.0)
 
 - The ghost lives on your taskbar. It idles, blinks and wanders left and right, turning at the screen edges.
 - After 2 minutes without keyboard or mouse input it gets drowsy, yawns and falls asleep (with a Zzz), then wakes up when you come back.
@@ -23,6 +23,7 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
 - **App reactions**: a line when you switch to VS Code, Steam, a browser, Spotify, Discord, Office and more. Only the app's process name is checked, and nothing leaves your PC.
 - **Fullscreen**: hides while a game or video is fullscreen, and comes back afterwards.
 - **Settings window** (tray > Settings...): General, Behaviour, Chat, Reminders and About pages, with Save/Cancel. Add, edit and test reminders there.
+- **Languages**: English, 日本語, 繁體中文 and 简体中文 for the settings window, tray menu and everything the ghost says (Settings > General > Language). All strings side by side for review: [docs/translations.md](docs/translations.md).
 - **Light, dark or follow Windows** theme for the settings window, speech bubbles and tray menu. The ghost itself never changes.
 - Right-click it, or use the tray icon, for Hide, Say something, Nap now, Walk around, Reminders, Quiet mode, Typing bounce, Start with Windows, Edit lines, Edit settings, Bring back and Quit. The toggles are saved to settings.json, so they stick after a restart.
 

@@ -16,8 +16,11 @@ WHAT IT DOES
 - "Typing bounce" only counts that a key was pressed. It never records which keys.
 
 THE TRAY ICON (near the clock, maybe under the ^ arrow)
-Right-click it for: Hide/Show, Nap now, Walk around, Reminders, Quiet mode,
-Typing bounce, Start with Windows, Bring back to screen, and Quit.
+Right-click it for: Hide/Show, Say something, Nap now, Settings,
+Bring back to screen, and Quit. Everything else is in Settings.
+
+LANGUAGE / 言語 / 語言 / 语言
+Settings > General > Language: English, 日本語, 繁體中文, 简体中文.
 
 MAKE IT YOUR OWN
 Settings and lines live in %APPDATA%\MaiFigure (paste that into the Explorer
@@ -25,7 +28,7 @@ address bar). Open settings.json or lines.json in Notepad, change it, save,
 and the ghost picks it up within a few seconds.
 
 TO REMOVE IT
-Right-click the tray icon > untick "Start with Windows" > Quit.
+Settings > General > turn off "Start with Windows", then tray icon > Quit.
 Then delete this folder and %APPDATA%\MaiFigure.
 
 Memory use is about 14 MB. Windows 10 or 11, 64-bit.

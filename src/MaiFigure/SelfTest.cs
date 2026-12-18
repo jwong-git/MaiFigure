@@ -68,6 +68,7 @@ internal static class SelfTest
         store.Settings.Theme = dark ? "dark" : "light"; // closing a page puts back the saved theme
         store.Settings.Language = lang;
         L.LocalizeReminders(store.Settings, lang);
+        store.ReloadIfChanged(); // picks up lines.<lang>.json now that the language is set
         var host = new SettingsHost { Current = () => store.Settings, Clone = store.CloneSettings, Save = _ => { } };
         string tag = (dark ? "dark" : "light") + "-" + lang;
         var lines = store.Lines;
