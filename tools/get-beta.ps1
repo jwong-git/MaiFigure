@@ -12,6 +12,8 @@ param(
   [string]$Repo = "jwong-git/MaiFigure"
 )
 $ErrorActionPreference = "Stop"
+# gh prints UTF-8; without this, Windows PowerShell misreads titles with "…" or emoji and the JSON fails.
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
   throw "GitHub CLI (gh) is not installed. Run: winget install GitHub.cli   then: gh auth login"
 }
