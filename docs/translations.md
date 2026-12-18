@@ -61,49 +61,57 @@ Mark anything that sounds wrong and send it back; fixes go into those files.
 | 51 | Fall asleep after no input for | 操作がないと眠るまで | 無操作多久後睡覺 | 无操作多久后睡觉 |
 | 52 | Get sad if I ignore it for | 放っておくと悲しくなるまで | 被冷落多久後會傷心 | 被冷落多久后会伤心 |
 | 53 | 0 = never | 0 = しない | 0 = 永不 | 0 = 永不 |
-| 54 | Talking | 会話 | 說話 | 说话 |
-| 55 | Quiet mode | おとなしいモード | 安靜模式 | 安静模式 |
-| 56 | No chatting on its own. Still answers clicks and reminders | 自分からは話しません。クリックとリマインダーには応えます | 不會主動聊天，但仍會回應點擊和提醒 | 不会主动聊天，但仍会回应点击和提醒 |
-| 57 | Random chat every | ランダムに話す間隔 | 隨機聊天間隔 | 随机聊天间隔 |
-| 58 | App reactions | アプリへの反応 | 程式反應 | 程序反应 |
-| 59 | React when I switch apps | アプリを切り替えたら反応する | 切換程式時作出反應 | 切换程序时做出反应 |
-| 60 | Apps and lines are listed in lines.json | アプリとセリフは lines ファイルにあります | 程式和對白列在 lines 檔案中 | 程序和台词列在 lines 文件中 |
-| 61 | Same app at most once every | 同じアプリへの反応は最短で | 同一程式最少相隔 | 同一程序最少相隔 |
-| 62 | Lines | セリフ | 對白 | 台词 |
-| 63 | Everything it says | 話す内容すべて | 所有對白 | 所有台词 |
-| 64 | Opens lines.json in Notepad | メモ帳で開きます | 用記事本開啟 | 用记事本打开 |
-| 65 | Edit lines… | セリフを編集… | 編輯對白… | 编辑台词… |
-| 66 | Reminders on | リマインダーを使う | 啟用提醒 | 启用提醒 |
-| 67 | Wait while you are away or in fullscreen | 離席中や全画面のときは待ちます | 離開或全螢幕時會等待 | 离开或全屏时会等待 |
-| 68 | Name | 名前 | 名稱 | 名称 |
-| 69 | Every | 間隔 | 間隔 | 间隔 |
-| 70 | Pose | ポーズ | 姿勢 | 姿势 |
-| 71 | + Add | ＋ 追加 | ＋ 新增 | ＋ 添加 |
-| 72 | Remove | 削除 | 移除 | 删除 |
-| 73 | ▶ Test now | ▶ 試す | ▶ 立即測試 | ▶ 立即测试 |
-| 74 | Edit "{0}" | 「{0}」を編集 | 編輯「{0}」 | 编辑“{0}” |
-| 75 | Lines (one per line, picked at random) | セリフ（1行に1つ、ランダムに選びます） | 對白（每行一句，隨機選出） | 台词（每行一句，随机选出） |
-| 76 | New reminder | 新しいリマインダー | 新提醒 | 新提醒 |
-| 77 | Time for a little break! | ちょっと休憩しよう！ | 休息一下吧！ | 休息一下吧！ |
-| 78 | talking | 話す | 說話 | 说话 |
-| 79 | wave | 手をふる | 揮手 | 挥手 |
-| 80 | thinking | 考える | 思考 | 思考 |
-| 81 | surprised | びっくり | 驚訝 | 惊讶 |
-| 82 | sad | かなしい | 傷心 | 伤心 |
-| 83 | happy_clicked | よろこぶ | 開心 | 开心 |
-| 84 | Version | バージョン | 版本 | 版本 |
-| 85 | Ghost wandered off-screen? | おばけが画面の外に行っちゃった？ | 小幽靈走出螢幕了？ | 小幽灵走出屏幕了？ |
-| 86 | Bring back | 呼び戻す | 叫回來 | 叫回来 |
-| 87 | Settings and lines files | 設定とセリフのファイル | 設定和對白檔案 | 设置和台词文件 |
-| 88 | Open folder | フォルダーを開く | 開啟資料夾 | 打开文件夹 |
-| 89 | Settings file | 設定ファイル | 設定檔 | 设置文件 |
-| 90 | Every option, in Notepad | すべての設定をメモ帳で | 用記事本編輯所有選項 | 用记事本编辑所有选项 |
-| 91 | Edit file… | ファイルを編集… | 編輯檔案… | 编辑文件… |
-| 92 | Log | ログ | 記錄 | 日志 |
-| 93 | Useful when something goes wrong | 困ったときに役立ちます | 出問題時有用 | 出问题时有用 |
-| 94 | Open log | ログを開く | 開啟記錄 | 打开日志 |
-| 95 | Everything stays on this PC. No internet, no account.<br>Typing bounce counts key presses only, never which keys. | すべてこの PC の中だけで動きます。ネットもアカウントも不要です。<br>「入力中にはねる」はキーを押した回数だけを数えます。 | 一切只在這部電腦上運作，不需上網，也不需帳號。<br>打字跳動只計算按鍵次數，不記錄按了哪個鍵。 | 一切只在这台电脑上运行，无需联网，也无需账号。<br>打字跳动只计算按键次数，不记录按了哪个键。 |
-| 96 | I couldn't read {0} (line {1}). Still using the old one! | {0} が読めなかったよ（{1} 行目）。前のを使い続けるね！ | 我讀不到 {0}（第 {1} 行），先繼續用舊的！ | 我读不了 {0}（第 {1} 行），先继续用旧的！ |
+| 54 | Skin | スキン | 外觀 | 外观 |
+| 55 | Folder | フォルダー | 資料夾 | 文件夹 |
+| 56 | Add .maiskin files to the skins folder | .maiskin ファイルを skins フォルダーに入れてください | 把 .maiskin 檔案放進 skins 資料夾 | 把 .maiskin 文件放进 skins 文件夹 |
+| 57 | Costumes for games and apps | ゲームやアプリ用の衣装 | 遊戲和程式專屬服裝 | 游戏和程序专属服装 |
+| 58 | Worn while a game or app in its skin.json runs | skin.json に書かれたゲームやアプリの起動中に着ます | skin.json 列出的遊戲或程式執行時會穿上 | skin.json 列出的游戏或程序运行时会穿上 |
+| 59 | Ghost | ゴースト | 小幽靈 | 小幽灵 |
+| 60 | Red scarf | 赤いマフラー | 紅色圍巾 | 红色围巾 |
+| 61 | Talking | 会話 | 說話 | 说话 |
+| 62 | Quiet mode | おとなしいモード | 安靜模式 | 安静模式 |
+| 63 | No chatting on its own. Still answers clicks and reminders | 自分からは話しません。クリックとリマインダーには応えます | 不會主動聊天，但仍會回應點擊和提醒 | 不会主动聊天，但仍会回应点击和提醒 |
+| 64 | Random chat every | ランダムに話す間隔 | 隨機聊天間隔 | 随机聊天间隔 |
+| 65 | App reactions | アプリへの反応 | 程式反應 | 程序反应 |
+| 66 | React when I switch apps | アプリを切り替えたら反応する | 切換程式時作出反應 | 切换程序时做出反应 |
+| 67 | Apps and lines are listed in lines.json | アプリとセリフは lines ファイルにあります | 程式和對白列在 lines 檔案中 | 程序和台词列在 lines 文件中 |
+| 68 | Same app at most once every | 同じアプリへの反応は最短で | 同一程式最少相隔 | 同一程序最少相隔 |
+| 69 | Lines | セリフ | 對白 | 台词 |
+| 70 | Everything it says | 話す内容すべて | 所有對白 | 所有台词 |
+| 71 | Opens lines.json in Notepad | メモ帳で開きます | 用記事本開啟 | 用记事本打开 |
+| 72 | Edit lines… | セリフを編集… | 編輯對白… | 编辑台词… |
+| 73 | Reminders on | リマインダーを使う | 啟用提醒 | 启用提醒 |
+| 74 | Wait while you are away or in fullscreen | 離席中や全画面のときは待ちます | 離開或全螢幕時會等待 | 离开或全屏时会等待 |
+| 75 | Name | 名前 | 名稱 | 名称 |
+| 76 | Every | 間隔 | 間隔 | 间隔 |
+| 77 | Pose | ポーズ | 姿勢 | 姿势 |
+| 78 | + Add | ＋ 追加 | ＋ 新增 | ＋ 添加 |
+| 79 | Remove | 削除 | 移除 | 删除 |
+| 80 | ▶ Test now | ▶ 試す | ▶ 立即測試 | ▶ 立即测试 |
+| 81 | Edit "{0}" | 「{0}」を編集 | 編輯「{0}」 | 编辑“{0}” |
+| 82 | Lines (one per line, picked at random) | セリフ（1行に1つ、ランダムに選びます） | 對白（每行一句，隨機選出） | 台词（每行一句，随机选出） |
+| 83 | New reminder | 新しいリマインダー | 新提醒 | 新提醒 |
+| 84 | Time for a little break! | ちょっと休憩しよう！ | 休息一下吧！ | 休息一下吧！ |
+| 85 | talking | 話す | 說話 | 说话 |
+| 86 | wave | 手をふる | 揮手 | 挥手 |
+| 87 | thinking | 考える | 思考 | 思考 |
+| 88 | surprised | びっくり | 驚訝 | 惊讶 |
+| 89 | sad | かなしい | 傷心 | 伤心 |
+| 90 | happy_clicked | よろこぶ | 開心 | 开心 |
+| 91 | Build {0} | ビルド {0} | 建置 {0} | 构建 {0} |
+| 92 | Version | バージョン | 版本 | 版本 |
+| 93 | Ghost wandered off-screen? | おばけが画面の外に行っちゃった？ | 小幽靈走出螢幕了？ | 小幽灵走出屏幕了？ |
+| 94 | Bring back | 呼び戻す | 叫回來 | 叫回来 |
+| 95 | Settings and lines files | 設定とセリフのファイル | 設定和對白檔案 | 设置和台词文件 |
+| 96 | Open folder | フォルダーを開く | 開啟資料夾 | 打开文件夹 |
+| 97 | Settings file | 設定ファイル | 設定檔 | 设置文件 |
+| 98 | Every option, in Notepad | すべての設定をメモ帳で | 用記事本編輯所有選項 | 用记事本编辑所有选项 |
+| 99 | Edit file… | ファイルを編集… | 編輯檔案… | 编辑文件… |
+| 100 | Log | ログ | 記錄 | 日志 |
+| 101 | Useful when something goes wrong | 困ったときに役立ちます | 出問題時有用 | 出问题时有用 |
+| 102 | Open log | ログを開く | 開啟記錄 | 打开日志 |
+| 103 | Everything stays on this PC. No internet, no account.<br>Typing bounce counts key presses only, never which keys. | すべてこの PC の中だけで動きます。ネットもアカウントも不要です。<br>「入力中にはねる」はキーを押した回数だけを数えます。 | 一切只在這部電腦上運作，不需上網，也不需帳號。<br>打字跳動只計算按鍵次數，不記錄按了哪個鍵。 | 一切只在这台电脑上运行，无需联网，也无需账号。<br>打字跳动只计算按键次数，不记录按了哪个键。 |
+| 104 | I couldn't read {0} (line {1}). Still using the old one! | {0} が読めなかったよ（{1} 行目）。前のを使い続けるね！ | 我讀不到 {0}（第 {1} 行），先繼續用舊的！ | 我读不了 {0}（第 {1} 行），先继续用旧的！ |
 
 ## 2. Built-in reminders (name, then lines)
 
@@ -155,6 +163,15 @@ Mark anything that sounds wrong and send it back; fixes go into those files.
 | idle 3 | I like it down here. | ここ、居心地いいな。 | 我喜歡待在這裡。 | 我喜欢待在这里。 |
 | idle 4 | Nice screen you have. | すてきな画面だね。 | 你的螢幕真漂亮。 | 你的屏幕真漂亮。 |
 | idle 5 | Remember to blink! | まばたきしてね！ | 記得眨眼睛！ | 记得眨眼睛！ |
+| game: umamusume | Race day! Go for the win! | レースの日だね！勝ってきて！ | 比賽日！衝啊，拿下勝利！ | 比赛日！冲啊，拿下胜利！ |
+| game: umamusume | Is your horse girl training hard? | トレーニング、がんばってる？ | 你的馬娘有好好訓練嗎？ | 你的马娘有好好训练吗？ |
+| game: umamusume | Don't spend all your carats at once! | ジュエル、使いすぎないでね！ | 鑽石不要一次花光喔！ | 钻石不要一次花光哦！ |
+| game: endfield | Off to build factories again? | また工場づくり？ | 又要去蓋工廠了嗎？ | 又要去建工厂了吗？ |
+| game: endfield | Good luck out there, Endministrator! | 管理人、いってらっしゃい！ | 管理員，路上小心！ | 管理员，路上小心！ |
+| game: endfield | Remember to take breaks between missions. | 任務の合間に休憩してね。 | 任務之間記得休息一下。 | 任务之间记得休息一下。 |
+| game: league | Good luck on the Rift! | サモナーズリフトでがんばって！ | 峽谷見！祝你好運！ | 峡谷见！祝你好运！ |
+| game: league | One more game? Okay, just one. | あと一戦？一戦だけだよ。 | 再一場？好吧，就一場。 | 再来一局？好吧，就一局。 |
+| game: league | Stay calm, don't tilt! | 落ち着いて、ティルトしないでね！ | 冷靜點，別上頭！ | 冷静点，别上头！ |
 | app: code, devenv | Ooh, coding? Good luck with the bugs! | コーディング？バグに負けないでね！ | 在寫程式？祝你順利除錯！ | 在写代码？祝你顺利除错！ |
 | app: code, devenv | Remember to save your work! | こまめに保存しようね！ | 記得儲存你的工作！ | 记得保存你的工作！ |
 | app: code, devenv | I believe in you, it'll compile! | 大丈夫、きっと動くよ！ | 相信你，一定能成功！ | 相信你，一定能成功！ |

@@ -39,6 +39,53 @@ internal sealed class Companion : IDisposable
 
     public string[] LanguageCodes() => _store.LanguageCodes();
 
+    private List<Skin> _skins = new();
+    private Skin? _costumeFor;          // costume worn because its app is running
+    private double _nextCostumeCheck;
+    private bool _inGame;               // a known game itself (not its lobby) is in front
+
+    /// <summary>Every skin and costume that can be picked (built-in first). Reads the skins folder again.</summary>
+    public IReadOnlyList<Skin> Skins()
+    {
+        _skins = SkinLibrary.LoadAll();
+        _costumeFor = null;
+        UpdateSkin();
+        return _skins;
+    }
+
+    public string SkinsFolder => SkinLibrary.Folder;
+
+    /// <summary>The chosen skin, unless a costume is due because its app or game is running.</summary>
+    private void UpdateSkin()
+    {
+        var s = _store.Settings;
+        Skin chosen = _skins.FirstOrDefault(k => k.Id.Equals(s.Skin, StringComparison.OrdinalIgnoreCase)) ?? SkinLibrary.Ghost;
+        _pet.Skin = s.AutoCostumes && _costumeFor != null ? _costumeFor : chosen;
+    }
+
+    /// <summary>Every few seconds: is an app from a costume's "apps" list running? Reads process names only.</summary>
+    private void CheckCostumes(double now)
+    {
+        if (now < _nextCostumeCheck) return;
+        _nextCostumeCheck = now + 10;
+        Skin? want = null;
+        var withApps = _skins.Where(k => k.Def.Apps.Count > 0).ToList();
+        if (_store.Settings.AutoCostumes && withApps.Count > 0)
+        {
+            var running = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in System.Diagnostics.Process.GetProcesses())
+            {
+                try { running.Add(p.ProcessName); } catch { }
+                p.Dispose();
+            }
+            want = withApps.FirstOrDefault(k => k.Def.Apps.Any(a => running.Any(r => Games.AppMatches(a, r))));
+        }
+        if (ReferenceEquals(want, _costumeFor)) return;
+        _costumeFor = want;
+        Log.Write(want != null ? $"Wearing costume '{want.Id}': its app is running" : "Costume off: its app closed");
+        UpdateSkin();
+    }
+
     /// <summary>Edits a copy of the settings, saves settings.json (comments kept) and applies it.</summary>
     public void UpdateSettings(Action<SettingsConfig> change)
     {
@@ -110,7 +157,9 @@ internal sealed class Companion : IDisposable
         _pet.WalkingEnabled = s.WalkEnabled;
         _pet.RandomActions = s.RandomActions;
         _pet.SizePercent = (int)Math.Round(s.PetSizePercent);
-        _keys.Enabled = s.TypingBounce;
+        _keys.Enabled = s.TypingBounce && !_inGame;
+        if (_skins.Count == 0) _skins = SkinLibrary.LoadAll();
+        UpdateSkin();
         if (Startup.IsEnabled() != s.StartWithWindows || s.StartWithWindows) Startup.Apply(s.StartWithWindows);
         ScheduleIdleChat(now);
 
@@ -148,6 +197,13 @@ internal sealed class Companion : IDisposable
 
         bool appChanged = _fg.Poll(_pet.IsHandleCreated ? _pet.Handle : IntPtr.Zero);
         HandleFullscreen();
+        CheckCostumes(now);
+        if (appChanged)
+        {
+            // No keyboard hook at all while a game itself is in front, to stay out of anti-cheat's way.
+            _inGame = Games.Match(_fg.App).inGame;
+            _keys.Enabled = _store.Settings.TypingBounce && !_inGame;
+        }
 
         // While hidden nothing piles up: missed reminders and chat are skipped, not saved for later.
         bool visible = _pet.Visible && !_fg.Fullscreen;
@@ -213,6 +269,22 @@ internal sealed class Companion : IDisposable
     {
         string app = _fg.App;
         if (app.Length == 0) return false;
+        var (game, _) = Games.Match(app);
+        if (game != null)
+        {
+            var games = _store.Lines.Games ?? _store.DefaultGames(_store.Settings.Language);
+            var g = games.FirstOrDefault(x => string.Equals(x.Game, game.Id, StringComparison.OrdinalIgnoreCase));
+            if (g != null)
+            {
+                if (g.Lines.Count == 0) return false; // quiet for this game
+                string key = "game:" + game.Id;     // lobby and game share one cooldown
+                if (_appCooldown.TryGetValue(key, out var gu) && now < gu) return false;
+                _appCooldown[key] = now + Minutes(_store.Settings.AppReactionCooldownMinutes);
+                _lastAutoTalk = now;
+                Say(g.Lines, BubbleKind.Thought, g.Frame ?? "surprised");
+                return true;
+            }
+        }
         var hit = _store.Lines.Apps.FirstOrDefault(a => a.Match.Any(m => string.Equals(m, app, StringComparison.OrdinalIgnoreCase)));
         if (hit == null || hit.Lines.Count == 0) return false;
         if (_appCooldown.TryGetValue(app, out var until) && now < until) return false;

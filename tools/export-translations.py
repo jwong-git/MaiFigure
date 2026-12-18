@@ -39,6 +39,9 @@ for key, val in langs[0].items():
     if isinstance(val, list) and val and isinstance(val[0], str):
         for j in range(len(val)):
             out.append(f"| {key} {j+1} | " + " | ".join(unesc(l[key][j]) if j < len(l.get(key, [])) else "" for l in langs) + " |")
+for a, game in enumerate(langs[0].get("games", [])):
+    for j in range(len(game["lines"])):
+        out.append(f"| game: {game['game']} | " + " | ".join(unesc(l["games"][a]["lines"][j]) for l in langs) + " |")
 for a, app in enumerate(langs[0]["apps"]):
     tag = "app: " + ", ".join(app["match"][:2])
     for j in range(len(app["lines"])):

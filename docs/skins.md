@@ -1,0 +1,64 @@
+# Skins and costumes
+
+A **skin** is a character. A **costume** is a skin with `"base"`: it redraws only some strips,
+and everything else comes from the base skin.
+
+## Files
+
+```
+my-skin/
+  skin.json
+  idle.png     one strip per animation
+  walk.png
+  ...
+```
+
+- **Strip**: one PNG, height 256, every frame a 256×256 cell side by side. Frame `i` starts at x = i × 256.
+- **Baseline**: the character stands on row 214 of its cell, centred.
+- Share a skin as a `.maiskin` file (a zip of the folder): `python3 tools/pack-skin.py my-skin`.
+- Install: put the `.maiskin` file (or the folder) in `%APPDATA%\MaiFigure\skins`, then pick it in
+  Settings → Behaviour → Skin (or set `"skin"` in settings.json). The file or folder name is its id.
+
+## skin.json
+
+```jsonc
+{
+  "name": "Red scarf",
+  "base": "ghost",                 // costume: missing strips come from this skin
+  "fallback": "idle_01_up",        // shown for any frame the skin doesn't have
+  "anims": {
+    "walk": { "strip": "walk.png", "frames": ["walkR_01", "walkR_02", "walkR_03", "walkR_04"], "fps": 6, "loop": true }
+  },
+  "apps": ["game:league", "spotify"] // wear it while one of these runs (process name, or game:<id>)
+}
+```
+
+The pet asks for frames **by name**, so a new skin uses the ghost's frame names. Names it leaves
+out fall back to `fallback`. `fps` sets the speed of `idle`, `walk`, `talk` and `sleep`.
+
+| Animation | Frames (ghost) |
+|---|---|
+| idle | idle_01_up, idle_02_down, blink |
+| walk | walkR_01 … walkR_04 (faces right; mirrored for left) |
+| talk | talking_01, talking_02 |
+| sleep | drowsy, yawn, sleeping_01, sleeping_02, wake_up |
+| moods | happy_clicked, surprised, sad, thinking, wave, dizzy |
+| angry | angry_01, angry_02, sulk_back_01, sulk_back_02 |
+| drag | held_dragged, falling, landing_squash, wall_splat, ground_splat |
+| walk_front | walk_01 … walk_04 |
+
+Game ids for `apps`: `umamusume`, `endfield`, `league` (see `src/MaiFigure/Games.cs`).
+
+## From ChatGPT to a strip
+
+```
+python3 tools/slice-strip.py chatgpt.png walk.png --count 4 --preview walk_preview.png
+```
+
+It removes a plain background, finds each pose by the space around it (a row or a grid, read
+left to right, top to bottom), scales all poses by the same amount and puts them on the baseline.
+
+## Memory
+
+Only the strips in use are decoded, and the scaled frames share one cache capped at 6 MB, so extra
+skins cost almost nothing until they're worn.

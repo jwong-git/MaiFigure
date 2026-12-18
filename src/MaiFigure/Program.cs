@@ -103,6 +103,16 @@ internal sealed class PetContext : ApplicationContext
             Save = _brain.ReplaceSettings,
             TestReminder = _brain.TestReminder,
             Languages = _brain.LanguageCodes,
+            Skins = _brain.Skins,
+            OpenSkinsFolder = () =>
+            {
+                try
+                {
+                    Directory.CreateDirectory(_brain.SkinsFolder);
+                    Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_brain.SkinsFolder}\""));
+                }
+                catch { }
+            },
             OpenLines = () => OpenInNotepad(_brain.LinesPath),
             BringBack = () => { ShowPet(); _pet.ResetPosition(); },
             OpenFolder = () => { try { Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_brain.Folder}\"")); } catch { } },

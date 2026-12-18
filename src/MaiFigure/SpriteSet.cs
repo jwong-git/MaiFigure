@@ -5,61 +5,160 @@ using System.Drawing.Imaging;
 namespace MaiFigure;
 
 /// <summary>
-/// Loads the embedded frames once and keeps them pre-scaled to the pet's on-screen size, in
-/// premultiplied ARGB so they draw fast. Mirroring, rotation, squash and overlays (Zzz) are applied
-/// at draw time, so each frame is stored exactly once.
+/// Gives the pet its frames, pre-scaled to its on-screen size in premultiplied ARGB so they draw
+/// fast. Frames come from the current skin and are made lazily: the first time a frame is needed,
+/// its strip is decoded, every cell is scaled, and the full-size strip is thrown away. Scaled frames
+/// are kept in an LRU cache capped at CacheBytes, so many skins never add up in memory.
+/// Mirroring, rotation, squash and overlays (Zzz) are applied at draw time.
 /// </summary>
 internal sealed class SpriteSet : IDisposable
 {
-    /// <summary>Row (out of 256) where the ghost's bottom edge sits in every frame.</summary>
+    /// <summary>Row (out of 256) where the character's bottom edge sits in every frame.</summary>
     public const double BaselineRatio = 214.0 / 256.0;
 
     /// <summary>How many animation steps the Zzz overlay has.</summary>
     public const int ZzzPhases = 4;
 
-    private readonly Dictionary<string, Bitmap> _frames = new();
+    /// <summary>Most memory the scaled frames may use (all 33 ghost frames are about 2.6 MB at 100%).</summary>
+    public const long CacheBytes = 6L << 20;
+
+    private const int Cell = 256;
+
+    // key = owner skin id + "/" + frame name. LinkedList keeps use order: first = most recent.
+    private readonly Dictionary<string, LinkedListNode<(string key, Bitmap bmp)>> _cache = new();
+    private readonly LinkedList<(string key, Bitmap bmp)> _order = new();
+    private readonly HashSet<string> _badStrips = new();
+    private long _bytes;
 
     public int Size { get; }
+    public Skin Skin { get; private set; }
 
-    public SpriteSet(int size)
+    /// <summary>Bytes the scaled frames use now (for the health log and the RAM check).</summary>
+    public long CachedBytes => _bytes;
+
+    public SpriteSet(int size, Skin? skin = null)
     {
         Size = size;
-        var asm = typeof(SpriteSet).Assembly;
-        foreach (var res in asm.GetManifestResourceNames())
+        Skin = skin ?? SkinLibrary.Ghost;
+        Get(Skin.FallbackFrame); // fail early if even the idle frame can't be drawn
+    }
+
+    /// <summary>Switches skin. Frames the two skins share (a costume's base) stay cached.</summary>
+    public void SetSkin(Skin skin) => Skin = skin;
+
+    /// <summary>Loads one frame of the built-in ghost at a size, for the settings window (null if missing).</summary>
+    public static Bitmap? LoadFrame(string name, int size) => LoadFrame(SkinLibrary.Ghost, name, size);
+
+    /// <summary>Loads one frame of a skin at a size, without caching it.</summary>
+    public static Bitmap? LoadFrame(Skin skin, string name, int size)
+    {
+        if (!skin.TryFind(name, out var owner, out var anim, out int index)) return null;
+        using var strip = DecodeStrip(owner, anim);
+        return strip == null ? null : CutAndScale(strip, index, size);
+    }
+
+    /// <summary>True when the current skin (or its base) has this frame. Decodes nothing.</summary>
+    public bool Has(string name) => Skin.TryFind(name, out _, out _, out _);
+
+    /// <summary>Frames per second of an animation in the current skin, or the given default.</summary>
+    public double Fps(string anim, double fallback)
+    {
+        var a = Skin.Anim(anim);
+        return a != null && a.Fps > 0 ? a.Fps : fallback;
+    }
+
+    /// <summary>
+    /// Returns a frame, falling back to the skin's idle frame. The bitmap belongs to the cache:
+    /// draw it straight away and don't keep it, because a later Get may free it.
+    /// </summary>
+    public Bitmap Get(string name)
+    {
+        if (TryGet(name, out var b)) return b;
+        if (TryGet(Skin.FallbackFrame, out b)) return b;
+        if (SkinLibrary.Ghost.TryFind("idle_01_up", out _, out _, out _) && TryGetFrom(SkinLibrary.Ghost, "idle_01_up", out b)) return b;
+        throw new InvalidOperationException("Sprite frames are missing from the build.");
+    }
+
+    private bool TryGet(string name, out Bitmap bmp) => TryGetFrom(Skin, name, out bmp);
+
+    private bool TryGetFrom(Skin skin, string name, out Bitmap bmp)
+    {
+        bmp = null!;
+        if (!skin.TryFind(name, out var owner, out var anim, out _)) return false;
+        string key = owner.Id + "/" + name;
+        if (_cache.TryGetValue(key, out var node))
         {
-            if (!res.StartsWith("frames.") || !res.EndsWith(".png")) continue;
-            string name = res["frames.".Length..^".png".Length];
-            using var stream = asm.GetManifestResourceStream(res)!;
-            using var src = new Bitmap(stream);
-            _frames[name] = Scale(src, size);
+            _order.Remove(node);
+            _order.AddFirst(node);
+            bmp = node.Value.bmp;
+            return true;
         }
-        if (!_frames.ContainsKey("idle_01_up"))
-            throw new InvalidOperationException("Sprite frames are missing from the build.");
+        LoadStrip(owner, anim);
+        if (!_cache.TryGetValue(key, out node)) return false;
+        bmp = node.Value.bmp;
+        return true;
     }
 
-    /// <summary>Loads one frame at a size, for the settings window (null if it doesn't exist).</summary>
-    public static Bitmap? LoadFrame(string name, int size)
+    /// <summary>Decodes a strip once and caches all its cells, then trims the cache to its cap.</summary>
+    private void LoadStrip(Skin owner, AnimDef anim)
     {
-        using var stream = typeof(SpriteSet).Assembly.GetManifestResourceStream($"frames.{name}.png");
-        if (stream == null) return null;
-        using var src = new Bitmap(stream);
-        return Scale(src, size);
+        string stripKey = owner.Id + "/" + anim.Strip;
+        if (_badStrips.Contains(stripKey)) return;
+        using var strip = DecodeStrip(owner, anim);
+        if (strip == null) { _badStrips.Add(stripKey); return; }
+        int cells = Math.Min(anim.Frames.Count, strip.Width / Cell);
+        for (int i = 0; i < cells; i++)
+        {
+            string key = owner.Id + "/" + anim.Frames[i];
+            if (_cache.ContainsKey(key)) continue;
+            var bmp = CutAndScale(strip, i, Size);
+            _cache[key] = _order.AddFirst((key, bmp));
+            _bytes += (long)bmp.Width * bmp.Height * 4;
+        }
+        // Evict least recently used frames, but never the strip just loaded.
+        var fresh = new HashSet<string>(anim.Frames.Take(cells).Select(f => owner.Id + "/" + f));
+        while (_bytes > CacheBytes && _order.Last is { } last && !fresh.Contains(last.Value.key))
+        {
+            _order.RemoveLast();
+            _cache.Remove(last.Value.key);
+            _bytes -= (long)last.Value.bmp.Width * last.Value.bmp.Height * 4;
+            last.Value.bmp.Dispose();
+        }
     }
 
-    public bool Has(string name) => _frames.ContainsKey(name);
-
-    /// <summary>Returns a frame, falling back to the idle frame.</summary>
-    public Bitmap Get(string name) => _frames.TryGetValue(name, out var b) ? b : _frames["idle_01_up"];
-
-    private static Bitmap Scale(Bitmap src, int size)
+    private static Bitmap? DecodeStrip(Skin owner, AnimDef anim)
     {
+        try
+        {
+            using var stream = owner.Open(anim.Strip);
+            if (stream == null) { Log.Write($"Skin {owner.Id}: {anim.Strip} not found"); return null; }
+            var bmp = new Bitmap(stream);
+            if (bmp.Height != Cell || bmp.Width < Cell)
+            {
+                Log.Write($"Skin {owner.Id}: {anim.Strip} is {bmp.Width}x{bmp.Height}, cells must be {Cell}x{Cell}");
+                bmp.Dispose();
+                return null;
+            }
+            return bmp;
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"Skin {owner.Id}: could not read {anim.Strip}: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static Bitmap CutAndScale(Bitmap strip, int index, int size)
+    {
+        // Copy the cell out first, so scaling never samples pixels of the next cell.
+        using var cell = strip.Clone(new Rectangle(index * Cell, 0, Cell, Cell), PixelFormat.Format32bppArgb);
         var dst = new Bitmap(size, size, PixelFormat.Format32bppPArgb);
         using var g = Graphics.FromImage(dst);
         g.Clear(Color.Transparent);
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
         g.CompositingMode = CompositingMode.SourceCopy;
-        g.DrawImage(src, new Rectangle(0, 0, size, size));
+        g.DrawImage(cell, new Rectangle(0, 0, size, size));
         return dst;
     }
 
@@ -86,7 +185,9 @@ internal sealed class SpriteSet : IDisposable
 
     public void Dispose()
     {
-        foreach (var b in _frames.Values) b.Dispose();
-        _frames.Clear();
+        foreach (var (_, b) in _order) b.Dispose();
+        _order.Clear();
+        _cache.Clear();
+        _bytes = 0;
     }
 }

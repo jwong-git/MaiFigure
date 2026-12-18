@@ -11,6 +11,8 @@ internal sealed class SettingsHost
     public required Action<SettingsConfig> Save { get; init; }
     public Action<Reminder> TestReminder { get; init; } = _ => { };
     public Func<string[]> Languages { get; init; } = () => new[] { "en" };
+    public Func<IReadOnlyList<Skin>> Skins { get; init; } = () => new[] { SkinLibrary.Ghost };
+    public Action OpenSkinsFolder { get; init; } = () => { };
     public Action OpenLines { get; init; } = () => { };
     public Action BringBack { get; init; } = () => { };
     public Action OpenFolder { get; init; } = () => { };
@@ -60,7 +62,9 @@ internal sealed class SettingsForm : Form
     private readonly Segmented _theme = new(L.T("Light"), L.T("Dark"), L.T("Windows"));
     private readonly Segmented _bubble = new(L.T("Outline"), L.T("Soft"));
     // Behaviour
-    private readonly Toggle _walk = new(), _typing = new(), _random = new();
+    private readonly Toggle _walk = new(), _typing = new(), _random = new(), _costumes = new();
+    private readonly ComboBox _skin = Combo(170);
+    private readonly Dictionary<string, string> _skinNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly NumericUpDown _sleep = Num(30, 3600), _ignored = Num(0, 600);
     // Chat
     private readonly Toggle _quiet = new(), _apps = new();
@@ -297,6 +301,15 @@ internal sealed class SettingsForm : Form
         AddHeading(p, L.T("Moods"));
         AddRow(p, L.T("Fall asleep after no input for"), null, Unit(L.T("sec")), Box(_sleep));
         AddRow(p, L.T("Get sad if I ignore it for"), L.T("0 = never"), Unit(L.T("min")), Box(_ignored));
+        AddHeading(p, L.T("Skin"));
+        var skins = new RoundButton { Text = L.T("Folder"), Size = new Size(64, 26) };
+        skins.Click += (_, _) => _host.OpenSkinsFolder();
+        AddRow(p, L.T("Skin"), L.T("Add .maiskin files to the skins folder"), skins, _skin);
+        AddRow(p, L.T("Costumes for games and apps"), L.T("Worn while a game or app in its skin.json runs"), _costumes);
+
+        _skin.DrawItem += DrawComboItem;
+        _skin.SelectedIndexChanged += (_, _) => Edit(s => s.Skin = (_skin.SelectedItem as string) ?? SkinLibrary.DefaultId);
+        _costumes.CheckedChanged += (_, _) => Edit(s => s.AutoCostumes = _costumes.Checked);
 
         _walk.CheckedChanged += (_, _) => Edit(s => s.WalkEnabled = _walk.Checked);
         _typing.CheckedChanged += (_, _) => Edit(s => s.TypingBounce = _typing.Checked);
@@ -493,6 +506,8 @@ internal sealed class SettingsForm : Form
         _walk.Checked = s.WalkEnabled;
         _typing.Checked = s.TypingBounce;
         _random.Checked = s.RandomActions;
+        _costumes.Checked = s.AutoCostumes;
+        FillSkins(s.Skin);
         _sleep.Value = Clamp(_sleep, s.SleepAfterSeconds);
         _ignored.Value = Clamp(_ignored, s.IgnoredMinutes);
         _quiet.Checked = s.QuietMode;
@@ -506,6 +521,30 @@ internal sealed class SettingsForm : Form
         FillList(_work.Reminders.Count > 0 ? 0 : -1);
         UpdateBubblePreview();
         Validate2();
+    }
+
+    private void FillSkins(string selected)
+    {
+        _skin.Items.Clear();
+        _skinNames.Clear();
+        foreach (var k in _host.Skins())
+        {
+            _skin.Items.Add(k.Id);
+            _skinNames[k.Id] = k.Name;
+            string key = "skin:" + k.Id;
+            if (!_thumbs.ContainsKey(key))
+            {
+                try
+                {
+                    // A costume's own walk frame shows the costume best; else its idle frame.
+                    string frame = k.Def.Anims.Values.SelectMany(a => a.Frames).FirstOrDefault() ?? k.FallbackFrame;
+                    if (SpriteSet.LoadFrame(k, frame, 36) is { } t) _thumbs[key] = t;
+                }
+                catch (Exception) { }
+            }
+        }
+        int i = _skin.Items.Cast<string>().ToList().FindIndex(c => c.Equals(selected, StringComparison.OrdinalIgnoreCase));
+        _skin.SelectedIndex = i < 0 ? 0 : i;
     }
 
     private static decimal Clamp(NumericUpDown n, double v) => Math.Clamp((decimal)Math.Round(v), n.Minimum, n.Maximum);
@@ -670,9 +709,10 @@ internal sealed class SettingsForm : Form
         bool sel = (e.State & DrawItemState.Selected) != 0 && (e.State & DrawItemState.ComboBoxEdit) == 0;
         using (var b = new SolidBrush(sel ? p.Sidebar : p.Field)) e.Graphics.FillRectangle(b, e.Bounds);
         string code = (string)cb.Items[e.Index]!;
-        string text = cb == _language ? (L.Languages.FirstOrDefault(l => l.code == code).name ?? code) : L.T(code);
+        string text = cb == _language ? (L.Languages.FirstOrDefault(l => l.code == code).name ?? code)
+            : cb == _skin ? L.T(_skinNames.GetValueOrDefault(code, code)) : L.T(code);
         int x = e.Bounds.X + 4;
-        if (_thumbs.TryGetValue(code, out var thumb))
+        if (_thumbs.TryGetValue(cb == _skin ? "skin:" + code : code, out var thumb))
         {
             int t = e.Bounds.Height - 2;
             e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;

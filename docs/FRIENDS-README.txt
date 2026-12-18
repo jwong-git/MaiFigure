@@ -13,7 +13,8 @@ USING IT
 - Click the ghost, drag it, or throw it.
 - Right-click the ghost icon near the clock (maybe under the ^ arrow) for:
   Hide/Show, Say something, Nap now, Settings, Bring back to screen, Quit.
-- Everything else (reminders, walking, size, theme...) is in Settings.
+- Everything else (reminders, walking, size, theme, skins...) is in Settings.
+- Got a .maiskin file? Settings > Behaviour > Skin > Folder, drop it in, pick it.
 
 LANGUAGE / 言語 / 語言 / 语言
 Settings > General > Language: English, 日本語, 繁體中文, 简体中文.

@@ -162,6 +162,14 @@ internal static class L
         ["Fall asleep after no input for"] = new[] { "操作がないと眠るまで", "無操作多久後睡覺", "无操作多久后睡觉" },
         ["Get sad if I ignore it for"] = new[] { "放っておくと悲しくなるまで", "被冷落多久後會傷心", "被冷落多久后会伤心" },
         ["0 = never"] = new[] { "0 = しない", "0 = 永不", "0 = 永不" },
+        // skins
+        ["Skin"] = new[] { "スキン", "外觀", "外观" },
+        ["Folder"] = new[] { "フォルダー", "資料夾", "文件夹" },
+        ["Add .maiskin files to the skins folder"] = new[] { ".maiskin ファイルを skins フォルダーに入れてください", "把 .maiskin 檔案放進 skins 資料夾", "把 .maiskin 文件放进 skins 文件夹" },
+        ["Costumes for games and apps"] = new[] { "ゲームやアプリ用の衣装", "遊戲和程式專屬服裝", "游戏和程序专属服装" },
+        ["Worn while a game or app in its skin.json runs"] = new[] { "skin.json に書かれたゲームやアプリの起動中に着ます", "skin.json 列出的遊戲或程式執行時會穿上", "skin.json 列出的游戏或程序运行时会穿上" },
+        ["Ghost"] = new[] { "ゴースト", "小幽靈", "小幽灵" },
+        ["Red scarf"] = new[] { "赤いマフラー", "紅色圍巾", "红色围巾" },
         // chat
         ["Talking"] = new[] { "会話", "說話", "说话" },
         ["Quiet mode"] = new[] { "おとなしいモード", "安靜模式", "安静模式" },

@@ -1,0 +1,10 @@
+{
+  "name": "Red scarf",
+  "base": "ghost",
+  // Strips this costume redraws. Every other animation comes from the base skin.
+  "anims": {
+    "walk": { "strip": "walk.png", "frames": ["walkR_01", "walkR_02", "walkR_03", "walkR_04"], "fps": 6, "loop": true }
+  },
+  // Wear it automatically while one of these apps is running (process names, or game:<id>).
+  "apps": []
+}

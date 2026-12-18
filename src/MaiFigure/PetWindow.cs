@@ -206,11 +206,32 @@ internal sealed class PetWindow : Form
         }
     }
 
+    private Skin? _skin;
+
+    /// <summary>The skin it wears now. Frames load lazily, so switching is instant and cheap.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public Skin? Skin
+    {
+        get => _skin;
+        set
+        {
+            if (value == null || ReferenceEquals(value, _skin)) return;
+            _skin = value;
+            if (_sprites == null) return;
+            _sprites.SetSkin(value);
+            _lastKey = "";
+            Redraw();
+        }
+    }
+
+    /// <summary>Memory the cached frames use, for the health log.</summary>
+    public long FrameCacheBytes => _sprites?.CachedBytes ?? 0;
+
     private void LoadSprites(int dpi)
     {
         _sprites?.Dispose();
         _canvas?.Dispose();
-        _sprites = new SpriteSet(Math.Max(32, BaseSize * dpi / 96 * _sizePercent / 100));
+        _sprites = new SpriteSet(Math.Max(32, BaseSize * dpi / 96 * _sizePercent / 100), _skin);
         _margin = (int)Math.Ceiling(_sprites.Size * MarginRatio);
         _canvas = new Canvas(_sprites.Size + 2 * _margin, _sprites.Size + 2 * _margin);
         _lastKey = "";
@@ -268,7 +289,7 @@ internal sealed class PetWindow : Form
         long ws = me.WorkingSet64 >> 20, priv = me.PrivateMemorySize64 >> 20, heap = GC.GetTotalMemory(false) >> 20;
         Log.Write($"Health: up {now / 60:0} min, mode {_mode}, pos {(int)_x},{(int)_y}, visible {Visible}/{Native.IsWindowVisible(Handle)}, " +
                   $"topmost {(ex & Native.WS_EX_TOPMOST) != 0}, layered {(ex & Native.WS_EX_LAYERED) != 0}, GDI {gdi}, USER {user}, " +
-                  $"RAM working set {ws} MB, private {priv} MB, .NET heap {heap} MB");
+                  $"RAM working set {ws} MB, private {priv} MB, .NET heap {heap} MB, skin {_skin?.Id ?? "ghost"}, frames {FrameCacheBytes >> 10} KB");
         if (gdi > 3000) Log.Write("Warning: GDI object count is high, possible leak");
     }
 
@@ -664,10 +685,10 @@ internal sealed class PetWindow : Form
                 double asleep = now - _sleepStart;
                 if (asleep < DrowsyTime) return ("drowsy", false);
                 if (asleep < DrowsyTime + YawnTime) return ("yawn", false);
-                return ((int)(now / 0.9) % 2 == 0 ? "sleeping_01" : "sleeping_02", false);
+                return ((int)(now * _sprites!.Fps("sleep", 1.1)) % 2 == 0 ? "sleeping_01" : "sleeping_02", false);
             case Mode.Walk:
                 // Prefer the right-facing walk art; it is mirrored for walking left.
-                int f = (int)(now * 6) % 4 + 1;
+                int f = (int)(now * _sprites!.Fps("walk", 6)) % 4 + 1;
                 return (_sprites!.Has($"walkR_0{f}") ? $"walkR_0{f}" : $"walk_0{f}", _facingLeft);
         }
         if (now < _turnBackUntil) return (Pick("surprised", "idle_01_up"), false);
@@ -677,7 +698,7 @@ internal sealed class PetWindow : Form
         if (now < _landUntil) return ("landing_squash", false);
         if (now < _wakeUntil) return ("wake_up", false);
         if (now < _happyUntil) return ("happy_clicked", false);
-        if (now < _talkUntil && _talkMouth) return ((int)(now * 6) % 2 == 0 ? "talking_01" : "talking_02", false);
+        if (now < _talkUntil && _talkMouth) return ((int)(now * _sprites!.Fps("talk", 6)) % 2 == 0 ? "talking_01" : "talking_02", false);
 
         if (now > _nextBlink)
         {
@@ -685,7 +706,7 @@ internal sealed class PetWindow : Form
             _nextBlink = now + 2.5 + _rng.NextDouble() * 3;
         }
         if (now < _blinkUntil) return ("blink", false);
-        return ((int)(now / 0.6) % 2 == 0 ? "idle_01_up" : "idle_02_down", false);
+        return ((int)(now * _sprites!.Fps("idle", 1.67)) % 2 == 0 ? "idle_01_up" : "idle_02_down", false);
     }
 
     private void Render()

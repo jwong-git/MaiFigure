@@ -52,6 +52,12 @@
   // The ghost bounces a little while you type. It only counts key presses, never which keys.
   "typing_bounce": true,
 
+  // Which skin the pet wears: "ghost", "red-scarf", or the name of a .maiskin file (or folder) in %APPDATA%\MaiFigure\skins.
+  "skin": "ghost",
+
+  // Wear a costume automatically while an app or game listed in its skin.json is running.
+  "auto_costumes": true,
+
   // Repeating reminders. Set "enabled": false to turn one off, or add your own.
   // A reminder waits if you're away from the PC or in fullscreen, and pops up when you're back.
   "reminders": [

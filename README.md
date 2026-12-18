@@ -16,6 +16,8 @@ Windows 10 or 11, 64-bit.
 - **Right-click the ghost** or the tray icon (near the clock) for Hide, Say something, Nap now, Settings, Bring back to screen and Quit.
 - **Settings** has everything else: start with Windows, walking, moods, chat, reminders, theme (light, dark or follow Windows) and language. Changes apply when you press **Save**.
 - **Click, drag or throw** the ghost. It has opinions about being thrown.
+- **Skins and costumes**: pick one in Settings → Behaviour → Skin. New `.maiskin` files go in the skins folder (the **Folder** button there).
+- **Games**: it notices Umamusume, Arknights: Endfield and League of Legends and cheers you on. It only reads the app's name.
 
 ## Language
 
@@ -72,7 +74,10 @@ dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:Pub
 | `src/MaiFigure/SpeechBubble.cs` | Code-drawn speech bubbles |
 | `src/MaiFigure/Effects.cs` | Stars, dust, bonk lines, anger and steam |
 | `src/MaiFigure/Config.cs`, `SettingsWriter.cs` | Loading, saving and live-reloading settings and lines |
-| `src/MaiFigure/SpriteSet.cs`, `Canvas.cs`, `Native.cs` | Frames and the transparent layered window |
+| `src/MaiFigure/Skin.cs`, `SpriteSet.cs` | Skins and costumes, lazy strip loading with a 6 MB frame cache |
+| `src/MaiFigure/Games.cs` | The games it spots by process name |
+| `src/MaiFigure/Canvas.cs`, `Native.cs` | The transparent layered window |
 | `assets/defaults/` | Default settings and lines, copied to `%APPDATA%` on first run |
-| `assets/frames/` | Animation frames (256×256 PNG, bottom of the ghost at row 214), picked up by name |
-| `tools/` | `get-beta.ps1`, CI helpers, translation export |
+| `assets/skins/` | Built-in skins: the ghost (8 strips) and the red scarf costume. See [docs/skins.md](docs/skins.md) |
+| `assets/frames/` | The ghost's single frames, the source for its strips (`tools/build-ghost-strips.py`) |
+| `tools/` | `get-beta.ps1`, `slice-strip.py`, `pack-skin.py`, CI helpers, translation export |

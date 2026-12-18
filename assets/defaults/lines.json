@@ -21,6 +21,14 @@
   "sulk_poked": ["Hmph."],
   "idle": ["Hmm-hmm-hmm~", "Don't forget to stretch!", "I like it down here.", "Nice screen you have.", "Remember to blink!"],
 
+  // Games MaiFigure spots by name (Umamusume, Arknights: Endfield, League of Legends).
+  // Ids: umamusume, endfield, league. Leave a list empty to keep the ghost quiet for that game.
+  "games": [
+    { "game": "umamusume", "lines": ["Race day! Go for the win!", "Is your horse girl training hard?", "Don't spend all your carats at once!"], "frame": "surprised" },
+    { "game": "endfield", "lines": ["Off to build factories again?", "Good luck out there, Endministrator!", "Remember to take breaks between missions."], "frame": "surprised" },
+    { "game": "league", "lines": ["Good luck on the Rift!", "One more game? Okay, just one.", "Stay calm, don't tilt!"], "frame": "wave" }
+  ],
+
   "apps": [
     {
       "match": ["code", "devenv", "rider64", "idea64", "pycharm64", "notepad++"],

@@ -51,6 +51,23 @@ internal static class SelfTest
         fx.Dizzy(0);
         tiles.Add(("dizzy mood 0.4s", Compose(sprites, "dizzy", g => fx.Draw(g, 0.4, M, M, 140, false))));
 
+        // Skins: a costume's own strip, a frame it borrows from the ghost, and the cache cap.
+        var all = SkinLibrary.LoadAll();
+        var scarf = all.FirstOrDefault(k => k.Id == "red-scarf");
+        if (scarf != null)
+        {
+            using var scarfSprites = new SpriteSet(140, scarf);
+            tiles.Add(("scarf walk", Compose(scarfSprites, "walkR_02", null)));
+            tiles.Add(("scarf idle = ghost", Compose(scarfSprites, "idle_01_up", null)));
+        }
+        using (var big = new SpriteSet(320))
+        {
+            string last = "";
+            foreach (var anim in SkinLibrary.Ghost.Def.Anims.Values)
+                foreach (var f in anim.Frames) { big.Get(f); last = f; }
+            tiles.Add(($"cache {big.CachedBytes / 1048576.0:0.0} of {SpriteSet.CacheBytes >> 20} MB", Compose(sprites, last, null)));
+        }
+
         foreach (var (name, image) in tiles.Skip(3))
             image.Save(Path.Combine(folder, $"fx_{name.Replace(' ', '_').Replace(",", "").Replace("+", "and")}.png"), ImageFormat.Png);
 
@@ -73,7 +90,7 @@ internal static class SelfTest
         store.Settings.Language = lang;
         L.LocalizeReminders(store.Settings, lang);
         store.ReloadIfChanged(); // picks up lines.<lang>.json now that the language is set
-        var host = new SettingsHost { Current = () => store.Settings, Clone = store.CloneSettings, Save = _ => { } };
+        var host = new SettingsHost { Current = () => store.Settings, Clone = store.CloneSettings, Save = _ => { }, Skins = SkinLibrary.LoadAll };
         string tag = (dark ? "dark" : "light") + "-" + lang;
         var lines = store.Lines;
         var shots = new List<Bitmap>();

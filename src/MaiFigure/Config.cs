@@ -4,6 +4,8 @@ namespace MaiFigure;
 
 internal sealed class AppReaction
 {
+    /// <summary>For "games": the game's id (umamusume, endfield, league). Its process names are built in.</summary>
+    public string? Game { get; set; }
     public List<string> Match { get; set; } = new();
     public List<string> Lines { get; set; } = new();
     public string? Frame { get; set; }
@@ -25,6 +27,8 @@ internal sealed class LinesConfig
     public List<string> Angry { get; set; } = new();
     public List<string> SulkPoked { get; set; } = new();
     public List<AppReaction> Apps { get; set; } = new();
+    /// <summary>Null when the file has no "games" section (older files): the built-in lines are used.</summary>
+    public List<AppReaction>? Games { get; set; }
 }
 
 internal sealed class Reminder
@@ -60,6 +64,8 @@ internal sealed class SettingsConfig
     public bool HideWhenFullscreen { get; set; } = true;
     public bool BubbleOutline { get; set; } = true;
     public bool TypingBounce { get; set; } = true;
+    public string Skin { get; set; } = "ghost";
+    public bool AutoCostumes { get; set; } = true;
     public List<Reminder> Reminders { get; set; } = new();
 }
 
@@ -217,6 +223,19 @@ internal sealed class ConfigStore
     }
 
     private static T? Parse<T>(string json) => JsonSerializer.Deserialize<T>(json, Options);
+
+    /// <summary>The built-in game lines for a language, for lines files written before games existed.</summary>
+    public List<AppReaction> DefaultGames(string language)
+    {
+        string code = L.Languages[L.IndexOf(language)].code;
+        string name = code == "en" ? "lines.json" : $"lines.{code}.json";
+        if (_defaultGames.TryGetValue(name, out var g)) return g;
+        try { g = Parse<LinesConfig>(ReadDefault(name))?.Games ?? new(); }
+        catch (Exception) { g = new(); }
+        return _defaultGames[name] = g;
+    }
+
+    private readonly Dictionary<string, List<AppReaction>> _defaultGames = new();
 
     private static string ReadDefault(string name)
     {
