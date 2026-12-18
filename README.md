@@ -1,73 +1,78 @@
 # MaiFigure
 
 A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
+It stays on your PC, needs no internet or account, and uses about 14 MB of memory.
 
-## Run it
+## Install
 
-1. **Easiest:** open **Releases** on GitHub and download `MaiFigure-vX.Y.Z.zip` (standalone exe + a short readme for friends). Or:
-   Open the **Actions** tab on GitHub, pick the latest green run, and download an artifact:
-   - **MaiFigure-standalone**: about 45 MB to download (112 MB unzipped) and runs anywhere. Use this one to share with friends.
-   - **MaiFigure-small**: about 1 MB, but needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
-2. Unzip it and run `MaiFigure.exe`. Windows SmartScreen may warn you because the exe isn't signed. Click **More info**, then **Run anyway**.
+1. Download `MaiFigure-vX.Y.Z.zip` from **Releases**.
+2. Unzip it anywhere and run `MaiFigure.exe`.
+3. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**. This happens because the app isn't signed with a paid certificate. You only need to do it once.
 
-## What it does (v1.0)
+Windows 10 or 11, 64-bit.
 
-- The ghost lives on your taskbar. It idles, blinks and wanders left and right, turning at the screen edges.
-- After 2 minutes without keyboard or mouse input it gets drowsy, yawns and falls asleep (with a Zzz), then wakes up when you come back.
-- Drag it and drop it gently, or **throw** it: it spins in the air, splats against the screen edge (stars and bonk lines) or the floor (dust), and then gets **angry** (vein mark and steam). Throw it 3 times in a minute and it **sulks** with its back turned for a few seconds.
-- Click it and it hops and says something. Shake it and it gets dizzy.
-- Now and then it jumps (random height) or makes a face on its own: wave, surprised or thinking. Turn it off in Settings > Behaviour.
-- **Typing bounce**: it bounces a little as you type. It only counts key presses, never which keys. Turn it off in the menu or in settings.
-- Expressions: it waves hello, looks surprised at your apps, thinks over reminders, and gets a little sad if you ignore it for 45 minutes.
-- **Speech bubbles** with preset lines: greetings, click replies, idle thoughts.
-- **Reminders**: drink water every 60 min and stretch every 45 min by default. They wait while you're away or in fullscreen. Click the bubble or the ghost to dismiss one.
-- **App reactions**: a line when you switch to VS Code, Steam, a browser, Spotify, Discord, Office and more. Only the app's process name is checked, and nothing leaves your PC.
-- **Fullscreen**: hides while a game or video is fullscreen, and comes back afterwards.
-- **Settings window** (tray > Settings...): General, Behaviour, Chat, Reminders and About pages, with Save/Cancel. Add, edit and test reminders there.
-- **Languages**: English, 日本語, 繁體中文 and 简体中文 for the settings window, tray menu and everything the ghost says (Settings > General > Language). All strings side by side for review: [docs/translations.md](docs/translations.md).
-- **Light, dark or follow Windows** theme for the settings window, speech bubbles and tray menu. The ghost itself never changes.
-- Right-click it, or use the tray icon, for Hide, Say something, Nap now, Settings, Bring back to screen and Quit. Everything else is in Settings and is saved to settings.json.
+## Using it
 
-### Branches and testing
+- **Right-click the ghost** or the tray icon (near the clock) for Hide, Say something, Nap now, Settings, Bring back to screen and Quit.
+- **Settings** has everything else: start with Windows, walking, moods, chat, reminders, theme (light, dark or follow Windows) and language. Changes apply when you press **Save**.
+- **Click, drag or throw** the ghost. It has opinions about being thrown.
 
-- `beta`: new, unreleased work. Every push builds on GitHub Actions (Settings > About shows e.g. `v1.1.0-beta.3`: the number counts beta builds since the version went up, plus the build's commit).
-- `main`: approved work only. Releases are made from `main`.
-- To try the newest beta without clicking through GitHub: install the GitHub CLI once (`winget install GitHub.cli`, then `gh auth login`), then right-click `tools/get-beta.ps1` > **Run with PowerShell**. It downloads the newest beta build to `%LOCALAPPDATA%\MaiFigure\app`, closes the old ghost and starts the new one. Settings and lines are kept.
+## Language
 
-### Share it with friends
+English, 日本語, 繁體中文 and 简体中文. Change it in **Settings → General → Language**. This changes the settings window, the menu and everything the ghost says.
 
-Actions tab > **Build Windows exe** > **Run workflow**, type a version such as `v0.5.0` in the box, and run it. That makes a GitHub Release with `MaiFigure-v0.5.0.zip` (the standalone exe plus a readme with the SmartScreen steps). The repo is private, so download the zip yourself and send it on.
+## Privacy
 
-### Make it your own
+- Everything runs on your PC. Nothing is sent anywhere.
+- "Bounce while I type" only counts that a key was pressed. It never records which key.
+- App reactions look only at the name of the app in front, for example `code` or `spotify`.
 
-Use **Settings...**, or **Edit lines...** and **Edit settings and reminders...** for the raw files,, or open `%APPDATA%\MaiFigure\`.
+## Remove it
 
-- `lines.json` holds everything it says, plus which apps it reacts to.
-- `settings.json` holds the sleep time, chat frequency, reminders and bubble style (`"bubble_outline": false` gives a softer look).
-- Other languages: copy `lines.json` to `lines.<code>.json` (for example `lines.zh-HK.json`), translate it, and set `"language"` in `settings.json` to that code.
+Settings → General → turn off **Start with Windows**, then **Quit** from the tray. Delete the app folder and `%APPDATA%\MaiFigure`.
 
-If something goes wrong, **Open log** in the menu shows `%APPDATA%\MaiFigure\maifigure.log`. It records errors, why the ghost was hidden or shown, and a health line every 5 minutes. It never records keystrokes or screen contents.
+---
 
-Save the file and the ghost picks up the change within a few seconds. If a file has a typo, the ghost tells you which line and keeps using the last good version.
+## Technical notes
 
-Animation frames are picked up by name from `assets/frames/` (for example `wave`, `thinking`, `surprised`, `sad`, `dizzy`). Right-facing walk frames (`walkR_01`..`04`) are mirrored for walking left.
+### Files
 
-## Build it yourself
+Settings, lines and the log are in `%APPDATA%\MaiFigure` (open it from Settings → About):
+
+- `settings.json`: every option, with comments. The app keeps the comments when it saves.
+- `lines.json`, `lines.ja.json`, `lines.zh-Hant.json`, `lines.zh-Hans.json`: everything the ghost says, and which apps it reacts to. Save a file and the ghost reloads it within a few seconds. If a file has a typo, the ghost tells you the line and keeps using the last good version.
+- Your own language: copy `lines.json` to `lines.<code>.json`, translate it, and set `"language"` to that code.
+- `maifigure.log`: errors and a health line every 5 minutes. It never records keystrokes or screen contents.
+
+All UI strings and lines side by side, for review: [docs/translations.md](docs/translations.md).
+
+### Branches, builds and releases
+
+- `beta`: unreleased work. Every push builds on GitHub Actions as `vX.Y.Z-beta.N`. N counts beta builds since the version went up. Settings → About also shows the build commit.
+- `main`: approved work only. Releases are made from `main`: Actions → **Build Windows exe** → **Run workflow**, then enter a version such as `v1.2.0`. That creates a GitHub Release with the standalone exe and [docs/FRIENDS-README.txt](docs/FRIENDS-README.txt).
+- The repo is private, so friends can't open the release link. Download the zip and send it on.
+- Newest beta on your PC: install the GitHub CLI once (`winget install GitHub.cli`, then `gh auth login`), then run `tools/get-beta.ps1`. It installs to `%LOCALAPPDATA%\MaiFigure\app` and restarts the ghost.
+- CI builds two exes. **standalone** runs anywhere (about 45 MB zipped). **small** is about 2 MB but needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). CI also renders the settings window in each theme and language, and measures RAM.
+
+### Build it yourself
 
 ```
 dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish
 ```
 
-## Layout
+### Layout
 
 | Path | What |
 |---|---|
-| `src/MaiFigure/PetWindow.cs` | The pet window, its movement and the mouse handling |
-| `src/MaiFigure/SpriteSet.cs` | Loads and scales the frames |
-| `src/MaiFigure/Native.cs` | Win32 calls for the transparent window |
-| `src/MaiFigure/SpeechBubble.cs` | Code-drawn speech bubbles (say, reminder, thought) |
+| `src/MaiFigure/PetWindow.cs` | The pet window: movement, throwing, moods, mouse handling |
 | `src/MaiFigure/Companion.cs` | What it says and when: reminders, app reactions, idle chat |
-| `src/MaiFigure/Config.cs` | Loads and live-reloads lines.json and settings.json |
-| `src/MaiFigure/ForegroundWatcher.cs` | Which app is in front, and whether it's fullscreen |
-| `assets/defaults/` | Default lines.json and settings.json, copied to %APPDATA% on first run |
-| `assets/frames/` | Animation frames (256×256 PNG, bottom of the ghost at row 214) |
+| `src/MaiFigure/SettingsForm.cs`, `Ui.cs` | The settings window and its owner-drawn controls |
+| `src/MaiFigure/Theme.cs` | Light, dark and follow-Windows colours |
+| `src/MaiFigure/Strings.cs` | UI translations and fonts per language |
+| `src/MaiFigure/SpeechBubble.cs` | Code-drawn speech bubbles |
+| `src/MaiFigure/Effects.cs` | Stars, dust, bonk lines, anger and steam |
+| `src/MaiFigure/Config.cs`, `SettingsWriter.cs` | Loading, saving and live-reloading settings and lines |
+| `src/MaiFigure/SpriteSet.cs`, `Canvas.cs`, `Native.cs` | Frames and the transparent layered window |
+| `assets/defaults/` | Default settings and lines, copied to `%APPDATA%` on first run |
+| `assets/frames/` | Animation frames (256×256 PNG, bottom of the ghost at row 214), picked up by name |
+| `tools/` | `get-beta.ps1`, CI helpers, translation export |

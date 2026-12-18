@@ -7,28 +7,27 @@ HOW TO START
 3. Windows may show a blue "Windows protected your PC" box. That is because
    the app isn't signed with a paid certificate, not because it's harmful.
    Click "More info", then "Run anyway". You only need to do this once.
+Needs Windows 10 or 11, 64-bit.
 
-WHAT IT DOES
-- A small ghost walks along your taskbar, naps when you're away, and says
-  short preset lines. Drag it, throw it (it gets grumpy), click it.
-- Gentle reminders: drink water, stretch (you can change or turn them off).
-- Everything stays on your PC. No internet, no account, no data sent anywhere.
-- "Typing bounce" only counts that a key was pressed. It never records which keys.
-
-THE TRAY ICON (near the clock, maybe under the ^ arrow)
-Right-click it for: Hide/Show, Say something, Nap now, Settings,
-Bring back to screen, and Quit. Everything else is in Settings.
+USING IT
+- Click the ghost, drag it, or throw it.
+- Right-click the ghost icon near the clock (maybe under the ^ arrow) for:
+  Hide/Show, Say something, Nap now, Settings, Bring back to screen, Quit.
+- Everything else (reminders, walking, size, theme...) is in Settings.
 
 LANGUAGE / 言語 / 語言 / 语言
 Settings > General > Language: English, 日本語, 繁體中文, 简体中文.
 
-MAKE IT YOUR OWN
-Settings and lines live in %APPDATA%\MaiFigure (paste that into the Explorer
-address bar). Open settings.json or lines.json in Notepad, change it, save,
-and the ghost picks it up within a few seconds.
+PRIVACY
+Everything stays on your PC. No internet, no account, nothing is sent.
+"Typing bounce" only counts that a key was pressed, never which key.
 
 TO REMOVE IT
 Settings > General > turn off "Start with Windows", then tray icon > Quit.
 Then delete this folder and %APPDATA%\MaiFigure.
 
-Memory use is about 14 MB. Windows 10 or 11, 64-bit.
+-----------------------------------------------------
+FOR TINKERERS
+Settings and lines live in %APPDATA%\MaiFigure (paste that into the Explorer
+address bar). Edit settings.json or lines.json in Notepad and save; the ghost
+picks up the change within a few seconds.
