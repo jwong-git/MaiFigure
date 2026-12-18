@@ -178,6 +178,9 @@ jobs:
           ./tools/measure-ram.ps1 -Exe v/small/MaiFigure.exe -Label "small"
           ./tools/measure-ram.ps1 -Exe v/standalone/MaiFigure.exe -Label "standalone"
           Get-ChildItem v -Recurse -Filter MaiFigure.exe | ForEach-Object { Write-Output "::notice title=Size $($_.Directory.Name)::$([math]::Round($_.Length/1MB,1)) MB" }
+      - name: Soak (8 min, settings window and skins switching)
+        shell: pwsh
+        run: ./tools/soak.ps1 -Exe v/standalone/MaiFigure.exe -Minutes 8
 
   release:
     # Push a tag like v0.5.0, or run this workflow by hand with a version, to make a GitHub Release

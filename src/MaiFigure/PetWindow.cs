@@ -76,7 +76,8 @@ internal sealed class PetWindow : Form
     private bool _wasShaken, _shakenPending;
 
     // What was last drawn and where, so we only redraw or move when something changed
-    private string _lastKey = "";
+    // What the last frame showed. A value tuple, so comparing it every tick allocates nothing.
+    private (string? frame, bool mirrored, int rot, int sx, int sy, int zzz) _lastKey;
     private int _lastX = int.MinValue, _lastY = int.MinValue;
 
     private double _nextDrawErrorLog, _nextHealthLog = 60, _nextWatchdog = 5, _nextKeepOnTop;
@@ -219,7 +220,7 @@ internal sealed class PetWindow : Form
             _skin = value;
             if (_sprites == null) return;
             _sprites.SetSkin(value);
-            _lastKey = "";
+            _lastKey = default;
             Redraw();
         }
     }
@@ -234,7 +235,7 @@ internal sealed class PetWindow : Form
         _sprites = new SpriteSet(Math.Max(32, BaseSize * dpi / 96 * _sizePercent / 100), _skin);
         _margin = (int)Math.Ceiling(_sprites.Size * MarginRatio);
         _canvas = new Canvas(_sprites.Size + 2 * _margin, _sprites.Size + 2 * _margin);
-        _lastKey = "";
+        _lastKey = default;
     }
 
     private void OnDisplayChanged(object? sender, EventArgs e)
@@ -296,7 +297,7 @@ internal sealed class PetWindow : Form
     /// <summary>Forces the next frame to be pushed to the screen again.</summary>
     private void Redraw()
     {
-        _lastKey = "";
+        _lastKey = default;
         _lastX = _lastY = int.MinValue;
         if (Visible) Render();
     }
@@ -733,7 +734,7 @@ internal sealed class PetWindow : Form
         int zzz = _mode == Mode.Sleep && now - _sleepStart >= DrowsyTime + YawnTime ? (int)(now / 0.5) % SpriteSet.ZzzPhases : -1;
         bool fx = _effects.Active(now);
 
-        string key = $"{frame}|{mirrored}|{rot:0}|{sx:0.000}|{sy:0.000}|{zzz}";
+        var key = (frame, mirrored, (int)Math.Round(rot), (int)Math.Round(sx * 1000), (int)Math.Round(sy * 1000), zzz);
         int x = (int)Math.Round(_x) - _margin, y = (int)Math.Round(_y) - _margin;
         if (!fx && key == _lastKey)
         {
@@ -774,7 +775,7 @@ internal sealed class PetWindow : Form
             if (zzz >= 0) SpriteSet.DrawZzz(g, _margin, _margin, size, zzz);
             if (fx) _effects.Draw(g, now, _margin, _margin, size, _facingLeft);
         }
-        _lastKey = fx ? "" : key;
+        _lastKey = fx ? default : key;
         Present(x, y);
     }
 
@@ -790,7 +791,7 @@ internal sealed class PetWindow : Form
                 var (gdi, user) = Native.GuiObjects();
                 Log.Write($"Drawing the ghost failed (Win32 error {err}, GDI {gdi}, USER {user})");
             }
-            _lastKey = "";
+            _lastKey = default;
             return;
         }
         _lastX = x;

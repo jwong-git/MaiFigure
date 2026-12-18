@@ -50,6 +50,19 @@ internal static class L
     public static Font Font(float size, bool bold = false, GraphicsUnit unit = GraphicsUnit.Point) =>
         _i == 0 && bold ? new Font("Segoe UI Semibold", size, FontStyle.Regular, unit)
                         : new Font(Family, size, bold ? FontStyle.Bold : FontStyle.Regular, unit);
+
+    private static readonly Dictionary<(int lang, float size, bool bold), Font> _shared = new();
+
+    /// <summary>
+    /// A font kept for the life of the app, for controls and menus: one per language, size and
+    /// weight, so opening the settings window again doesn't make new GDI fonts. Never dispose it.
+    /// </summary>
+    public static Font SharedFont(float size, bool bold = false)
+    {
+        var key = (_i, size, bold);
+        if (!_shared.TryGetValue(key, out var f)) _shared[key] = f = Font(size, bold);
+        return f;
+    }
 #endif
 
     // ---------- the built-in reminders, so they follow the language until the user edits them ----------
@@ -169,7 +182,6 @@ internal static class L
         ["Costumes for games and apps"] = new[] { "ゲームやアプリ用の衣装", "遊戲和程式專屬服裝", "游戏和程序专属服装" },
         ["Worn while a game or app in its skin.json runs"] = new[] { "skin.json に書かれたゲームやアプリの起動中に着ます", "skin.json 列出的遊戲或程式執行時會穿上", "skin.json 列出的游戏或程序运行时会穿上" },
         ["Ghost"] = new[] { "ゴースト", "小幽靈", "小幽灵" },
-        ["Red scarf"] = new[] { "赤いマフラー", "紅色圍巾", "红色围巾" },
         // chat
         ["Talking"] = new[] { "会話", "說話", "说话" },
         ["Quiet mode"] = new[] { "おとなしいモード", "安靜模式", "安静模式" },

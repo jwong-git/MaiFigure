@@ -174,7 +174,7 @@ internal sealed class SettingsForm : Form
     /// Fonts stay at their design size (Jerry, v1.1: 25% bigger text was too big). Only the window
     /// and its layout are zoomed.
     /// </summary>
-    private static Font Fnt(float size, bool bold = false) => L.Font(size, bold);
+    private static Font Fnt(float size, bool bold = false) => L.SharedFont(size, bold);
 
     private static string? Informational() => typeof(SettingsForm).Assembly
         .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
@@ -247,7 +247,7 @@ internal sealed class SettingsForm : Form
         p.Y += h;
     }
 
-    private static Font MeasureFont => L.Font(10f); // design size; the window scales it up
+    private static Font MeasureFont => L.SharedFont(10f); // design size; the window scales it up
 
     private static Label Unit(string text) =>
         new() { Text = text, Tag = "muted", AutoSize = false, TextAlign = ContentAlignment.MiddleLeft,

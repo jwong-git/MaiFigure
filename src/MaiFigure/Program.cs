@@ -66,7 +66,7 @@ internal sealed class PetContext : ApplicationContext
             settings.Text = L.T("Settings...");
             bring.Text = L.T("Bring back to screen");
             quit.Text = L.T("Quit");
-            _menu.Font = L.Font(9f);
+            _menu.Font = L.SharedFont(9f);
         }
         Texts();
         L.Changed += Texts;
@@ -88,6 +88,25 @@ internal sealed class PetContext : ApplicationContext
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowPet(); };
         _pet.MenuRequested += p => _menu.Show(p);
         Theme.Style(_menu);
+        if (Environment.GetCommandLineArgs().Contains("--soak")) StartSoak();
+    }
+
+    /// <summary>
+    /// CI memory check (tools/soak.ps1): opens and closes the settings window and swaps skins every
+    /// 15 seconds, so a leak in either shows up as a rising line.
+    /// </summary>
+    private void StartSoak()
+    {
+        int n = 0;
+        var t = new System.Windows.Forms.Timer { Interval = 15000 };
+        t.Tick += (_, _) =>
+        {
+            n++;
+            if (_settings is { IsDisposed: false }) _settings.Close();
+            else OpenSettings(n % 5);
+            _brain.UpdateSettings(s => s.Skin = n % 4 < 2 ? "red-scarf" : "ghost");
+        };
+        t.Start();
     }
 
     private SettingsForm? _settings;

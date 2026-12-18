@@ -16,7 +16,7 @@ Windows 10 or 11, 64-bit.
 - **Right-click the ghost** or the tray icon (near the clock) for Hide, Say something, Nap now, Settings, Bring back to screen and Quit.
 - **Settings** has everything else: start with Windows, walking, moods, chat, reminders, theme (light, dark or follow Windows) and language. Changes apply when you press **Save**.
 - **Click, drag or throw** the ghost. It has opinions about being thrown.
-- **Skins and costumes**: pick one in Settings → Behaviour → Skin. New `.maiskin` files go in the skins folder (the **Folder** button there).
+- **Skins and costumes**: pick one in Settings → Behaviour → Skin (the ghost is built in). New `.maiskin` files go in the skins folder (the **Folder** button there).
 - **Games**: it notices Umamusume, Arknights: Endfield and League of Legends and cheers you on. It only reads the app's name.
 
 ## Language
@@ -78,6 +78,6 @@ dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:Pub
 | `src/MaiFigure/Games.cs` | The games it spots by process name |
 | `src/MaiFigure/Canvas.cs`, `Native.cs` | The transparent layered window |
 | `assets/defaults/` | Default settings and lines, copied to `%APPDATA%` on first run |
-| `assets/skins/` | Built-in skins: the ghost (8 strips) and the red scarf costume. See [docs/skins.md](docs/skins.md) |
+| `assets/skins/` | The built-in ghost skin (8 strips). `tests/skins/red-scarf` is a test costume, not shipped. See [docs/skins.md](docs/skins.md) |
 | `assets/frames/` | The ghost's single frames, the source for its strips (`tools/build-ghost-strips.py`) |
 | `tools/` | `get-beta.ps1`, `slice-strip.py`, `pack-skin.py`, CI helpers, translation export |

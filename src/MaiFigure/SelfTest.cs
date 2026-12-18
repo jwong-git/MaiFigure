@@ -52,8 +52,8 @@ internal static class SelfTest
         tiles.Add(("dizzy mood 0.4s", Compose(sprites, "dizzy", g => fx.Draw(g, 0.4, M, M, 140, false))));
 
         // Skins: a costume's own strip, a frame it borrows from the ghost, and the cache cap.
-        var all = SkinLibrary.LoadAll();
-        var scarf = all.FirstOrDefault(k => k.Id == "red-scarf");
+        // The red scarf is test data only (tests/skins), not shipped: CI runs this from the repo root.
+        var scarf = SkinLibrary.LoadTestFolder(Path.Combine("tests", "skins", "red-scarf"));
         if (scarf != null)
         {
             using var scarfSprites = new SpriteSet(140, scarf);

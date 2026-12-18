@@ -105,7 +105,7 @@ internal static class SkinLibrary
     /// <summary>The built-in ghost, always there.</summary>
     public static Skin Ghost => _ghost ??= LoadBuiltIn(DefaultId)!;
 
-    private static readonly string[] BuiltInIds = { "ghost", "red-scarf" };
+    private static readonly string[] BuiltInIds = { "ghost" };
 
     /// <summary>Built-in skins first, then the user's. A skin that can't be read is logged and skipped.</summary>
     public static List<Skin> LoadAll()
@@ -148,6 +148,14 @@ internal static class SkinLibrary
         var asm = typeof(SkinLibrary).Assembly;
         Stream? Open(string f) => asm.GetManifestResourceStream($"skins.{id}.{f}");
         return Parse(id, Open, builtIn: true, where: "built-in");
+    }
+
+    /// <summary>Loads one skin folder outside the skins folder (self-test data), with the ghost as base.</summary>
+    public static Skin? LoadTestFolder(string dir)
+    {
+        var s = Directory.Exists(dir) ? LoadFolder(dir) : null;
+        if (s?.Def.Base != null) s.BaseSkin = Ghost;
+        return s;
     }
 
     private static Skin? LoadFolder(string dir)
