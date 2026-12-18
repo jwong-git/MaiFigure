@@ -103,6 +103,7 @@ internal sealed class Companion : IDisposable
     private void ApplySettings(double now, bool fromDisk = false)
     {
         var s = _store.Settings;
+        L.Set(s.Language);
         Theme.Set(s.Theme);
         _pet.SleepAfter = Math.Max(10, s.SleepAfterSeconds);
         _pet.BubbleOutline = s.BubbleOutline;

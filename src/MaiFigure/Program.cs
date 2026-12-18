@@ -14,10 +14,10 @@ internal static class Program
             SelfTest.RenderPreview(args[1]);
             return;
         }
-        if (args.Length == 3 && args[0] == "--render-settings")
+        if (args.Length >= 3 && args[0] == "--render-settings")
         {
             ApplicationConfiguration.Initialize();
-            SelfTest.RenderSettings(args[1], args[2] == "dark");
+            SelfTest.RenderSettings(args[1], args[2] == "dark", args.Length > 3 ? args[3] : "en");
             return;
         }
 
@@ -51,45 +51,31 @@ internal sealed class PetContext : ApplicationContext
         _pet.Show();
         _brain = new Companion(_pet);
 
-        _showHide = new ToolStripMenuItem("Hide", null, (_, _) => ToggleVisible());
-        // Each toggle saves to settings.json, so it is remembered next time.
-        var walk = new ToolStripMenuItem("Walk around", null, (_, _) => _brain.UpdateSettings(s => s.WalkEnabled = !s.WalkEnabled));
-        var reminders = new ToolStripMenuItem("Reminders", null, (_, _) => _brain.UpdateSettings(s => s.RemindersEnabled = !s.RemindersEnabled));
-        var quiet = new ToolStripMenuItem("Quiet mode", null, (_, _) => _brain.UpdateSettings(s => s.QuietMode = !s.QuietMode))
-            { ToolTipText = "No chatting on its own. It still answers clicks and reminders." };
-        var typing = new ToolStripMenuItem("Typing bounce", null, (_, _) => _brain.UpdateSettings(s => s.TypingBounce = !s.TypingBounce))
-            { ToolTipText = "Bounces while you type. Only counts key presses, never which keys." };
-        var startup = new ToolStripMenuItem("Start with Windows", null, (_, _) => _brain.UpdateSettings(s => s.StartWithWindows = !s.StartWithWindows));
-        void SyncChecks()
+        // Kept short on purpose: everything else lives in the settings window.
+        _showHide = new ToolStripMenuItem("", null, (_, _) => ToggleVisible());
+        var say = new ToolStripMenuItem("", null, (_, _) => _brain.SaySomething());
+        var nap = new ToolStripMenuItem("", null, (_, _) => _pet.Nap());
+        var settings = new ToolStripMenuItem("", null, (_, _) => OpenSettings());
+        var bring = new ToolStripMenuItem("", null, (_, _) => { ShowPet(); _pet.ResetPosition(); });
+        var quit = new ToolStripMenuItem("", null, (_, _) => ExitThread());
+        void Texts()
         {
-            var s = _brain.Settings;
-            walk.Checked = s.WalkEnabled;
-            reminders.Checked = s.RemindersEnabled;
-            quiet.Checked = s.QuietMode;
-            typing.Checked = s.TypingBounce;
-            startup.Checked = s.StartWithWindows;
+            _showHide.Text = L.T(_pet.Visible || !_brain.UserHidden ? "Hide" : "Show");
+            say.Text = L.T("Say something");
+            nap.Text = L.T("Nap now");
+            settings.Text = L.T("Settings...");
+            bring.Text = L.T("Bring back to screen");
+            quit.Text = L.T("Quit");
+            _menu.Font = L.Font(9f);
         }
-        SyncChecks();
-        _brain.SettingsApplied += _ => SyncChecks();
+        Texts();
+        L.Changed += Texts;
         Theme.Changed += () => Theme.Style(_menu);
 
-        _menu.Items.Add(_showHide);
-        _menu.Items.Add("Say something", null, (_, _) => _brain.SaySomething());
-        _menu.Items.Add("Nap now", null, (_, _) => _pet.Nap());
-        _menu.Items.Add(new ToolStripSeparator());
-        _menu.Items.Add(walk);
-        _menu.Items.Add(reminders);
-        _menu.Items.Add(quiet);
-        _menu.Items.Add(typing);
-        _menu.Items.Add(startup);
-        _menu.Items.Add(new ToolStripSeparator());
-        _menu.Items.Add("Settings...", null, (_, _) => OpenSettings());
-        _menu.Items.Add("Edit lines...", null, (_, _) => OpenInNotepad(_brain.LinesPath));
-        _menu.Items.Add("Edit settings and reminders...", null, (_, _) => OpenInNotepad(_brain.SettingsPath));
-        _menu.Items.Add("Bring back to screen", null, (_, _) => { ShowPet(); _pet.ResetPosition(); });
-        _menu.Items.Add("Open log", null, (_, _) => OpenInNotepad(Log.FilePath));
-        _menu.Items.Add(new ToolStripSeparator());
-        _menu.Items.Add("Quit", null, (_, _) => ExitThread());
+        _menu.Items.AddRange(new ToolStripItem[]
+        {
+            _showHide, say, nap, new ToolStripSeparator(), settings, bring, new ToolStripSeparator(), quit,
+        });
 
         _tray = new NotifyIcon
         {
@@ -121,6 +107,7 @@ internal sealed class PetContext : ApplicationContext
             BringBack = () => { ShowPet(); _pet.ResetPosition(); },
             OpenFolder = () => { try { Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_brain.Folder}\"")); } catch { } },
             OpenLog = () => OpenInNotepad(Log.FilePath),
+            OpenSettingsFile = () => OpenInNotepad(_brain.SettingsPath),
             Subscribe = h => _brain.SettingsApplied += h,
             Unsubscribe = h => _brain.SettingsApplied -= h,
         }, page);
@@ -144,12 +131,12 @@ internal sealed class PetContext : ApplicationContext
     private void ShowPet()
     {
         _brain.ForceShow();
-        _showHide.Text = "Hide";
+        _showHide.Text = L.T("Hide");
     }
 
     private void ToggleVisible()
     {
-        if (_pet.Visible) { _brain.UserHidden = true; _pet.Hide(); _showHide.Text = "Show"; }
+        if (_pet.Visible) { _brain.UserHidden = true; _pet.Hide(); _showHide.Text = L.T("Show"); }
         else ShowPet();
     }
 

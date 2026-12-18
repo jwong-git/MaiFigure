@@ -80,7 +80,7 @@ internal sealed class Segmented : Control
         TabStop = true;
         Cursor = Cursors.Hand;
         Height = 24;
-        using var bold = new Font("Segoe UI", 10f, FontStyle.Bold);
+        using var bold = L.Font(10f, bold: true);
         var cells = options.Select(o => Math.Max(44, TextRenderer.MeasureText(o, bold).Width + 14)).ToArray();
         Width = 4 + cells.Sum();
         _weights = cells.Select(c => c / (float)cells.Sum()).ToArray();

@@ -1,0 +1,52 @@
+{
+  // MaiFigure のセリフ（日本語）。自由に編集して保存すると、数秒で反映されます。
+  // Each list is picked from at random. "frame" = animation frame while talking.
+
+  "greeting": ["やあ！何かあったら呼んでね。", "ばあ！さみしかった？", "会えてうれしいな！"],
+  "greeting_frame": "wave",
+
+  "click": ["くすぐったいよ～", "ばあ！", "なでなで！", "こんにちは！", "お仕事、見てるよ～", "何か用？"],
+  "grabbed": ["わっ！", "どこに行くの？", "わーい！"],
+  "thrown": ["目が回る～", "もう一回！もう一回！", "いたた…"],
+  "thrown_frame": "dizzy",
+  "wake": ["え？起きてたよ！", "あと5分だけ…", "おかえり！"],
+  "ignored": ["しばらくあいさつしてくれないね…", "ぼくのこと忘れちゃった？", "まだここにいるよ。"],
+  "ignored_frame": "sad",
+  "shaken": ["ゆらさないで～！", "ぐるぐるする…"],
+  "angry": ["ちょっと！ひどい！", "ボールじゃないよ！", "ふん！", "もう一回やったら言いつけるよ！"],
+  "sulk_poked": ["ふん。"],
+  "idle": ["ふんふふ～ん♪", "ストレッチを忘れずにね！", "ここ、居心地いいな。", "すてきな画面だね。", "まばたきしてね！"],
+
+  "apps": [
+    {
+      "match": ["code", "devenv", "rider64", "idea64", "pycharm64", "notepad++"],
+      "lines": ["コーディング？バグに負けないでね！", "こまめに保存しようね！", "大丈夫、きっと動くよ！"],
+      "frame": "surprised"
+    },
+    {
+      "match": ["steam", "steamwebhelper", "epicgameslauncher", "riotclientservices", "leagueclient", "minecraft", "battle.net"],
+      "lines": ["ゲームの時間！見ててもいい？", "がんばって勝ってね！", "夜ふかしはほどほどにね！"],
+      "frame": "surprised"
+    },
+    {
+      "match": ["chrome", "msedge", "firefox", "opera", "brave"],
+      "lines": ["何を調べてるの？", "ネットの沼にはまらないでね！"],
+      "frame": "surprised"
+    },
+    {
+      "match": ["spotify"],
+      "lines": ["音楽だ！この曲好き。", "次の曲、選んでもいい？"],
+      "frame": "surprised"
+    },
+    {
+      "match": ["discord", "whatsapp", "telegram", "line"],
+      "lines": ["お友だちによろしくね！"],
+      "frame": "wave"
+    },
+    {
+      "match": ["winword", "excel", "powerpnt", "outlook", "onenote"],
+      "lines": ["お仕事モード！がんばって。", "これが終わったら少し休もうね。"],
+      "frame": "surprised"
+    }
+  ]
+}

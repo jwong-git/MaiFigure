@@ -11,7 +11,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>MaiFigure</AssemblyName>
     <RootNamespace>MaiFigure</RootNamespace>
-    <Version>0.5.0</Version>
+    <Version>1.0.0</Version>
     <ApplicationIcon>..\..\assets\ghost.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <!-- Keep the footprint small -->
@@ -25,7 +25,8 @@
   <ItemGroup>
     <EmbeddedResource Include="..\..\assets\frames\*.png" LogicalName="frames.%(Filename).png" />
     <EmbeddedResource Include="..\..\assets\ghost.ico" LogicalName="ghost.ico" />
-    <EmbeddedResource Include="..\..\assets\defaults\*.json" LogicalName="defaults.%(Filename)%(Extension)" />
+    <!-- WithCulture=false: lines.ja.json is not a "ja" satellite resource, it belongs in the exe. -->
+    <EmbeddedResource Include="..\..\assets\defaults\*.json" LogicalName="defaults.%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
 
 </Project>

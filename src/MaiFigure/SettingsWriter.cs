@@ -19,7 +19,8 @@ internal static class SettingsWriter
         ("reminders_enabled", "Show the reminders listed at the bottom."),
         ("quiet_mode", "Quiet mode: no chatting on its own. It still answers clicks and reminders."),
         ("theme", "Colours of the bubbles, tray menu and settings window: \"light\", \"dark\" or \"system\" (follow Windows)."),
-        ("language", "Language of the lines: \"en\" uses lines.json; any other code uses lines.<code>.json if it exists."),
+        ("language", "Language of the settings window, menu and the ghost's lines: \"en\", \"ja\", \"zh-Hant\" or \"zh-Hans\".\n" +
+                      "Lines come from lines.json (English) or lines.<code>.json. Your own code (e.g. \"ko\") works if lines.ko.json exists."),
         ("ignored_minutes", "Minutes of you being at the PC without touching the ghost before it gets a bit sad (0 = never)."),
         ("sleep_after_seconds", "Seconds without keyboard or mouse input before the ghost falls asleep."),
         ("idle_chat_min_minutes", "The ghost says a random \"idle\" line every this many minutes (a random time in between)."),

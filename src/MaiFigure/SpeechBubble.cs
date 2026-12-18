@@ -192,10 +192,10 @@ internal sealed class SpeechBubble : Form
         bool reminder = kind == BubbleKind.Reminder;
         float stripSpace = reminder ? 10 * s : 0;           // strip sits in the left padding, text moves right
 
-        using var font = new Font("Segoe UI", 13 * s, FontStyle.Regular, GraphicsUnit.Pixel);
-        using var titleFont = new Font("Segoe UI Semibold", 13 * s, FontStyle.Regular, GraphicsUnit.Pixel);
+        using var font = L.Font(13 * s, unit: GraphicsUnit.Pixel);
+        using var titleFont = L.Font(13 * s, bold: true, unit: GraphicsUnit.Pixel);
         using var fmt = new StringFormat(StringFormatFlags.LineLimit) { Trimming = StringTrimming.EllipsisWord };
-        string title = reminder ? $"Reminder \u00b7 {DateTime.Now:HH:mm}" : "";
+        string title = reminder ? $"{L.T("Reminder")} \u00b7 {DateTime.Now:HH:mm}" : "";
 
         SizeF textSize, titleSize = SizeF.Empty;
         using (var probe = new Bitmap(1, 1))

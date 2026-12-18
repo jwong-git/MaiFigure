@@ -58,14 +58,19 @@ internal static class SelfTest
     /// `--render-settings &lt;folder&gt; light|dark`: opens the settings window off-screen with the default
     /// settings, saves each page (and the bubbles in that theme) as PNG, plus one JPEG sheet for CI.
     /// </summary>
-    public static void RenderSettings(string folder, bool dark)
+    public static void RenderSettings(string folder, bool dark, string lang)
     {
         Directory.CreateDirectory(folder);
         Theme.Force(dark ? Theme.Dark : Theme.Light);
+        L.Set(lang);
         var store = new ConfigStore();
+        store.ReloadIfChanged();
         store.Settings.Theme = dark ? "dark" : "light"; // closing a page puts back the saved theme
+        store.Settings.Language = lang;
+        L.LocalizeReminders(store.Settings, lang);
         var host = new SettingsHost { Current = () => store.Settings, Clone = store.CloneSettings, Save = _ => { } };
-        string tag = dark ? "dark" : "light";
+        string tag = (dark ? "dark" : "light") + "-" + lang;
+        var lines = store.Lines;
         var shots = new List<Bitmap>();
         for (int page = 0; page < 5; page++)
         {
@@ -88,7 +93,13 @@ internal static class SelfTest
             int x = 8;
             foreach (var (kind, outline) in new[] { (BubbleKind.Say, true), (BubbleKind.Reminder, true), (BubbleKind.Thought, false) })
             {
-                using var b = SpeechBubble.Draw(kind == BubbleKind.Reminder ? "Time to drink some water!" : "Hi! This is how I talk.", kind, 1f, outline, false, out _);
+                string text = kind switch
+                {
+                    BubbleKind.Reminder => store.Settings.Reminders[0].Lines[0],
+                    BubbleKind.Thought => lines.Idle[0],
+                    _ => lines.Click[0] + " " + lines.Greeting[0],
+                };
+                using var b = SpeechBubble.Draw(text, kind, 1f, outline, false, out _);
                 g.DrawImage(b, x, 8);
                 x += b.Width + 12;
             }

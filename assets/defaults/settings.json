@@ -19,10 +19,11 @@
   // Quiet mode: no chatting on its own. It still answers clicks and reminders.
   "quiet_mode": false,
 
-  // Language of the lines: "en" uses lines.json; any other code uses lines.<code>.json if it exists.
   // Colours of the bubbles, tray menu and settings window: "light", "dark" or "system" (follow Windows).
   "theme": "system",
 
+  // Language of the settings window, menu and the ghost's lines: "en", "ja", "zh-Hant" or "zh-Hans".
+  // Lines come from lines.json (English) or lines.<code>.json. Your own code (e.g. "ko") works if lines.ko.json exists.
   "language": "en",
 
   // Minutes of you being at the PC without touching the ghost before it gets a bit sad (0 = never).

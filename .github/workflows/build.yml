@@ -93,7 +93,12 @@ jobs:
     runs-on: windows-latest
     strategy:
       matrix:
-        theme: [light, dark]
+        include:
+          - { theme: light, lang: en }
+          - { theme: dark, lang: en }
+          - { theme: light, lang: ja }
+          - { theme: light, lang: zh-Hant }
+          - { theme: dark, lang: zh-Hans }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -104,28 +109,28 @@ jobs:
       - name: Render the settings window
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath publish/small/MaiFigure.exe -ArgumentList '--render-settings', "$PWD/ui", '${{ matrix.theme }}' -Wait -PassThru
+          $p = Start-Process -FilePath publish/small/MaiFigure.exe -ArgumentList '--render-settings', "$PWD/ui", '${{ matrix.theme }}', '${{ matrix.lang }}' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "render-settings failed with $($p.ExitCode)" }
           Get-ChildItem ui | ForEach-Object { "$($_.Name) $($_.Length)" }
           Get-Content ui/theme.txt | ForEach-Object { Write-Output "::notice title=theme check::$_" }
       - name: Sheet part 1
         shell: pwsh
-        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}.jpg -Title ${{ matrix.theme }} -From 0
+        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}-${{ matrix.lang }}.jpg -Title ${{ matrix.theme }}-${{ matrix.lang }} -From 0
       - name: Sheet part 2
         shell: pwsh
-        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}.jpg -Title ${{ matrix.theme }} -From 10
+        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}-${{ matrix.lang }}.jpg -Title ${{ matrix.theme }}-${{ matrix.lang }} -From 10
       - name: Sheet part 3
         shell: pwsh
-        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}.jpg -Title ${{ matrix.theme }} -From 20
+        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}-${{ matrix.lang }}.jpg -Title ${{ matrix.theme }}-${{ matrix.lang }} -From 20
       - name: Sheet part 4
         shell: pwsh
-        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}.jpg -Title ${{ matrix.theme }} -From 30
+        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}-${{ matrix.lang }}.jpg -Title ${{ matrix.theme }}-${{ matrix.lang }} -From 30
       - name: Sheet part 5
         shell: pwsh
-        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}.jpg -Title ${{ matrix.theme }} -From 40
+        run: ./tools/emit-annotations.ps1 -File ui/settings_${{ matrix.theme }}-${{ matrix.lang }}.jpg -Title ${{ matrix.theme }}-${{ matrix.lang }} -From 40
       - uses: actions/upload-artifact@v4
         with:
-          name: settings-${{ matrix.theme }}
+          name: settings-${{ matrix.theme }}-${{ matrix.lang }}
           path: ui/
 
   ram:

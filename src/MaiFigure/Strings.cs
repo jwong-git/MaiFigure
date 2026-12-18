@@ -1,0 +1,215 @@
+#if !CFGTEST
+using System.Drawing;
+#endif
+
+namespace MaiFigure;
+
+/// <summary>
+/// UI language: English, Japanese, Traditional and Simplified Chinese. Strings are looked up by their
+/// English text, so code reads naturally and a missing translation just shows English. The ghost's
+/// lines live in lines.json / lines.&lt;code&gt;.json, not here.
+/// </summary>
+internal static class L
+{
+    public static readonly (string code, string name)[] Languages =
+        { ("en", "English"), ("ja", "日本語"), ("zh-Hant", "繁體中文"), ("zh-Hans", "简体中文") };
+
+    private static int _i; // 0 en, 1 ja, 2 zh-Hant, 3 zh-Hans
+
+    public static string Code { get; private set; } = "en";
+    public static event Action? Changed;
+
+    /// <summary>Maps any code (zh-TW, zh-HK, ja-JP, ...) onto one of the four UI languages.</summary>
+    public static int IndexOf(string? code)
+    {
+        string c = (code ?? "en").Trim().ToLowerInvariant();
+        if (c.StartsWith("ja")) return 1;
+        if (c is "zh-hant" or "zh-tw" or "zh-hk" or "zh-mo" || c.StartsWith("zh-hant")) return 2;
+        if (c.StartsWith("zh")) return 3;
+        return 0;
+    }
+
+    public static void Set(string? code)
+    {
+        int i = IndexOf(code);
+        if (i == _i && Code == Languages[i].code) return;
+        _i = i;
+        Code = Languages[i].code;
+        Changed?.Invoke();
+    }
+
+    public static string T(string en) =>
+        _i == 0 || !Table.TryGetValue(en, out var t) ? en : t[_i - 1];
+
+    public static string F(string en, params object[] args) => string.Format(T(en), args);
+
+    /// <summary>A font that has the language's characters (Segoe UI has no CJK glyphs in GDI+).</summary>
+    public static string Family => _i switch { 1 => "Yu Gothic UI", 2 => "Microsoft JhengHei UI", 3 => "Microsoft YaHei UI", _ => "Segoe UI" };
+
+#if !CFGTEST
+    public static Font Font(float size, bool bold = false, GraphicsUnit unit = GraphicsUnit.Point) =>
+        _i == 0 && bold ? new Font("Segoe UI Semibold", size, FontStyle.Regular, unit)
+                        : new Font(Family, size, bold ? FontStyle.Bold : FontStyle.Regular, unit);
+#endif
+
+    // ---------- the built-in reminders, so they follow the language until the user edits them ----------
+
+    private static readonly Dictionary<string, (string name, string[] lines)[]> DefaultReminders = new()
+    {
+        ["water"] = new[]
+        {
+            ("Water", new[] { "Time to drink some water!", "Hydration check! Have a sip." }),
+            ("水分補給", new[] { "お水を飲む時間だよ！", "水分補給しよう！ひと口どうぞ。" }),
+            ("喝水", new[] { "該喝水了！", "補充水分時間！喝一口吧。" }),
+            ("喝水", new[] { "该喝水了！", "补充水分时间！喝一口吧。" }),
+        },
+        ["stretch"] = new[]
+        {
+            ("Stretch", new[] { "Stand up and stretch for a minute!", "Roll your shoulders, it feels nice." }),
+            ("ストレッチ", new[] { "立って1分ストレッチしよう！", "肩を回すと気持ちいいよ。" }),
+            ("伸展", new[] { "站起來伸展一分鐘吧！", "轉轉肩膀，很舒服的。" }),
+            ("伸展", new[] { "站起来伸展一分钟吧！", "转转肩膀，很舒服的。" }),
+        },
+        ["eyes"] = new[]
+        {
+            ("Eyes", new[] { "20-20-20: look at something far away for 20 seconds." }),
+            ("目の休憩", new[] { "20-20-20：20秒間、遠くを見てね。" }),
+            ("護眼", new[] { "20-20-20：望向遠處 20 秒。" }),
+            ("护眼", new[] { "20-20-20：望向远处 20 秒。" }),
+        },
+    };
+
+    /// <summary>
+    /// Switches the built-in reminders (Water, Stretch, Eyes) that the user hasn't changed to a language.
+    /// Reminders the user wrote or edited are left alone.
+    /// </summary>
+    public static void LocalizeReminders(SettingsConfig s, string code)
+    {
+        int to = IndexOf(code);
+        foreach (var r in s.Reminders)
+        {
+            foreach (var variants in DefaultReminders.Values)
+            {
+                bool untouched = variants.Any(v => v.lines.SequenceEqual(r.Lines.Select(l => l.Trim())));
+                if (!untouched) continue;
+                r.Name = variants[to].name;
+                r.Lines = variants[to].lines.ToList();
+                break;
+            }
+        }
+    }
+
+    // ---------- table: English -> ja, zh-Hant, zh-Hans ----------
+
+    private static readonly Dictionary<string, string[]> Table = new()
+    {
+        // tray
+        ["Hide"] = new[] { "隠す", "隱藏", "隐藏" },
+        ["Show"] = new[] { "表示", "顯示", "显示" },
+        ["Say something"] = new[] { "何か話して", "說點甚麼", "说点什么" },
+        ["Nap now"] = new[] { "お昼寝する", "小睡一下", "小睡一下" },
+        ["Settings..."] = new[] { "設定…", "設定…", "设置…" },
+        ["Bring back to screen"] = new[] { "画面に呼び戻す", "叫回螢幕", "叫回屏幕" },
+        ["Quit"] = new[] { "終了", "結束", "退出" },
+        // bubble
+        ["Reminder"] = new[] { "リマインダー", "提醒", "提醒" },
+        ["Hi! This is how I talk."] = new[] { "やあ！こんなふうに話すよ。", "你好！我說話是這樣的。", "你好！我说话是这样的。" },
+        // window frame
+        ["MaiFigure settings"] = new[] { "MaiFigure の設定", "MaiFigure 設定", "MaiFigure 设置" },
+        ["General"] = new[] { "一般", "一般", "常规" },
+        ["Behaviour"] = new[] { "動き", "行為", "行为" },
+        ["Chat"] = new[] { "おしゃべり", "聊天", "聊天" },
+        ["Reminders"] = new[] { "リマインダー", "提醒", "提醒" },
+        ["About"] = new[] { "情報", "關於", "关于" },
+        ["Changes apply when you press Save."] = new[] { "「保存」を押すと反映されます。", "按「儲存」後生效。", "按“保存”后生效。" },
+        ["Add at least one line to every reminder."] = new[] { "各リマインダーにセリフを1つ以上入れてください。", "每個提醒至少要有一句對白。", "每个提醒至少要有一句台词。" },
+        ["Cancel"] = new[] { "キャンセル", "取消", "取消" },
+        ["Save"] = new[] { "保存", "儲存", "保存" },
+        ["settings.json changed outside. Reload?"] = new[] { "設定ファイルが外で変更されました。再読み込みしますか？", "設定檔已在外部變更，要重新載入嗎？", "设置文件已在外部更改，要重新加载吗？" },
+        ["Reload"] = new[] { "再読み込み", "重新載入", "重新加载" },
+        // units
+        ["sec"] = new[] { "秒", "秒", "秒" },
+        ["min"] = new[] { "分", "分鐘", "分钟" },
+        ["to"] = new[] { "～", "至", "至" },
+        ["{0} min"] = new[] { "{0} 分", "{0} 分鐘", "{0} 分钟" },
+        // general
+        ["Startup"] = new[] { "起動", "啟動", "启动" },
+        ["Start with Windows"] = new[] { "Windows と一緒に起動", "隨 Windows 啟動", "随 Windows 启动" },
+        ["Adds MaiFigure to your sign-in apps"] = new[] { "サインイン時に MaiFigure を起動します", "登入時自動啟動 MaiFigure", "登录时自动启动 MaiFigure" },
+        ["Language"] = new[] { "言語", "語言", "语言" },
+        ["The ghost's lines and this window"] = new[] { "おばけのセリフとこの画面", "小幽靈的對白和這個視窗", "小幽灵的台词和这个窗口" },
+        ["Fullscreen apps"] = new[] { "全画面のアプリ", "全螢幕程式", "全屏程序" },
+        ["When a game or video is fullscreen"] = new[] { "ゲームや動画が全画面のとき", "遊戲或影片全螢幕時", "游戏或视频全屏时" },
+        ["Hide ghost"] = new[] { "隠れる", "隱藏", "隐藏" },
+        ["Stay quiet"] = new[] { "静かにする", "保持安靜", "保持安静" },
+        ["Look"] = new[] { "見た目", "外觀", "外观" },
+        ["Theme"] = new[] { "テーマ", "主題", "主题" },
+        ["Light"] = new[] { "ライト", "淺色", "浅色" },
+        ["Dark"] = new[] { "ダーク", "深色", "深色" },
+        ["Windows"] = new[] { "Windows", "系統", "系统" },
+        ["Windows = follow your Windows setting"] = new[] { "Windows = Windows の設定に合わせる", "系統 = 跟隨 Windows 設定", "系统 = 跟随 Windows 设置" },
+        ["Speech bubble style"] = new[] { "吹き出しのスタイル", "對話框樣式", "对话框样式" },
+        ["Outline"] = new[] { "縁取り", "外框", "描边" },
+        ["Soft"] = new[] { "ソフト", "柔和", "柔和" },
+        // behaviour
+        ["Moving"] = new[] { "移動", "移動", "移动" },
+        ["Walk along the taskbar"] = new[] { "タスクバーを歩く", "沿工作列散步", "沿任务栏散步" },
+        ["Bounce while I type"] = new[] { "入力中にはねる", "打字時跳動", "打字时跳动" },
+        ["Only counts key presses, never which keys"] = new[] { "押した回数だけ数え、どのキーかは記録しません", "只計算按鍵次數，不記錄按了哪個鍵", "只计算按键次数，不记录按了哪个键" },
+        ["Moods"] = new[] { "気分", "心情", "心情" },
+        ["Fall asleep after no input for"] = new[] { "操作がないと眠るまで", "無操作多久後睡覺", "无操作多久后睡觉" },
+        ["Get sad if I ignore it for"] = new[] { "放っておくと悲しくなるまで", "被冷落多久後會傷心", "被冷落多久后会伤心" },
+        ["0 = never"] = new[] { "0 = しない", "0 = 永不", "0 = 永不" },
+        // chat
+        ["Talking"] = new[] { "会話", "說話", "说话" },
+        ["Quiet mode"] = new[] { "おとなしいモード", "安靜模式", "安静模式" },
+        ["No chatting on its own. Still answers clicks and reminders"] = new[] { "自分からは話しません。クリックとリマインダーには応えます", "不會主動聊天，但仍會回應點擊和提醒", "不会主动聊天，但仍会回应点击和提醒" },
+        ["Random chat every"] = new[] { "ランダムに話す間隔", "隨機聊天間隔", "随机聊天间隔" },
+        ["App reactions"] = new[] { "アプリへの反応", "程式反應", "程序反应" },
+        ["React when I switch apps"] = new[] { "アプリを切り替えたら反応する", "切換程式時作出反應", "切换程序时做出反应" },
+        ["Apps and lines are listed in lines.json"] = new[] { "アプリとセリフは lines ファイルにあります", "程式和對白列在 lines 檔案中", "程序和台词列在 lines 文件中" },
+        ["Same app at most once every"] = new[] { "同じアプリへの反応は最短で", "同一程式最少相隔", "同一程序最少相隔" },
+        ["Lines"] = new[] { "セリフ", "對白", "台词" },
+        ["Everything it says"] = new[] { "話す内容すべて", "所有對白", "所有台词" },
+        ["Opens lines.json in Notepad"] = new[] { "メモ帳で開きます", "用記事本開啟", "用记事本打开" },
+        ["Edit lines…"] = new[] { "セリフを編集…", "編輯對白…", "编辑台词…" },
+        // reminders
+        ["Reminders on"] = new[] { "リマインダーを使う", "啟用提醒", "启用提醒" },
+        ["Wait while you are away or in fullscreen"] = new[] { "離席中や全画面のときは待ちます", "離開或全螢幕時會等待", "离开或全屏时会等待" },
+        ["Name"] = new[] { "名前", "名稱", "名称" },
+        ["Every"] = new[] { "間隔", "間隔", "间隔" },
+        ["Pose"] = new[] { "ポーズ", "姿勢", "姿势" },
+        ["+ Add"] = new[] { "＋ 追加", "＋ 新增", "＋ 添加" },
+        ["Remove"] = new[] { "削除", "移除", "删除" },
+        ["\u25B6 Test now"] = new[] { "\u25B6 試す", "\u25B6 立即測試", "\u25B6 立即测试" },
+        ["Edit \"{0}\""] = new[] { "「{0}」を編集", "編輯「{0}」", "编辑“{0}”" },
+        ["Lines (one per line, picked at random)"] = new[] { "セリフ（1行に1つ、ランダムに選びます）", "對白（每行一句，隨機選出）", "台词（每行一句，随机选出）" },
+        ["New reminder"] = new[] { "新しいリマインダー", "新提醒", "新提醒" },
+        ["Time for a little break!"] = new[] { "ちょっと休憩しよう！", "休息一下吧！", "休息一下吧！" },
+        // about
+        ["Version"] = new[] { "バージョン", "版本", "版本" },
+        ["Ghost wandered off-screen?"] = new[] { "おばけが画面の外に行っちゃった？", "小幽靈走出螢幕了？", "小幽灵走出屏幕了？" },
+        ["Bring back"] = new[] { "呼び戻す", "叫回來", "叫回来" },
+        ["Settings and lines files"] = new[] { "設定とセリフのファイル", "設定和對白檔案", "设置和台词文件" },
+        ["Open folder"] = new[] { "フォルダーを開く", "開啟資料夾", "打开文件夹" },
+        ["Settings file"] = new[] { "設定ファイル", "設定檔", "设置文件" },
+        ["Every option, in Notepad"] = new[] { "すべての設定をメモ帳で", "用記事本編輯所有選項", "用记事本编辑所有选项" },
+        ["Edit file…"] = new[] { "ファイルを編集…", "編輯檔案…", "编辑文件…" },
+        ["Log"] = new[] { "ログ", "記錄", "日志" },
+        ["Useful when something goes wrong"] = new[] { "困ったときに役立ちます", "出問題時有用", "出问题时有用" },
+        ["Open log"] = new[] { "ログを開く", "開啟記錄", "打开日志" },
+        ["Everything stays on this PC. No internet, no account.\nTyping bounce counts key presses only, never which keys."] = new[]
+        {
+            "すべてこの PC の中だけで動きます。ネットもアカウントも不要です。\n「入力中にはねる」はキーを押した回数だけを数えます。",
+            "一切只在這部電腦上運作，不需上網，也不需帳號。\n打字跳動只計算按鍵次數，不記錄按了哪個鍵。",
+            "一切只在这台电脑上运行，无需联网，也无需账号。\n打字跳动只计算按键次数，不记录按了哪个键。",
+        },
+        // problems
+        ["I couldn't read {0} (line {1}). Still using the old one!"] = new[]
+        {
+            "{0} が読めなかったよ（{1} 行目）。前のを使い続けるね！",
+            "我讀不到 {0}（第 {1} 行），先繼續用舊的！",
+            "我读不了 {0}（第 {1} 行），先继续用旧的！",
+        },
+    };
+}

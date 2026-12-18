@@ -90,8 +90,12 @@ internal sealed class ConfigStore
             if (lang.Length > 0 && !lang.Equals("en", StringComparison.OrdinalIgnoreCase)
                 && lang.IndexOfAny(Path.GetInvalidFileNameChars()) < 0)
             {
-                string p = Path.Combine(Folder, $"lines.{lang}.json");
-                if (File.Exists(p)) return p;
+                // Exact file first (lines.zh-HK.json), then the built-in one it maps to (lines.zh-Hant.json).
+                foreach (string code in new[] { lang, L.Languages[L.IndexOf(lang)].code })
+                {
+                    string p = Path.Combine(Folder, $"lines.{code}.json");
+                    if (code != "en" && File.Exists(p)) return p;
+                }
             }
             return Path.Combine(Folder, "lines.json");
         }
@@ -164,6 +168,11 @@ internal sealed class ConfigStore
             Directory.CreateDirectory(Folder);
             string en = Path.Combine(Folder, "lines.json");
             if (!File.Exists(en)) File.WriteAllText(en, ReadDefault("lines.json"));
+            foreach (var (code, _) in L.Languages.Skip(1))
+            {
+                string f = Path.Combine(Folder, $"lines.{code}.json");
+                if (!File.Exists(f)) File.WriteAllText(f, ReadDefault($"lines.{code}.json"));
+            }
             if (!File.Exists(SettingsPath)) File.WriteAllText(SettingsPath, ReadDefault("settings.json"));
         }
         catch (Exception) { /* read-only profile: run on defaults */ }
@@ -197,7 +206,7 @@ internal sealed class ConfigStore
         catch (JsonException ex)
         {
             broken = true;
-            Problem?.Invoke($"I couldn't read {Path.GetFileName(path)} (line {(ex.LineNumber ?? 0) + 1}). Still using the old one!");
+            Problem?.Invoke(L.F("I couldn't read {0} (line {1}). Still using the old one!", Path.GetFileName(path), (ex.LineNumber ?? 0) + 1));
             return current;
         }
         catch (IOException)

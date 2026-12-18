@@ -1,0 +1,52 @@
+{
+  // MaiFigure 的台词（简体中文）。可以随意修改，保存后几秒内就会生效。
+  // Each list is picked from at random. "frame" = animation frame while talking.
+
+  "greeting": ["你好！有事就叫我吧。", "吓！有没有想我？", "见到你真开心！"],
+  "greeting_frame": "wave",
+
+  "click": ["好痒啊！", "吓！", "拍拍！", "你好！", "我在看你工作哦～", "有什么事吗？"],
+  "grabbed": ["哇！", "我们去哪里？", "好好玩！"],
+  "thrown": ["天旋地转……", "再来！再来！", "好痛啊……"],
+  "thrown_frame": "dizzy",
+  "wake": ["咦？我一直醒着啊！", "再睡五分钟……", "你回来啦！"],
+  "ignored": ["你好久没理我了……", "你是不是忘了我？", "我还在这里哦。"],
+  "ignored_frame": "sad",
+  "shaken": ["别再摇我了！", "头好晕……"],
+  "angry": ["喂！太过分了！", "我不是球啦！", "哼！", "再这样我就告状！"],
+  "sulk_poked": ["哼。"],
+  "idle": ["哼哼哼～", "记得伸展一下！", "我喜欢待在这里。", "你的屏幕真漂亮。", "记得眨眼睛！"],
+
+  "apps": [
+    {
+      "match": ["code", "devenv", "rider64", "idea64", "pycharm64", "notepad++"],
+      "lines": ["在写代码？祝你顺利除错！", "记得保存你的工作！", "相信你，一定能成功！"],
+      "frame": "surprised"
+    },
+    {
+      "match": ["steam", "steamwebhelper", "epicgameslauncher", "riotclientservices", "leagueclient", "minecraft", "battle.net"],
+      "lines": ["游戏时间！我可以看吗？", "帮我赢一局吧！", "别玩到太晚哦！"],
+      "frame": "surprised"
+    },
+    {
+      "match": ["chrome", "msedge", "firefox", "opera", "brave"],
+      "lines": ["在查什么呢？", "别在网上越看越久哦！"],
+      "frame": "surprised"
+    },
+    {
+      "match": ["spotify"],
+      "lines": ["有音乐！我喜欢这首。", "下一首可以让我选吗？"],
+      "frame": "surprised"
+    },
+    {
+      "match": ["discord", "whatsapp", "telegram", "line"],
+      "lines": ["帮我跟朋友打声招呼！"],
+      "frame": "wave"
+    },
+    {
+      "match": ["winword", "excel", "powerpnt", "outlook", "onenote"],
+      "lines": ["工作模式！你做得到的。", "做完这个就休息一下吧。"],
+      "frame": "surprised"
+    }
+  ]
+}

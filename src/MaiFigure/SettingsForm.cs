@@ -15,6 +15,7 @@ internal sealed class SettingsHost
     public Action BringBack { get; init; } = () => { };
     public Action OpenFolder { get; init; } = () => { };
     public Action OpenLog { get; init; } = () => { };
+    public Action OpenSettingsFile { get; init; } = () => { };
     /// <summary>Raised after settings change; true when settings.json changed outside the app.</summary>
     public Action<Action<bool>> Subscribe { get; init; } = _ => { };
     public Action<Action<bool>> Unsubscribe { get; init; } = _ => { };
@@ -45,8 +46,8 @@ internal sealed class SettingsForm : Form
     private readonly Panel[] _pages = new Panel[5];
     private readonly NavItem[] _nav = new NavItem[5];
     private readonly Label _footNote = new() { Tag = "muted", AutoSize = true };
-    private readonly RoundButton _save = new() { Text = "Save", Primary = true };
-    private readonly RoundButton _cancel = new() { Text = "Cancel" };
+    private readonly RoundButton _save = new() { Text = L.T("Save"), Primary = true };
+    private readonly RoundButton _cancel = new() { Text = L.T("Cancel") };
     private readonly PictureBox _ghost = new() { SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(80, 80) };
     private readonly PictureBox _bubblePreview = new() { SizeMode = PictureBoxSizeMode.AutoSize };
     private readonly List<Bitmap> _owned = new();
@@ -55,9 +56,9 @@ internal sealed class SettingsForm : Form
     // General
     private readonly Toggle _startWin = new();
     private readonly ComboBox _language = Combo(150);
-    private readonly Segmented _fullscreen = new("Hide ghost", "Stay quiet");
-    private readonly Segmented _theme = new("Light", "Dark", "Windows");
-    private readonly Segmented _bubble = new("Outline", "Soft");
+    private readonly Segmented _fullscreen = new(L.T("Hide ghost"), L.T("Stay quiet"));
+    private readonly Segmented _theme = new(L.T("Light"), L.T("Dark"), L.T("Windows"));
+    private readonly Segmented _bubble = new(L.T("Outline"), L.T("Soft"));
     // Behaviour
     private readonly Toggle _walk = new(), _typing = new();
     private readonly NumericUpDown _sleep = Num(30, 3600), _ignored = Num(0, 600);
@@ -75,9 +76,9 @@ internal sealed class SettingsForm : Form
     private readonly NumericUpDown _every = Num(1, 1440);
     private readonly ComboBox _pose = Combo(200);
     private readonly TextBox _lines = new() { Multiline = true, BorderStyle = BorderStyle.None, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true };
-    private readonly RoundButton _add = new() { Text = "+ Add", Size = new Size(70, 26) };
-    private readonly RoundButton _remove = new() { Text = "Remove", Size = new Size(70, 26) };
-    private readonly RoundButton _test = new() { Text = "\u25B6 Test now", Size = new Size(90, 26), AccentText = true };
+    private readonly RoundButton _add = new() { Text = L.T("+ Add"), Size = new Size(70, 26) };
+    private readonly RoundButton _remove = new() { Text = L.T("Remove"), Size = new Size(70, 26) };
+    private readonly RoundButton _test = new() { Text = L.T("\u25B6 Test now"), Size = new Size(90, 26), AccentText = true };
     private readonly List<Control> _editArea = new();
 
     public SettingsForm(SettingsHost host, int page = 0)
@@ -89,8 +90,8 @@ internal sealed class SettingsForm : Form
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
-        Font = new Font("Segoe UI", 10f);
-        Text = "MaiFigure settings";
+        Font = L.Font(10f);
+        Text = L.T("MaiFigure settings");
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -134,21 +135,21 @@ internal sealed class SettingsForm : Form
         var ghost = SpriteSet.LoadFrame("wave", 160);
         if (ghost != null) { _owned.Add(ghost); _ghost.Image = ghost; }
         _ghost.Location = new Point((Side - 80) / 2, 20);
-        var name = new Label { Text = "MaiFigure", Font = new Font("Segoe UI Semibold", 12f), AutoSize = false,
+        var name = new Label { Text = "MaiFigure", Font = L.Font(12f, bold: true), AutoSize = false,
                                TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 104, Side, 24) };
-        var ver = new Label { Text = "v" + Version(), Tag = "muted", Font = new Font("Segoe UI", 8.5f), AutoSize = false,
+        var ver = new Label { Text = "v" + Version(), Tag = "muted", Font = L.Font(8.5f), AutoSize = false,
                               TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 128, Side, 18) };
         _sidebar.Controls.AddRange(new Control[] { _ghost, name, ver });
         for (int i = 0; i < _nav.Length; i++)
         {
             int n = i;
-            _nav[i] = new NavItem(PageNames[i]) { Location = new Point(10, 166 + i * 36) };
+            _nav[i] = new NavItem(L.T(PageNames[i])) { Location = new Point(10, 166 + i * 36) };
             _nav[i].Click += (_, _) => ShowPage(n);
             _sidebar.Controls.Add(_nav[i]);
         }
 
-        _footNote.Text = "Changes apply when you press Save.";
-        _footNote.Font = new Font("Segoe UI", 8.5f);
+        _footNote.Text = L.T("Changes apply when you press Save.");
+        _footNote.Font = L.Font(8.5f);
         _footNote.Location = new Point(16, 18);
         _cancel.Location = new Point(ContentW - 16 - 80 - 10 - 80, 12);
         _save.Location = new Point(ContentW - 16 - 80, 12);
@@ -158,8 +159,8 @@ internal sealed class SettingsForm : Form
 
         // "Changed outside" strip, laid over the top of the page.
         _strip.Bounds = new Rectangle(0, 0, ContentW, 30);
-        var msg = new Label { Text = "settings.json changed outside. Reload?", AutoSize = true, Location = new Point(Pad, 6) };
-        var reload = new RoundButton { Text = "Reload", Size = new Size(70, 22), Location = new Point(RightEdge - 70, 4) };
+        var msg = new Label { Text = L.T("settings.json changed outside. Reload?"), AutoSize = true, Location = new Point(Pad, 6) };
+        var reload = new RoundButton { Text = L.T("Reload"), Size = new Size(70, 22), Location = new Point(RightEdge - 70, 4) };
         reload.Click += (_, _) => Reload();
         _strip.Controls.AddRange(new Control[] { msg, reload });
         _content.Controls.Add(_strip);
@@ -185,13 +186,13 @@ internal sealed class SettingsForm : Form
         public int Y;
         public Page(string title)
         {
-            Panel.Controls.Add(new Label { Text = title, Tag = "text", Font = new Font("Segoe UI Semibold", 15f), AutoSize = true, Location = new Point(Pad, 16) });
+            Panel.Controls.Add(new Label { Text = title, Tag = "text", Font = L.Font(15f, bold: true), AutoSize = true, Location = new Point(Pad, 16) });
             Y = 58;
         }
     }
 
     private static Label Heading(string text) =>
-        new() { Text = text.ToUpperInvariant(), Tag = "heading", Font = new Font("Segoe UI Semibold", 8.5f), AutoSize = true };
+        new() { Text = text.ToUpperInvariant(), Tag = "heading", Font = L.Font(8.5f, bold: true), AutoSize = true };
 
     private static void AddHeading(Page p, string text)
     {
@@ -209,7 +210,7 @@ internal sealed class SettingsForm : Form
         var l = new Label { Text = label, Tag = "text", AutoSize = true, Location = new Point(Pad, p.Y + (hint == null ? 6 : 2)) };
         p.Panel.Controls.Add(l);
         if (hint != null)
-            p.Panel.Controls.Add(new Label { Text = hint, Tag = "muted", Font = new Font("Segoe UI", 8.5f), AutoSize = true, Location = new Point(Pad, p.Y + 22) });
+            p.Panel.Controls.Add(new Label { Text = hint, Tag = "muted", Font = L.Font(8.5f), AutoSize = true, Location = new Point(Pad, p.Y + 22) });
         int x = RightEdge;
         foreach (var c in rightToLeft)
         {
@@ -221,7 +222,7 @@ internal sealed class SettingsForm : Form
         p.Y += h;
     }
 
-    private static readonly Font MeasureFont = new("Segoe UI", 10f);
+    private static Font MeasureFont => L.Font(10f);
 
     private static Label Unit(string text) =>
         new() { Text = text, Tag = "muted", AutoSize = false, TextAlign = ContentAlignment.MiddleLeft,
@@ -240,15 +241,15 @@ internal sealed class SettingsForm : Form
 
     private Panel General()
     {
-        var p = new Page("General");
-        AddHeading(p, "Startup");
-        AddRow(p, "Start with Windows", "Adds MaiFigure to your sign-in apps", _startWin);
-        AddRow(p, "Language", "More languages later", _language);
-        AddHeading(p, "Fullscreen apps");
-        AddRow(p, "When a game or video is fullscreen", null, _fullscreen);
-        AddHeading(p, "Look");
-        AddRow(p, "Theme", "Windows = follow your Windows setting", _theme);
-        AddRow(p, "Speech bubble style", null, _bubble);
+        var p = new Page(L.T("General"));
+        AddHeading(p, L.T("Startup"));
+        AddRow(p, L.T("Start with Windows"), L.T("Adds MaiFigure to your sign-in apps"), _startWin);
+        AddRow(p, L.T("Language"), L.T("The ghost's lines and this window"), _language);
+        AddHeading(p, L.T("Fullscreen apps"));
+        AddRow(p, L.T("When a game or video is fullscreen"), null, _fullscreen);
+        AddHeading(p, L.T("Look"));
+        AddRow(p, L.T("Theme"), L.T("Windows = follow your Windows setting"), _theme);
+        AddRow(p, L.T("Speech bubble style"), null, _bubble);
         _bubblePreview.Location = new Point(RightEdge - 200, p.Y + 4);
         p.Panel.Controls.Add(_bubblePreview);
 
@@ -267,13 +268,13 @@ internal sealed class SettingsForm : Form
 
     private Panel Behaviour()
     {
-        var p = new Page("Behaviour");
-        AddHeading(p, "Moving");
-        AddRow(p, "Walk along the taskbar", null, _walk);
-        AddRow(p, "Bounce while I type", "Only counts key presses, never which keys", _typing);
-        AddHeading(p, "Moods");
-        AddRow(p, "Fall asleep after no input for", null, Unit("sec"), Box(_sleep));
-        AddRow(p, "Get sad if I ignore it for", "0 = never", Unit("min"), Box(_ignored));
+        var p = new Page(L.T("Behaviour"));
+        AddHeading(p, L.T("Moving"));
+        AddRow(p, L.T("Walk along the taskbar"), null, _walk);
+        AddRow(p, L.T("Bounce while I type"), L.T("Only counts key presses, never which keys"), _typing);
+        AddHeading(p, L.T("Moods"));
+        AddRow(p, L.T("Fall asleep after no input for"), null, Unit(L.T("sec")), Box(_sleep));
+        AddRow(p, L.T("Get sad if I ignore it for"), L.T("0 = never"), Unit(L.T("min")), Box(_ignored));
 
         _walk.CheckedChanged += (_, _) => Edit(s => s.WalkEnabled = _walk.Checked);
         _typing.CheckedChanged += (_, _) => Edit(s => s.TypingBounce = _typing.Checked);
@@ -284,18 +285,18 @@ internal sealed class SettingsForm : Form
 
     private Panel Chat()
     {
-        var p = new Page("Chat");
-        AddHeading(p, "Talking");
-        AddRow(p, "Quiet mode", "No chatting on its own. Still answers clicks and reminders", _quiet);
-        var to = Unit("to");
-        AddRow(p, "Random chat every", null, Unit("min"), Box(_chatMax, 56), to, Box(_chatMin, 56));
-        AddHeading(p, "App reactions");
-        AddRow(p, "React when I switch apps", "Apps and lines are listed in lines.json", _apps);
-        AddRow(p, "Same app at most once every", null, Unit("min"), Box(_cooldown));
-        AddHeading(p, "Lines");
-        var edit = new RoundButton { Text = "Edit lines\u2026", Size = new Size(90, 26) };
+        var p = new Page(L.T("Chat"));
+        AddHeading(p, L.T("Talking"));
+        AddRow(p, L.T("Quiet mode"), L.T("No chatting on its own. Still answers clicks and reminders"), _quiet);
+        var to = Unit(L.T("to"));
+        AddRow(p, L.T("Random chat every"), null, Unit(L.T("min")), Box(_chatMax, 56), to, Box(_chatMin, 56));
+        AddHeading(p, L.T("App reactions"));
+        AddRow(p, L.T("React when I switch apps"), L.T("Apps and lines are listed in lines.json"), _apps);
+        AddRow(p, L.T("Same app at most once every"), null, Unit(L.T("min")), Box(_cooldown));
+        AddHeading(p, L.T("Lines"));
+        var edit = new RoundButton { Text = L.T("Edit lines\u2026"), Size = new Size(90, 26) };
         edit.Click += (_, _) => _host.OpenLines();
-        AddRow(p, "Everything it says", "Opens lines.json in Notepad", edit);
+        AddRow(p, L.T("Everything it says"), L.T("Opens lines.json in Notepad"), edit);
 
         _quiet.CheckedChanged += (_, _) => Edit(s => s.QuietMode = _quiet.Checked);
         _apps.CheckedChanged += (_, _) => { Edit(s => s.AppReactions = _apps.Checked); _cooldown.Parent!.Enabled = _apps.Checked; };
@@ -315,14 +316,14 @@ internal sealed class SettingsForm : Form
 
     private Panel Reminders()
     {
-        var p = new Page("Reminders");
+        var p = new Page(L.T("Reminders"));
         p.Y = 52;
-        AddRow(p, "Reminders on", "Wait while you are away or in fullscreen", _remOn);
+        AddRow(p, L.T("Reminders on"), L.T("Wait while you are away or in fullscreen"), _remOn);
         _remOn.CheckedChanged += (_, _) => Edit(s => s.RemindersEnabled = _remOn.Checked);
 
-        _list.Columns.Add("Name", 200);
-        _list.Columns.Add("Every", 90);
-        _list.Columns.Add("Pose", RightEdge - Pad - 2 - 290 - 4);
+        _list.Columns.Add(L.T("Name"), 200);
+        _list.Columns.Add(L.T("Every"), 90);
+        _list.Columns.Add(L.T("Pose"), RightEdge - Pad - 2 - 290 - 4);
         var listBox = new FieldBox(_list, RightEdge - Pad, 112) { Location = new Point(Pad, p.Y + 4) };
         p.Panel.Controls.Add(listBox);
         p.Y += 124;
@@ -335,14 +336,14 @@ internal sealed class SettingsForm : Form
         _editHeading.Location = new Point(Pad, p.Y);
         p.Panel.Controls.Add(_editHeading);
         p.Y += 22;
-        var everyL = new Label { Text = "Every", Tag = "text", AutoSize = true, Location = new Point(Pad, p.Y + 4) };
+        var everyL = new Label { Text = L.T("Every"), Tag = "text", AutoSize = true, Location = new Point(Pad, p.Y + 4) };
         var everyBox = Box(_every) ; everyBox.Location = new Point(Pad + 56, p.Y);
-        var minL = Unit("min"); minL.Location = new Point(Pad + 124, p.Y + 3);
-        var poseL = new Label { Text = "Pose", Tag = "text", AutoSize = true, Location = new Point(Pad + 176, p.Y + 4) };
+        var minL = Unit(L.T("min")); minL.Location = new Point(Pad + 124, p.Y + 3);
+        var poseL = new Label { Text = L.T("Pose"), Tag = "text", AutoSize = true, Location = new Point(Pad + 176, p.Y + 4) };
         _pose.Width = RightEdge - (Pad + 220);
         _pose.Location = new Point(Pad + 220, p.Y + 1);
         p.Y += 34;
-        var linesL = new Label { Text = "Lines (one per line, picked at random)", Tag = "muted", Font = new Font("Segoe UI", 8.5f), AutoSize = true, Location = new Point(Pad, p.Y) };
+        var linesL = new Label { Text = L.T("Lines (one per line, picked at random)"), Tag = "muted", Font = L.Font(8.5f), AutoSize = true, Location = new Point(Pad, p.Y) };
         p.Y += 20;
         var linesBox = new FieldBox(_lines, RightEdge - Pad, 64) { Location = new Point(Pad, p.Y) };
         _editArea.AddRange(new Control[] { _editHeading, everyL, everyBox, minL, poseL, _pose, linesL, linesBox });
@@ -372,7 +373,7 @@ internal sealed class SettingsForm : Form
             string name = e.Label.Trim();
             if (name.Length == 0) { e.CancelEdit = true; return; }
             _work.Reminders[e.Item].Name = name;
-            _editHeading.Text = $"EDIT \"{name.ToUpperInvariant()}\"";
+            _editHeading.Text = L.F("Edit \"{0}\"", name).ToUpper();
         };
         _list.DoubleClick += (_, _) => _list.SelectedItems.Cast<ListViewItem>().FirstOrDefault()?.BeginEdit();
         _every.ValueChanged += (_, _) => EditReminder(r => r.EveryMinutes = (double)_every.Value);
@@ -384,7 +385,7 @@ internal sealed class SettingsForm : Form
         };
         _add.Click += (_, _) =>
         {
-            _work.Reminders.Add(new Reminder { Name = "New reminder", EveryMinutes = 30, Enabled = true, Frame = "wave", Lines = new() { "Time for a little break!" } });
+            _work.Reminders.Add(new Reminder { Name = L.T("New reminder"), EveryMinutes = 30, Enabled = true, Frame = "wave", Lines = new() { L.T("Time for a little break!") } });
             FillList(_work.Reminders.Count - 1);
         };
         _remove.Click += (_, _) =>
@@ -401,22 +402,25 @@ internal sealed class SettingsForm : Form
 
     private Panel About()
     {
-        var p = new Page("About");
-        AddRow(p, "Version", null, new Label { Text = "v" + Version(), Tag = "text", AutoSize = true });
-        var bring = new RoundButton { Text = "Bring back", Size = new Size(100, 26) };
+        var p = new Page(L.T("About"));
+        AddRow(p, L.T("Version"), null, new Label { Text = "v" + Version(), Tag = "text", AutoSize = true });
+        var bring = new RoundButton { Text = L.T("Bring back"), Size = new Size(100, 26) };
         bring.Click += (_, _) => _host.BringBack();
-        AddRow(p, "Ghost wandered off-screen?", null, bring);
-        var folder = new RoundButton { Text = "Open folder", Size = new Size(100, 26) };
+        AddRow(p, L.T("Ghost wandered off-screen?"), null, bring);
+        var folder = new RoundButton { Text = L.T("Open folder"), Size = new Size(100, 26) };
         folder.Click += (_, _) => _host.OpenFolder();
-        AddRow(p, "Settings and lines files", "%APPDATA%\\MaiFigure", folder);
-        var log = new RoundButton { Text = "Open log", Size = new Size(100, 26) };
+        AddRow(p, L.T("Settings and lines files"), L.T("%APPDATA%\\MaiFigure"), folder);
+        var log = new RoundButton { Text = L.T("Open log"), Size = new Size(100, 26) };
         log.Click += (_, _) => _host.OpenLog();
-        AddRow(p, "Log", "Useful when something goes wrong", log);
+        var file = new RoundButton { Text = L.T("Edit file…"), Size = new Size(100, 26) };
+        file.Click += (_, _) => _host.OpenSettingsFile();
+        AddRow(p, L.T("Settings file"), L.T("Every option, in Notepad"), file);
+        AddRow(p, L.T("Log"), L.T("Useful when something goes wrong"), log);
         p.Y += 12;
         p.Panel.Controls.Add(new Label
         {
-            Text = "Everything stays on this PC. No internet, no account.\nTyping bounce counts key presses only, never which keys.",
-            Tag = "muted", Font = new Font("Segoe UI", 8.5f), AutoSize = true, Location = new Point(Pad, p.Y),
+            Text = L.T("Everything stays on this PC. No internet, no account.\nTyping bounce counts key presses only, never which keys."),
+            Tag = "muted", Font = L.Font(8.5f), AutoSize = true, Location = new Point(Pad, p.Y),
         });
         return p.Panel;
     }
@@ -444,7 +448,7 @@ internal sealed class SettingsForm : Form
         _loading = false;
     }
 
-    private static string Every(Reminder r) => $"{r.EveryMinutes:0.#} min";
+    private static string Every(Reminder r) => L.F("{0} min", r.EveryMinutes.ToString("0.#"));
 
     private void LoadValues()
     {
@@ -452,7 +456,9 @@ internal sealed class SettingsForm : Form
         var s = _work;
         _startWin.Checked = s.StartWithWindows;
         _language.Items.Clear();
-        foreach (var code in _host.Languages()) _language.Items.Add(code);
+        foreach (var (code, _) in L.Languages) _language.Items.Add(code);
+        foreach (var code in _host.Languages())
+            if (!_language.Items.Cast<string>().Any(c => c.Equals(code, StringComparison.OrdinalIgnoreCase))) _language.Items.Add(code);
         int li = _language.Items.Cast<string>().ToList().FindIndex(c => c.Equals(s.Language, StringComparison.OrdinalIgnoreCase));
         _language.SelectedIndex = li < 0 ? 0 : li;
         _fullscreen.Selected = s.HideWhenFullscreen ? 0 : 1;
@@ -500,7 +506,7 @@ internal sealed class SettingsForm : Form
         if (!has) return;
         var r = _work.Reminders[i];
         _loading = true;
-        _editHeading.Text = $"EDIT \"{r.Name.ToUpperInvariant()}\"";
+        _editHeading.Text = L.F("Edit \"{0}\"", r.Name).ToUpper();
         _every.Value = Clamp(_every, r.EveryMinutes);
         int pi = Array.IndexOf(Poses, r.Frame ?? "thinking");
         _pose.SelectedIndex = pi < 0 ? 2 : pi;
@@ -513,7 +519,7 @@ internal sealed class SettingsForm : Form
     {
         bool ok = _work.Reminders.All(r => r.Lines.Any(l => !string.IsNullOrWhiteSpace(l)));
         _save.Enabled = ok;
-        _footNote.Text = ok ? "Changes apply when you press Save." : "Add at least one line to every reminder.";
+        _footNote.Text = ok ? L.T("Changes apply when you press Save.") : L.T("Add at least one line to every reminder.");
         _footNote.Tag = ok ? "muted" : "heading";
         _footNote.ForeColor = ok ? Theme.Current.Muted : Theme.Current.AccentStrong;
     }
@@ -523,7 +529,7 @@ internal sealed class SettingsForm : Form
     private void UpdateBubblePreview()
     {
         var old = _bubblePreview.Image;
-        _bubblePreview.Image = SpeechBubble.Draw("Hi! This is how I talk.", BubbleKind.Say, Ui.Scale(this), _work.BubbleOutline, false, out _);
+        _bubblePreview.Image = SpeechBubble.Draw(L.T("Hi! This is how I talk."), BubbleKind.Say, Ui.Scale(this), _work.BubbleOutline, false, out _);
         old?.Dispose();
         _bubblePreview.Left = _content.Width - (int)(Pad * Ui.Scale(this)) - _bubblePreview.Width;
     }
@@ -532,6 +538,8 @@ internal sealed class SettingsForm : Form
     {
         if (!_save.Enabled) return;
         _saved = true;
+        if (!string.Equals(_work.Language, _host.Current().Language, StringComparison.OrdinalIgnoreCase))
+            L.LocalizeReminders(_work, _work.Language); // untouched built-in reminders follow the new language
         _host.Save(_work);
         Close();
     }
@@ -635,7 +643,7 @@ internal sealed class SettingsForm : Form
         bool sel = (e.State & DrawItemState.Selected) != 0 && (e.State & DrawItemState.ComboBoxEdit) == 0;
         using (var b = new SolidBrush(sel ? p.Sidebar : p.Field)) e.Graphics.FillRectangle(b, e.Bounds);
         string code = (string)cb.Items[e.Index]!;
-        string text = cb == _language ? (code == "en" ? "English" : code) : code;
+        string text = cb == _language ? (L.Languages.FirstOrDefault(l => l.code == code).name ?? code) : code;
         int x = e.Bounds.X + 4;
         if (_thumbs.TryGetValue(code, out var thumb))
         {
