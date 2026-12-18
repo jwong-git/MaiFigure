@@ -36,6 +36,12 @@ my-skin/
 The pet asks for frames **by name**, so a new skin uses the ghost's frame names. Names it leaves
 out fall back to `fallback`. `fps` sets the speed of `idle`, `walk`, `talk` and `sleep`.
 
+> **Adding animations needs code.** `PetWindow.cs` picks frames by these names with fixed counts
+> (for example 4 walk frames, 2 idle frames). Redrawing a frame or changing `fps` needs no code,
+> but a **new animation or extra frames** does: add the frames, add a line to `ANIMS` in
+> `tools/build-ghost-strips.py`, rebuild the strips, then change `PetWindow.cs`. Costumes without the
+> new strip show the plain ghost. Full how-to: the MaiFigure animation guide (from the project PM).
+
 | Animation | Frames (ghost) |
 |---|---|
 | idle | idle_01_up, idle_02_down, blink |
