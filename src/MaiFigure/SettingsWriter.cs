@@ -32,7 +32,7 @@ internal static class SettingsWriter
         ("bubble_outline", "Speech bubble style: true = dark outline (default), false = softer look without the outline."),
         ("typing_bounce", "The ghost bounces a little while you type. It only counts key presses, never which keys."),
         ("skin", "Which skin the pet wears: \"ghost\" (built in), or the name of a .maiskin file (or folder) in %APPDATA%\\MaiFigure\\skins."),
-        ("auto_costumes", "Wear a costume automatically while an app or game listed in its skin.json is running."),
+        ("auto_costumes", "Wear a costume automatically while an app or game listed in its skin.json is the app in front."),
         ("reminders", "Repeating reminders. Set \"enabled\": false to turn one off, or add your own.\n" +
                       "A reminder waits if you're away from the PC, and pops up when you're back."),
     };

@@ -65,7 +65,7 @@ Mark anything that sounds wrong and send it back; fixes go into those files.
 | 55 | Folder | フォルダー | 資料夾 | 文件夹 |
 | 56 | Add .maiskin files to the skins folder | .maiskin ファイルを skins フォルダーに入れてください | 把 .maiskin 檔案放進 skins 資料夾 | 把 .maiskin 文件放进 skins 文件夹 |
 | 57 | Costumes for games and apps | ゲームやアプリ用の衣装 | 遊戲和程式專屬服裝 | 游戏和程序专属服装 |
-| 58 | Worn while a game or app in its skin.json runs | skin.json に書かれたゲームやアプリの起動中に着ます | skin.json 列出的遊戲或程式執行時會穿上 | skin.json 列出的游戏或程序运行时会穿上 |
+| 58 | Worn while its game or app is in front | そのゲームやアプリを使っている間だけ着ます | 使用該遊戲或程式時才會穿上 | 使用该游戏或程序时才会穿上 |
 | 59 | Ghost | ゴースト | 小幽靈 | 小幽灵 |
 | 60 | Talking | 会話 | 說話 | 说话 |
 | 61 | Quiet mode | おとなしいモード | 安靜模式 | 安静模式 |

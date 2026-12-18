@@ -13,6 +13,6 @@
     "drag": { "strip": "drag.png", "frames": ["held_dragged", "falling", "landing_squash", "wall_splat", "ground_splat"], "fps": 0, "loop": false },
     "walk_front": { "strip": "walk_front.png", "frames": ["walk_01", "walk_02", "walk_03", "walk_04"], "fps": 6, "loop": true }
   },
-  // Worn automatically while Arknights: Endfield runs (Settings > Behaviour > Costumes for games and apps).
+  // Worn while Arknights: Endfield is the app in front (Settings > Behaviour > Costumes for games and apps).
   "apps": ["game:endfield"]
 }

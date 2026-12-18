@@ -55,7 +55,7 @@
   // Which skin the pet wears: "ghost" (built in), or the name of a .maiskin file (or folder) in %APPDATA%\MaiFigure\skins.
   "skin": "ghost",
 
-  // Wear a costume automatically while an app or game listed in its skin.json is running.
+  // Wear a costume automatically while an app or game listed in its skin.json is the app in front.
   "auto_costumes": true,
 
   // Repeating reminders. Set "enabled": false to turn one off, or add your own.

@@ -180,7 +180,7 @@ internal static class L
         ["Folder"] = new[] { "フォルダー", "資料夾", "文件夹" },
         ["Add .maiskin files to the skins folder"] = new[] { ".maiskin ファイルを skins フォルダーに入れてください", "把 .maiskin 檔案放進 skins 資料夾", "把 .maiskin 文件放进 skins 文件夹" },
         ["Costumes for games and apps"] = new[] { "ゲームやアプリ用の衣装", "遊戲和程式專屬服裝", "游戏和程序专属服装" },
-        ["Worn while a game or app in its skin.json runs"] = new[] { "skin.json に書かれたゲームやアプリの起動中に着ます", "skin.json 列出的遊戲或程式執行時會穿上", "skin.json 列出的游戏或程序运行时会穿上" },
+        ["Worn while its game or app is in front"] = new[] { "そのゲームやアプリを使っている間だけ着ます", "使用該遊戲或程式時才會穿上", "使用该游戏或程序时才会穿上" },
         ["Ghost"] = new[] { "ゴースト", "小幽靈", "小幽灵" },
         // chat
         ["Talking"] = new[] { "会話", "說話", "说话" },

@@ -1,6 +1,6 @@
 # Skins and costumes
 
-A **skin** is a character. Built in: the ghost, and the **Endfield** costume (worn while Arknights: Endfield runs). `tests/skins/red-scarf` is a small test costume to copy. A **costume** is a skin with `"base"`: it redraws only some strips,
+A **skin** is a character. Built in: the ghost, and the **Endfield** costume (worn while Arknights: Endfield is in front). `tests/skins/red-scarf` is a small test costume to copy. A **costume** is a skin with `"base"`: it redraws only some strips,
 and everything else comes from the base skin.
 
 ## Files
@@ -29,7 +29,7 @@ my-skin/
   "anims": {
     "walk": { "strip": "walk.png", "frames": ["walkR_01", "walkR_02", "walkR_03", "walkR_04"], "fps": 6, "loop": true }
   },
-  "apps": ["game:league", "spotify"] // wear it while one of these runs (process name, or game:<id>)
+  "apps": ["game:league", "spotify"] // wear it while one of these is the app in front (process name, or game:<id>)
 }
 ```
 

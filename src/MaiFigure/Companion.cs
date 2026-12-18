@@ -40,8 +40,7 @@ internal sealed class Companion : IDisposable
     public string[] LanguageCodes() => _store.LanguageCodes();
 
     private List<Skin> _skins = new();
-    private Skin? _costumeFor;          // costume worn because its app is running
-    private double _nextCostumeCheck;
+    private Skin? _costumeFor;          // costume worn because its app is in front
     private bool _inGame;               // a known game itself (not its lobby) is in front
 
     /// <summary>Every skin and costume that can be picked (built-in first). Reads the skins folder again.</summary>
@@ -55,7 +54,7 @@ internal sealed class Companion : IDisposable
 
     public string SkinsFolder => SkinLibrary.Folder;
 
-    /// <summary>The chosen skin, unless a costume is due because its app or game is running.</summary>
+    /// <summary>The chosen skin, unless a costume is due because its app or game is in front.</summary>
     private void UpdateSkin()
     {
         var s = _store.Settings;
@@ -63,21 +62,20 @@ internal sealed class Companion : IDisposable
         _pet.Skin = s.AutoCostumes && _costumeFor != null ? _costumeFor : chosen;
     }
 
-    /// <summary>Every few seconds: is an app from a costume's "apps" list running? Reads process names only.</summary>
-    private void CheckCostumes(double now)
+    /// <summary>
+    /// Wears a costume only while one of its apps is the app in front, and takes it off when you
+    /// switch away. Uses the foreground app name the watcher already reads, so it costs nothing extra.
+    /// </summary>
+    private void CheckCostumes()
     {
-        if (now < _nextCostumeCheck) return;
-        _nextCostumeCheck = now + 10;
         Skin? want = null;
-        var withApps = _skins.Where(k => k.Def.Apps.Count > 0).ToList();
-        if (_store.Settings.AutoCostumes && withApps.Count > 0)
-        {
-            var running = Native.RunningProcessNames();
-            want = withApps.FirstOrDefault(k => k.Def.Apps.Any(a => running.Any(r => Games.AppMatches(a, r))));
-        }
+        string app = _fg.App;
+        if (_store.Settings.AutoCostumes && app.Length > 0 && app != "maifigure")
+            want = _skins.FirstOrDefault(k => k.Def.Apps.Any(a => Games.AppMatches(a, app)));
+        else if (app == "maifigure") want = _costumeFor; // our own settings window: keep what it wears
         if (ReferenceEquals(want, _costumeFor)) return;
         _costumeFor = want;
-        Log.Write(want != null ? $"Wearing costume '{want.Id}': its app is running" : "Costume off: its app closed");
+        Log.Write(want != null ? $"Wearing costume '{want.Id}': {app} is in front" : "Costume off");
         UpdateSkin();
     }
 
@@ -192,9 +190,9 @@ internal sealed class Companion : IDisposable
 
         bool appChanged = _fg.Poll(_pet.IsHandleCreated ? _pet.Handle : IntPtr.Zero);
         HandleFullscreen();
-        CheckCostumes(now);
         if (appChanged)
         {
+            CheckCostumes();
             // No keyboard hook at all while a game itself is in front, to stay out of anti-cheat's way.
             _inGame = Games.Match(_fg.App).inGame;
             _keys.Enabled = _store.Settings.TypingBounce && !_inGame;

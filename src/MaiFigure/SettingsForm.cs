@@ -300,7 +300,7 @@ internal sealed class SettingsForm : Form
         var skins = new RoundButton { Text = L.T("Folder"), Size = new Size(64, 26) };
         skins.Click += (_, _) => _host.OpenSkinsFolder();
         AddRow(p, L.T("Skin"), L.T("Add .maiskin files to the skins folder"), skins, _skin);
-        AddRow(p, L.T("Costumes for games and apps"), L.T("Worn while a game or app in its skin.json runs"), _costumes);
+        AddRow(p, L.T("Costumes for games and apps"), L.T("Worn while its game or app is in front"), _costumes);
 
         _skin.DrawItem += DrawComboItem;
         _skin.SelectedIndexChanged += (_, _) => Edit(s => s.Skin = (_skin.SelectedItem as string) ?? SkinLibrary.DefaultId);
