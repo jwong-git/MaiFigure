@@ -16,6 +16,7 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
 - After 2 minutes without keyboard or mouse input it gets drowsy, yawns and falls asleep (with a Zzz), then wakes up when you come back.
 - Drag it and drop it gently, or **throw** it: it spins in the air, splats against the screen edge (stars and bonk lines) or the floor (dust), and then gets **angry** (vein mark and steam). Throw it 3 times in a minute and it **sulks** with its back turned for a few seconds.
 - Click it and it hops and says something. Shake it and it gets dizzy.
+- Now and then it jumps (random height) or makes a face on its own: wave, surprised, thinking, sad, dizzy. Turn it off in Settings > Behaviour.
 - **Typing bounce**: it bounces a little as you type. It only counts key presses, never which keys. Turn it off in the menu or in settings.
 - Expressions: it waves hello, looks surprised at your apps, thinks over reminders, and gets a little sad if you ignore it for 45 minutes.
 - **Speech bubbles** with preset lines: greetings, click replies, idle thoughts.

@@ -91,7 +91,7 @@ internal static class SelfTest
             form.Close();
         }
         // Bubbles in this theme, outlined and soft, on a neutral desktop blue.
-        var bubbles = new Bitmap(620, 160);
+        var bubbles = new Bitmap(900, 170);
         using (var g = Graphics.FromImage(bubbles))
         {
             g.Clear(Color.FromArgb(58, 108, 165));
