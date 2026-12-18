@@ -172,12 +172,22 @@ internal sealed class SettingsForm : Form
     /// </summary>
     private static Font Fnt(float size, bool bold = false) => L.Font(size, bold);
 
+    private static string? Informational() => typeof(SettingsForm).Assembly
+        .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+        .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion;
+
+    /// <summary>Short commit the exe was built from (for bug reports), or "" for local builds.</summary>
+    private static string Commit()
+    {
+        string? info = Informational();
+        int plus = info?.IndexOf('+') ?? -1;
+        return plus < 0 ? "" : info![(plus + 1)..][..Math.Min(7, info.Length - plus - 1)];
+    }
+
     private static string Version()
     {
-        // e.g. "1.1.0" or "1.1.0-beta.42" (the build adds "+<commit>", which is cut off here).
-        var info = typeof(SettingsForm).Assembly
-            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
-            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion;
+        // e.g. "1.1.0" or "1.1.0-beta" (the build adds "+<commit>", shown separately on About).
+        var info = Informational();
         if (!string.IsNullOrEmpty(info)) return info.Split('+')[0];
         var v = typeof(SettingsForm).Assembly.GetName().Version;
         return v == null ? "?" : $"{v.Major}.{v.Minor}.{v.Build}";
@@ -416,7 +426,8 @@ internal sealed class SettingsForm : Form
     private Panel About()
     {
         var p = new Page(L.T("About"));
-        AddRow(p, L.T("Version"), null, new Label { Text = "v" + Version(), Tag = "text", AutoSize = true });
+        string commit = Commit();
+        AddRow(p, L.T("Version"), commit.Length > 0 ? L.F("Build {0}", commit) : null, new Label { Text = "v" + Version(), Tag = "text", AutoSize = true });
         var bring = new RoundButton { Text = L.T("Bring back"), Size = new Size(100, 26) };
         bring.Click += (_, _) => _host.BringBack();
         AddRow(p, L.T("Ghost wandered off-screen?"), null, bring);

@@ -196,6 +196,7 @@ internal static class L
         ["sad"] = new[] { "かなしい", "傷心", "伤心" },
         ["happy_clicked"] = new[] { "よろこぶ", "開心", "开心" },
         // about
+        ["Build {0}"] = new[] { "ビルド {0}", "建置 {0}", "构建 {0}" },
         ["Version"] = new[] { "バージョン", "版本", "版本" },
         ["Ghost wandered off-screen?"] = new[] { "おばけが画面の外に行っちゃった？", "小幽靈走出螢幕了？", "小幽灵走出屏幕了？" },
         ["Bring back"] = new[] { "呼び戻す", "叫回來", "叫回来" },
