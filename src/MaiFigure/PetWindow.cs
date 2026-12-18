@@ -587,7 +587,9 @@ internal sealed class PetWindow : Form
         if (_rng.NextDouble() < 0.5)
         {
             // px/s up. With gravity 2600 that is about 80 to 300 px high (the ghost is 140 px).
-            Jump(now, 650 + _rng.NextDouble() * 600);
+            // Straight up, or sideways to the left or right (Jerry). Edges bounce it back gently.
+            double side = _rng.Next(3) switch { 0 => 0, 1 => -1, _ => 1 };
+            Jump(now, 650 + _rng.NextDouble() * 600, side * (180 + _rng.NextDouble() * 220));
             return;
         }
         string mood = Moods[_rng.Next(Moods.Length)];
@@ -597,10 +599,12 @@ internal sealed class PetWindow : Form
         if (mood == "surprised") Jump(now, 420);          // startled hop
     }
 
-    private void Jump(double now, double speed)
+    private void Jump(double now, double speed, double sideways = 0)
     {
-        _vy = -speed * (_sprites!.Size / (double)BaseSize);
-        _vx = 0;
+        double scale = _sprites!.Size / (double)BaseSize;
+        _vy = -speed * scale;
+        _vx = Math.Clamp(sideways * scale, -WallHitSpeed * 0.8, WallHitSpeed * 0.8); // under WallHitSpeed, so a wall bounces it instead of a splat
+        if (sideways != 0) _facingLeft = sideways < 0;
         _thrown = false;
         _mode = Mode.Falling;
         if (_moodFrame == null || now >= _moodUntil) _happyUntil = now + Math.Min(0.9, speed / 900);
