@@ -30,7 +30,7 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
 
 ### Branches and testing
 
-- `beta`: new, unreleased work. Every push builds on GitHub Actions (Settings > About shows `v1.1.0-beta` and the build's commit).
+- `beta`: new, unreleased work. Every push builds on GitHub Actions (Settings > About shows e.g. `v1.1.0-beta.3`: the number counts beta builds since the version went up, plus the build's commit).
 - `main`: approved work only. Releases are made from `main`.
 - To try the newest beta without clicking through GitHub: install the GitHub CLI once (`winget install GitHub.cli`, then `gh auth login`), then right-click `tools/get-beta.ps1` > **Run with PowerShell**. It downloads the newest beta build to `%LOCALAPPDATA%\MaiFigure\app`, closes the old ghost and starts the new one. Settings and lines are kept.
 

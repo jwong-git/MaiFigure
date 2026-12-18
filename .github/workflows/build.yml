@@ -17,18 +17,31 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Version suffix (beta.N, counted from the last version bump)
+        shell: bash
+        run: |
+          if [ "${{ github.ref_name }}" = "beta" ]; then
+            base=$(git log -1 --format=%H -G'<VersionPrefix>' -- src/MaiFigure/MaiFigure.csproj)
+            n=$(( $(git rev-list --count "$base"..HEAD) + 1 ))
+            echo "VERSION_ARGS=-p:VersionSuffix=beta.$n" >> "$GITHUB_ENV"
+            echo "::notice title=Version::beta.$n"
+          else
+            echo "VERSION_ARGS=" >> "$GITHUB_ENV"
+          fi
 
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
       - name: Publish small exe (needs .NET 10 Desktop Runtime)
-        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish/small ${{ github.ref_name == 'beta' && '-p:VersionSuffix=beta' || '' }}
+        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish/small ${{ env.VERSION_ARGS }}
 
       - name: Publish standalone exe (no install needed)
         # Not compressed on purpose: compression made the app unpack itself into RAM (+40 MB).
         # The download is a zip either way, so it stays about the same size.
-        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -o publish/standalone ${{ github.ref_name == 'beta' && '-p:VersionSuffix=beta' || '' }}
+        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -o publish/standalone ${{ env.VERSION_ARGS }}
 
       - name: Self-test - render code-drawn graphics
         shell: pwsh
@@ -101,11 +114,24 @@ jobs:
           - { theme: dark, lang: zh-Hans }
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Version suffix (beta.N, counted from the last version bump)
+        shell: bash
+        run: |
+          if [ "${{ github.ref_name }}" = "beta" ]; then
+            base=$(git log -1 --format=%H -G'<VersionPrefix>' -- src/MaiFigure/MaiFigure.csproj)
+            n=$(( $(git rev-list --count "$base"..HEAD) + 1 ))
+            echo "VERSION_ARGS=-p:VersionSuffix=beta.$n" >> "$GITHUB_ENV"
+            echo "::notice title=Version::beta.$n"
+          else
+            echo "VERSION_ARGS=" >> "$GITHUB_ENV"
+          fi
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
       - name: Publish
-        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish/small ${{ github.ref_name == 'beta' && '-p:VersionSuffix=beta' || '' }}
+        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish/small ${{ env.VERSION_ARGS }}
       - name: Render the settings window
         shell: pwsh
         run: |
