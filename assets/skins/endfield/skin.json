@@ -1,0 +1,18 @@
+{
+  "name": "Endfield",
+  "base": "ghost",
+  "author": "MaiFigure",
+  // The ghost in an original Endfield-inspired visor. Same frame names and order as the ghost.
+  "anims": {
+    "idle": { "strip": "idle.png", "frames": ["idle_01_up", "idle_02_down", "blink"], "fps": 1.67, "loop": true },
+    "walk": { "strip": "walk.png", "frames": ["walkR_01", "walkR_02", "walkR_03", "walkR_04"], "fps": 6, "loop": true },
+    "talk": { "strip": "talk.png", "frames": ["talking_01", "talking_02"], "fps": 6, "loop": true },
+    "sleep": { "strip": "sleep.png", "frames": ["drowsy", "yawn", "sleeping_01", "sleeping_02", "wake_up"], "fps": 1.1, "loop": true },
+    "moods": { "strip": "moods.png", "frames": ["happy_clicked", "surprised", "sad", "thinking", "wave", "dizzy"], "fps": 0, "loop": false },
+    "angry": { "strip": "angry.png", "frames": ["angry_01", "angry_02", "sulk_back_01", "sulk_back_02"], "fps": 4, "loop": true },
+    "drag": { "strip": "drag.png", "frames": ["held_dragged", "falling", "landing_squash", "wall_splat", "ground_splat"], "fps": 0, "loop": false },
+    "walk_front": { "strip": "walk_front.png", "frames": ["walk_01", "walk_02", "walk_03", "walk_04"], "fps": 6, "loop": true }
+  },
+  // Worn automatically while Arknights: Endfield runs (Settings > Behaviour > Costumes for games and apps).
+  "apps": ["game:endfield"]
+}

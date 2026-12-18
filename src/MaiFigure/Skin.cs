@@ -105,7 +105,7 @@ internal static class SkinLibrary
     /// <summary>The built-in ghost, always there.</summary>
     public static Skin Ghost => _ghost ??= LoadBuiltIn(DefaultId)!;
 
-    private static readonly string[] BuiltInIds = { "ghost" };
+    private static readonly string[] BuiltInIds = { "ghost", "endfield" };
 
     /// <summary>Built-in skins first, then the user's. A skin that can't be read is logged and skipped.</summary>
     public static List<Skin> LoadAll()

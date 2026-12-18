@@ -10,7 +10,9 @@ frame i starts at x = i * 256, and the character stands on row 214 (the baseline
 Works with a transparent background, or with a plain one (white, grey, a colour): the colour in
 the corners is taken as the background and removed from the edges inwards, so white inside the
 character stays. Poses are found by the empty space between them, read left to right, top to
-bottom. Every pose gets the same scale, so sizes stay consistent from frame to frame.
+bottom. Every pose gets the same scale, so sizes stay consistent from frame to frame. The scale
+comes from the typical (median) pose width, so one wide pose such as a ground splat doesn't
+shrink the others; a pose that would then be too wide or tall for the cell makes the scale smaller.
 Needs Pillow and numpy.
 """
 import argparse
@@ -84,8 +86,9 @@ def main():
     ap.add_argument("input")
     ap.add_argument("output")
     ap.add_argument("--count", type=int, help="poses expected; stops with an error if a different number is found")
-    ap.add_argument("--width", type=int, default=226, help="width of the widest pose in the cell (default 226, like the ghost)")
-    ap.add_argument("--height", type=int, default=205, help="height limit above the baseline (default 205)")
+    ap.add_argument("--width", type=int, default=226, help="width of a typical (median) pose in the cell (default 226, like the ghost)")
+    ap.add_argument("--max-width", type=int, default=250, help="no pose wider than this (default 250 of the 256 px cell)")
+    ap.add_argument("--height", type=int, default=210, help="height limit above the baseline (default 210)")
     ap.add_argument("--tolerance", type=int, default=40, help="how close to the corner colour counts as background")
     ap.add_argument("--preview", help="also write a preview with the cell borders and the baseline")
     args = ap.parse_args()
@@ -100,9 +103,10 @@ def main():
                  "Leave more space between poses, or change --tolerance.")
 
     src = Image.fromarray(a, "RGBA")
-    max_w = max(c[2] - c[0] for c in cells)
+    widths = sorted(c[2] - c[0] for c in cells)
+    median_w = widths[len(widths) // 2]
     max_h = max(c[3] - c[1] for c in cells)
-    scale = min(args.width / max_w, args.height / max_h)
+    scale = min(args.width / median_w, args.max_width / widths[-1], args.height / max_h)
 
     strip = Image.new("RGBA", (CELL * len(cells), CELL), (0, 0, 0, 0))
     for i, (x0, y0, x1, y1) in enumerate(cells):

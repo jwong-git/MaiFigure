@@ -60,6 +60,13 @@ internal static class SelfTest
             tiles.Add(("scarf walk", Compose(scarfSprites, "walkR_02", null)));
             tiles.Add(("scarf idle = ghost", Compose(scarfSprites, "idle_01_up", null)));
         }
+        var endfield = SkinLibrary.LoadAll().FirstOrDefault(k => k.Id == "endfield");
+        if (endfield != null)
+        {
+            using var ef = new SpriteSet(140, endfield);
+            tiles.Add(("endfield walk", Compose(ef, "walkR_02", null)));
+            tiles.Add(("endfield wall hit", Compose(ef, "wall_splat", null)));
+        }
         using (var big = new SpriteSet(320))
         {
             string last = "";

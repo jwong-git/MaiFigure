@@ -1,6 +1,6 @@
 # Skins and costumes
 
-A **skin** is a character (the ghost is built in; `tests/skins/red-scarf` is a test costume to copy). A **costume** is a skin with `"base"`: it redraws only some strips,
+A **skin** is a character. Built in: the ghost, and the **Endfield** costume (worn while Arknights: Endfield runs). `tests/skins/red-scarf` is a small test costume to copy. A **costume** is a skin with `"base"`: it redraws only some strips,
 and everything else comes from the base skin.
 
 ## Files
@@ -63,6 +63,9 @@ python3 tools/slice-strip.py chatgpt.png walk.png --count 4 --preview walk_previ
 
 It removes a plain background, finds each pose by the space around it (a row or a grid, read
 left to right, top to bottom), scales all poses by the same amount and puts them on the baseline.
+The scale makes the typical (median) pose 226 px wide like the ghost (`--width`), but no pose wider
+than 250 px (`--max-width`) or taller than 210 px (`--height`), so a wide ground splat no longer
+shrinks the whole strip.
 
 ## Memory
 

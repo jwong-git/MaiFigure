@@ -83,6 +83,6 @@ dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:Pub
 | `src/MaiFigure/Games.cs` | The games it spots by process name |
 | `src/MaiFigure/Canvas.cs`, `Native.cs` | The transparent layered window |
 | `assets/defaults/` | Default settings and lines, copied to `%APPDATA%` on first run |
-| `assets/skins/` | The built-in ghost skin (8 strips). `tests/skins/red-scarf` is a test costume, not shipped. See [docs/skins.md](docs/skins.md) |
+| `assets/skins/` | Built-in skins: the ghost (8 strips) and the Endfield costume. `tests/skins/red-scarf` is a test costume, not shipped. See [docs/skins.md](docs/skins.md) |
 | `assets/frames/` | The ghost's single frames, the source for its strips (`tools/build-ghost-strips.py`) |
 | `tools/` | `get-beta.ps1`, `slice-strip.py`, `pack-skin.py`, CI helpers, translation export |
