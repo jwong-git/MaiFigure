@@ -25,7 +25,7 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
 - **Settings window** (tray > Settings...): General, Behaviour, Chat, Reminders and About pages, with Save/Cancel. Add, edit and test reminders there.
 - **Languages**: English, 日本語, 繁體中文 and 简体中文 for the settings window, tray menu and everything the ghost says (Settings > General > Language). All strings side by side for review: [docs/translations.md](docs/translations.md).
 - **Light, dark or follow Windows** theme for the settings window, speech bubbles and tray menu. The ghost itself never changes.
-- Right-click it, or use the tray icon, for Hide, Say something, Nap now, Walk around, Reminders, Quiet mode, Typing bounce, Start with Windows, Edit lines, Edit settings, Bring back and Quit. The toggles are saved to settings.json, so they stick after a restart.
+- Right-click it, or use the tray icon, for Hide, Say something, Nap now, Settings, Bring back to screen and Quit. Everything else is in Settings and is saved to settings.json.
 
 ### Share it with friends
 
