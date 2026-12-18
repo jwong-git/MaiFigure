@@ -166,11 +166,19 @@ internal sealed class SettingsForm : Form
         _content.Controls.Add(_strip);
     }
 
-    /// <summary>A font at the window's zoom (layout is scaled by AutoScale; fonts are not).</summary>
-    private static Font Fnt(float size, bool bold = false) => L.Font(size * Ui.Zoom, bold);
+    /// <summary>
+    /// Fonts stay at their design size (Jerry, v1.1: 25% bigger text was too big). Only the window
+    /// and its layout are zoomed.
+    /// </summary>
+    private static Font Fnt(float size, bool bold = false) => L.Font(size, bold);
 
     private static string Version()
     {
+        // e.g. "1.1.0" or "1.1.0-beta.42" (the build adds "+<commit>", which is cut off here).
+        var info = typeof(SettingsForm).Assembly
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion;
+        if (!string.IsNullOrEmpty(info)) return info.Split('+')[0];
         var v = typeof(SettingsForm).Assembly.GetName().Version;
         return v == null ? "?" : $"{v.Major}.{v.Minor}.{v.Build}";
     }

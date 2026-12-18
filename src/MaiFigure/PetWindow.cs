@@ -88,9 +88,9 @@ internal sealed class PetWindow : Form
     /// <summary>Random jumps and moods now and then (settings: random_actions).</summary>
     public bool RandomActions { get; set; } = true;
 
-    private static readonly string[] Moods = { "wave", "surprised", "thinking", "sad", "dizzy" };
+    private static readonly string[] Moods = { "wave", "surprised", "thinking" }; // Jerry: no sad or dizzy at random
     private string? _moodFrame;
-    private double _moodUntil, _nextAction = 15;
+    private double _moodUntil, _nextAction = 8;
 
     /// <summary>Seconds without keyboard/mouse input before napping.</summary>
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -565,7 +565,7 @@ internal sealed class PetWindow : Form
                         && now >= _groundSplatUntil && now >= _turnBackUntil && now >= _landUntil;
             if (now >= _nextAction)
             {
-                _nextAction = now + 20 + _rng.NextDouble() * 40; // every 20-60 s
+                _nextAction = now + 8 + _rng.NextDouble() * 12; // every 8-20 s
                 if (RandomActions && calm) { RandomAction(now); return; }
             }
             if (WalkingEnabled && now > _modeUntil && calm)
@@ -580,17 +580,17 @@ internal sealed class PetWindow : Form
     /// <summary>A little jump of random height, or a mood face for a moment.</summary>
     private void RandomAction(double now)
     {
-        if (_rng.NextDouble() < 0.4)
+        if (_rng.NextDouble() < 0.5)
         {
-            Jump(now, 300 + _rng.NextDouble() * 500); // px/s up: a small hop to a big jump
+            // px/s up. With gravity 2600 that is about 80 to 300 px high (the ghost is 140 px).
+            Jump(now, 650 + _rng.NextDouble() * 600);
             return;
         }
         string mood = Moods[_rng.Next(Moods.Length)];
         if (!_sprites!.Has(mood)) return;
         _moodFrame = mood;
         _moodUntil = now + 1.4 + _rng.NextDouble() * 1.2;
-        if (mood == "surprised") Jump(now, 260);          // startled hop
-        if (mood == "dizzy") _effects.Dizzy(now);
+        if (mood == "surprised") Jump(now, 420);          // startled hop
     }
 
     private void Jump(double now, double speed)

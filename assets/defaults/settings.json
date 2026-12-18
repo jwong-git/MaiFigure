@@ -13,7 +13,7 @@
   // Let the ghost wander along the taskbar.
   "walk_enabled": true,
 
-  // Now and then the ghost jumps or makes a face (wave, surprised, thinking, sad, dizzy).
+  // Now and then the ghost jumps or makes a face (wave, surprised, thinking).
   "random_actions": true,
 
   // Show the reminders listed at the bottom.

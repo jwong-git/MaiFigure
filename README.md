@@ -16,7 +16,7 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
 - After 2 minutes without keyboard or mouse input it gets drowsy, yawns and falls asleep (with a Zzz), then wakes up when you come back.
 - Drag it and drop it gently, or **throw** it: it spins in the air, splats against the screen edge (stars and bonk lines) or the floor (dust), and then gets **angry** (vein mark and steam). Throw it 3 times in a minute and it **sulks** with its back turned for a few seconds.
 - Click it and it hops and says something. Shake it and it gets dizzy.
-- Now and then it jumps (random height) or makes a face on its own: wave, surprised, thinking, sad, dizzy. Turn it off in Settings > Behaviour.
+- Now and then it jumps (random height) or makes a face on its own: wave, surprised or thinking. Turn it off in Settings > Behaviour.
 - **Typing bounce**: it bounces a little as you type. It only counts key presses, never which keys. Turn it off in the menu or in settings.
 - Expressions: it waves hello, looks surprised at your apps, thinks over reminders, and gets a little sad if you ignore it for 45 minutes.
 - **Speech bubbles** with preset lines: greetings, click replies, idle thoughts.
@@ -27,6 +27,12 @@ A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
 - **Languages**: English, 日本語, 繁體中文 and 简体中文 for the settings window, tray menu and everything the ghost says (Settings > General > Language). All strings side by side for review: [docs/translations.md](docs/translations.md).
 - **Light, dark or follow Windows** theme for the settings window, speech bubbles and tray menu. The ghost itself never changes.
 - Right-click it, or use the tray icon, for Hide, Say something, Nap now, Settings, Bring back to screen and Quit. Everything else is in Settings and is saved to settings.json.
+
+### Branches and testing
+
+- `beta`: new, unreleased work. Every push builds on GitHub Actions (version shows as e.g. `1.1.0-beta.42` in Settings > About).
+- `main`: approved work only. Releases are made from `main`.
+- To try the newest beta without clicking through GitHub: install the GitHub CLI once (`winget install GitHub.cli`, then `gh auth login`), then right-click `tools/get-beta.ps1` > **Run with PowerShell**. It downloads the newest beta build to `%LOCALAPPDATA%\MaiFigure\app`, closes the old ghost and starts the new one. Settings and lines are kept.
 
 ### Share it with friends
 

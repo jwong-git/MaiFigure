@@ -23,12 +23,12 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Publish small exe (needs .NET 10 Desktop Runtime)
-        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish/small
+        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish/small ${{ github.ref_name == 'beta' && format('-p:VersionSuffix=beta.{0}', github.run_number) || '' }}
 
       - name: Publish standalone exe (no install needed)
         # Not compressed on purpose: compression made the app unpack itself into RAM (+40 MB).
         # The download is a zip either way, so it stays about the same size.
-        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -o publish/standalone
+        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -o publish/standalone ${{ github.ref_name == 'beta' && format('-p:VersionSuffix=beta.{0}', github.run_number) || '' }}
 
       - name: Self-test - render code-drawn graphics
         shell: pwsh
@@ -105,7 +105,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Publish
-        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish/small
+        run: dotnet publish src/MaiFigure -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish/small ${{ github.ref_name == 'beta' && format('-p:VersionSuffix=beta.{0}', github.run_number) || '' }}
       - name: Render the settings window
         shell: pwsh
         run: |
