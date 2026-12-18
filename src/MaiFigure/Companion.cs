@@ -72,12 +72,7 @@ internal sealed class Companion : IDisposable
         var withApps = _skins.Where(k => k.Def.Apps.Count > 0).ToList();
         if (_store.Settings.AutoCostumes && withApps.Count > 0)
         {
-            var running = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var p in System.Diagnostics.Process.GetProcesses())
-            {
-                try { running.Add(p.ProcessName); } catch { }
-                p.Dispose();
-            }
+            var running = Native.RunningProcessNames();
             want = withApps.FirstOrDefault(k => k.Def.Apps.Any(a => running.Any(r => Games.AppMatches(a, r))));
         }
         if (ReferenceEquals(want, _costumeFor)) return;
