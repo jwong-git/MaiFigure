@@ -18,10 +18,13 @@ internal static class Games
         new("endfield", "Arknights: Endfield",
             new[] { "endfield" }, Array.Empty<string>()),   // Endfield.exe (seen in crash reports); its launcher is a generic Launcher.exe: not matched
         new("infinitynikki", "Infinity Nikki",
-            new[] { "x6game-win64-shipping", "x6game" }, Array.Empty<string>()),   // Unreal game "X6Game" (crash dialog "UE-X6Game"); NOT confirmed on a PC yet. Its launcher is a generic launcher.exe: not matched
+            new[] { "x6game-win64-shipping", "x6game", "infinitynikki" }, Array.Empty<string>()),   // Unreal game "X6Game" (crash dialog "UE-X6Game"); NOT confirmed on a PC yet. Its launcher is a generic launcher.exe: not matched
         new("league", "League of Legends",
             new[] { "league of legends" }, new[] { "leagueclient", "leagueclientux", "riotclientservices", "riotclientux" }),
     };
+
+    /// <summary>Extra process names per game id, from settings.json "game_names" (for a PC where a game's name differs).</summary>
+    public static Dictionary<string, string[]>? Extra { get; set; }
 
     /// <summary>The game an app belongs to, and whether it's the game itself (not its lobby or launcher).</summary>
     public static (Game? game, bool inGame) Match(string app)
@@ -29,6 +32,10 @@ internal static class Games
         if (string.IsNullOrEmpty(app)) return (null, false);
         foreach (var g in All)
         {
+            if (Extra != null && Extra.TryGetValue(g.Id, out var more) && more != null
+                && more.Any(n => n.Equals(app, StringComparison.OrdinalIgnoreCase)
+                              || n.Equals(app + ".exe", StringComparison.OrdinalIgnoreCase)))
+                return (g, true);
             if (g.InGame.Contains(app, StringComparer.OrdinalIgnoreCase)) return (g, true);
             if (g.Lobby.Contains(app, StringComparer.OrdinalIgnoreCase)) return (g, false);
         }

@@ -32,3 +32,7 @@ FOR TINKERERS
 Settings and lines live in %APPDATA%\MaiFigure (paste that into the Explorer
 address bar). Edit settings.json or lines.json in Notepad and save; the ghost
 picks up the change within a few seconds.
+
+Game not spotted (no costume)? Settings > About > Open log, switch to the
+game, find the line "App in front: <name>", and add that name to
+settings.json, e.g.  "game_names": { "infinitynikki": ["<name>"] }

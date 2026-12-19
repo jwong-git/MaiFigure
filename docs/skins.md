@@ -56,6 +56,8 @@ out fall back to `fallback`. `fps` sets the speed of `idle`, `walk`, `talk` and 
 
 Game ids for `apps`: `umamusume`, `endfield`, `infinitynikki`, `league` (see `src/MaiFigure/Games.cs`).
 
+**Game not spotted?** Open the log (Settings > About > Open log), switch to the game, and look for `App in front: <name>`. Add that name to settings.json, e.g. `"game_names": { "infinitynikki": ["<name>"] }`. Infinity Nikki's name is a guess (`x6game-win64-shipping`, `x6game` or `infinitynikki`): nobody has checked it on a PC yet. A user skin can also list a plain process name in `apps`.
+
 ## From ChatGPT to a strip
 
 ```

@@ -33,6 +33,9 @@ internal static class SettingsWriter
         ("typing_bounce", "The ghost bounces a little while you type. It only counts key presses, never which keys."),
         ("skin", "Which skin the pet wears: \"ghost\" (built in), or the name of a .maiskin file (or folder) in %APPDATA%\\MaiFigure\\skins."),
         ("auto_costumes", "Wear a costume automatically while an app or game listed in its skin.json is the app in front."),
+        ("game_names", "Extra app names for a game, if MaiFigure doesn't spot it on your PC. Game ids: umamusume, endfield,\n" +
+                       "infinitynikki, league. Example: { \"infinitynikki\": [\"x6game-win64-shipping\"] }. The log (Settings > About >\n" +
+                       "Open log) shows the name of each app you switch to: \"App in front: <name>\"."),
         ("reminders", "Repeating reminders. Set \"enabled\": false to turn one off, or add your own.\n" +
                       "A reminder waits if you're away from the PC, and pops up when you're back."),
     };

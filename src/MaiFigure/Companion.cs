@@ -140,12 +140,15 @@ internal sealed class Companion : IDisposable
         _pet.Say(lines[_rng.Next(lines.Count)], kind, frame);
     }
 
+    private readonly HashSet<string> _loggedApps = new(StringComparer.OrdinalIgnoreCase);
+
     private void ApplySettings(double now, bool fromDisk = false)
     {
         var s = _store.Settings;
         L.Set(s.Language);
         Theme.Set(s.Theme);
         _pet.SleepAfter = Math.Max(10, s.SleepAfterSeconds);
+        Games.Extra = s.GameNames;
         _pet.BubbleOutline = s.BubbleOutline;
         _pet.WalkingEnabled = s.WalkEnabled;
         _pet.RandomActions = s.RandomActions;
@@ -192,6 +195,8 @@ internal sealed class Companion : IDisposable
         HandleFullscreen();
         if (appChanged)
         {
+            // Each app name once per run, so a friend can find a game's real name in the log.
+            if (_fg.App.Length > 0 && _loggedApps.Add(_fg.App)) Log.Write("App in front: " + _fg.App);
             CheckCostumes();
             // No keyboard hook at all while a game itself is in front, to stay out of anti-cheat's way.
             _inGame = Games.Match(_fg.App).inGame;
