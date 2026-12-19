@@ -26,6 +26,7 @@
   "games": [
     { "game": "umamusume", "lines": ["Race day! Go for the win!", "Is your horse girl training hard?", "Don't spend all your carats at once!"], "frame": "surprised" },
     { "game": "endfield", "lines": ["Off to build factories again?", "Good luck out there, Endministrator!", "Remember to take breaks between missions."], "frame": "surprised" },
+    { "game": "infinitynikki", "lines": ["Dress-up time! Show me your outfit!", "Have fun exploring Miraland!", "That outfit looks amazing!"], "frame": "wave" },
     { "game": "league", "lines": ["Good luck on the Rift!", "One more game? Okay, just one.", "Stay calm, don't tilt!"], "frame": "wave" }
   ],
 

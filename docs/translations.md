@@ -168,6 +168,9 @@ Mark anything that sounds wrong and send it back; fixes go into those files.
 | game: endfield | Off to build factories again? | また工場づくり？ | 又要去蓋工廠了嗎？ | 又要去建工厂了吗？ |
 | game: endfield | Good luck out there, Endministrator! | 管理人、いってらっしゃい！ | 管理員，路上小心！ | 管理员，路上小心！ |
 | game: endfield | Remember to take breaks between missions. | 任務の合間に休憩してね。 | 任務之間記得休息一下。 | 任务之间记得休息一下。 |
+| game: infinitynikki | Dress-up time! Show me your outfit! | おしゃれタイム！コーデ見せて！ | 換裝時間！讓我看看你的搭配！ | 换装时间！让我看看你的搭配！ |
+| game: infinitynikki | Have fun exploring Miraland! | ミラランドの冒険、楽しんでね！ | 好好探索奇跡大陸吧！ | 好好探索奇迹大陆吧！ |
+| game: infinitynikki | That outfit looks amazing! | そのコーデ、すてき！ | 這套衣服好好看！ | 这套衣服好好看！ |
 | game: league | Good luck on the Rift! | サモナーズリフトでがんばって！ | 峽谷見！祝你好運！ | 峡谷见！祝你好运！ |
 | game: league | One more game? Okay, just one. | あと一戦？一戦だけだよ。 | 再一場？好吧，就一場。 | 再来一局？好吧，就一局。 |
 | game: league | Stay calm, don't tilt! | 落ち着いて、ティルトしないでね！ | 冷靜點，別上頭！ | 冷静点，别上头！ |

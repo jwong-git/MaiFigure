@@ -1,6 +1,6 @@
 # Skins and costumes
 
-A **skin** is a character. Built in: the ghost, and the **Endfield** costume (worn while Arknights: Endfield is in front) and the **Umamusume** costume (cap and ears, worn while Umamusume is in front). `tests/skins/red-scarf` is a small test costume to copy. A **costume** is a skin with `"base"`: it redraws only some strips,
+A **skin** is a character. Built in: the ghost, and the **Endfield** costume (worn while Arknights: Endfield is in front) the **Umamusume** costume (cap and ears, worn while Umamusume is in front) and the **Momo** costume (worn while Infinity Nikki is in front). `tests/skins/red-scarf` is a small test costume to copy. A **costume** is a skin with `"base"`: it redraws only some strips,
 and everything else comes from the base skin.
 
 ## Files
@@ -54,7 +54,7 @@ out fall back to `fallback`. `fps` sets the speed of `idle`, `walk`, `talk` and 
 | drag | held_dragged, falling, landing_squash, wall_splat, ground_splat |
 | walk_front | walk_01 … walk_04 |
 
-Game ids for `apps`: `umamusume`, `endfield`, `league` (see `src/MaiFigure/Games.cs`).
+Game ids for `apps`: `umamusume`, `endfield`, `infinitynikki`, `league` (see `src/MaiFigure/Games.cs`).
 
 ## From ChatGPT to a strip
 

@@ -17,6 +17,8 @@ internal static class Games
             new[] { "umamusume", "umamusumeprettyderby", "umamusumeprettyderby_jpn", "komoeumamusume" }, Array.Empty<string>()),
         new("endfield", "Arknights: Endfield",
             new[] { "endfield" }, Array.Empty<string>()),   // Endfield.exe (seen in crash reports); its launcher is a generic Launcher.exe: not matched
+        new("infinitynikki", "Infinity Nikki",
+            new[] { "x6game-win64-shipping", "x6game" }, Array.Empty<string>()),   // Unreal game "X6Game" (crash dialog "UE-X6Game"); NOT confirmed on a PC yet. Its launcher is a generic launcher.exe: not matched
         new("league", "League of Legends",
             new[] { "league of legends" }, new[] { "leagueclient", "leagueclientux", "riotclientservices", "riotclientux" }),
     };

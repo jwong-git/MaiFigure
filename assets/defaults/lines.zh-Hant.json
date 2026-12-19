@@ -20,6 +20,7 @@
   "games": [
     { "game": "umamusume", "lines": ["比賽日！衝啊，拿下勝利！", "你的馬娘有好好訓練嗎？", "鑽石不要一次花光喔！"], "frame": "surprised" },
     { "game": "endfield", "lines": ["又要去蓋工廠了嗎？", "管理員，路上小心！", "任務之間記得休息一下。"], "frame": "surprised" },
+    { "game": "infinitynikki", "lines": ["換裝時間！讓我看看你的搭配！", "好好探索奇跡大陸吧！", "這套衣服好好看！"], "frame": "wave" },
     { "game": "league", "lines": ["峽谷見！祝你好運！", "再一場？好吧，就一場。", "冷靜點，別上頭！"], "frame": "wave" }
   ],
 

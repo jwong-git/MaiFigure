@@ -75,6 +75,14 @@ internal static class SelfTest
             tiles.Add(("uma walk", Compose(us, "walkR_02", null)));
             tiles.Add(("uma wall hit", Compose(us, "wall_splat", null)));
         }
+        var momo = SkinLibrary.LoadAll().FirstOrDefault(k => k.Id == "momo");
+        if (momo != null)
+        {
+            using var ms = new SpriteSet(140, momo);
+            tiles.Add(("momo idle", Compose(ms, "idle_01_up", null)));
+            tiles.Add(("momo walk", Compose(ms, "walkR_02", null)));
+            tiles.Add(("momo wall hit", Compose(ms, "wall_splat", null)));
+        }
         using (var big = new SpriteSet(320))
         {
             string last = "";
