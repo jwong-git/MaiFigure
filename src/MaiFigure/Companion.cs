@@ -120,7 +120,12 @@ internal sealed class Companion : IDisposable
         _pet.ThrownHard += () => Say(_store.Lines.Thrown, BubbleKind.Say, _store.Lines.ThrownFrame ?? "dizzy");
         _pet.Shaken += () => Say(_store.Lines.Shaken.Count > 0 ? _store.Lines.Shaken : _store.Lines.Thrown, BubbleKind.Say, "dizzy");
         _pet.Touched += () => _ignoredSince = _pet.Now;
-        _pet.AngryOver += () => Say(_store.Lines.Angry, BubbleKind.Say, null);
+        _pet.AngryOver += () =>
+        {
+            var l = _store.Lines;
+            bool rare = l.AngryRare.Count > 0 && _rng.NextDouble() < Math.Clamp(l.AngryRareChance, 0, 1);
+            Say(rare ? l.AngryRare : l.Angry, BubbleKind.Say, null);
+        };
         _pet.SulkPoked += () => Say(_store.Lines.SulkPoked.Count > 0 ? _store.Lines.SulkPoked : new List<string> { "Hmph." }, BubbleKind.Say, null);
         _keys = new KeyboardHook(_pet.TypingPulse);
         _pet.WokeUp += () => { if (_rng.NextDouble() < 0.5) Say(_store.Lines.Wake, BubbleKind.Say, null); };

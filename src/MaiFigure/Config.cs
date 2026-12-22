@@ -25,6 +25,10 @@ internal sealed class LinesConfig
     public string? IgnoredFrame { get; set; }
     public List<string> Shaken { get; set; } = new();
     public List<string> Angry { get; set; } = new();
+    /// <summary>Easter egg: a rare line used instead of "angry" (only the Cantonese file has one).</summary>
+    public List<string> AngryRare { get; set; } = new();
+    /// <summary>Chance (0 to 1) that an angry outburst uses an "angry_rare" line.</summary>
+    public double AngryRareChance { get; set; } = 0.1;
     public List<string> SulkPoked { get; set; } = new();
     public List<AppReaction> Apps { get; set; } = new();
     /// <summary>Null when the file has no "games" section (older files): the built-in lines are used.</summary>
@@ -249,6 +253,7 @@ internal sealed class ConfigStore
         "6e206e1a6aa32065", "9f9c15525caf0f8d", "d641fb548aa71160",
         "2d44c753c4302625", "79deb1c9b99ea8dd", "adff79f8d6ce3c38",
         "21d4aafcef373abb", "64e7d212b5750097", "b5d8188cd7f89181",
+        "153bf173aa1f5ca6", // v1.4.0-beta.1 Cantonese, before the easter egg
     };
 
     private void UpgradeUntouchedLines()
