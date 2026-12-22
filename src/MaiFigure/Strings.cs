@@ -213,6 +213,14 @@ internal static class L
         ["Skins"] = new[] { "スキン", "外觀", "外观" },
         ["Default"] = new[] { "デフォルト", "預設", "默认" },
         ["Auto"] = new[] { "自動", "自動", "自动" },
+        // games and their costumes (Jerry 2026-12-22: Chinese names of each game)
+        ["Endfield"] = new[] { "エンドフィールド", "終末地", "终末地" },
+        ["Arknights: Endfield"] = new[] { "アークナイツ：エンドフィールド", "明日方舟：終末地", "明日方舟：终末地" },
+        ["Umamusume"] = new[] { "ウマ娘", "賽馬娘", "赛马娘" },
+        ["Umamusume: Pretty Derby"] = new[] { "ウマ娘 プリティーダービー", "賽馬娘 Pretty Derby", "赛马娘 Pretty Derby" },
+        ["Infinity Nikki"] = new[] { "インフィニティニキ", "無限暖暖", "无限暖暖" },
+        ["League"] = new[] { "LoL", "英雄聯盟", "英雄联盟" },
+        ["League of Legends"] = new[] { "リーグ・オブ・レジェンド", "英雄聯盟", "英雄联盟" },
         ["Coding"] = new[] { "コーディング", "寫程式", "写代码" },
         // chat
         ["Talking"] = new[] { "会話", "說話", "说话" },

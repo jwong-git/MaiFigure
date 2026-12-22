@@ -612,6 +612,7 @@ internal sealed class SettingsForm : Form
             {
                 Text = k == SkinLibrary.Ghost ? L.T("Default") : L.T(k.Name), Size = new Size(SkinW, SkinH),
                 Picture = Thumb(k, frame, 72), Badge = k.Def.Apps.Count > 0 ? L.T("Auto") : "",
+                Sub = GameLabel(k),
                 Margin = new Padding(4), Font = Fnt(9.5f),
             };
             string id = k.Id;
@@ -621,6 +622,15 @@ internal sealed class SettingsForm : Form
         }
         _skinGrid.ResumeLayout();
         UpdateSkinCards();
+    }
+
+    /// <summary>The game a costume belongs to, when the skin's own name doesn't already say it (Momo → Infinity Nikki).</summary>
+    private static string GameLabel(Skin k)
+    {
+        var app = k.Def.Apps.FirstOrDefault(a => a.StartsWith("game:", StringComparison.OrdinalIgnoreCase));
+        if (app == null || Game.ById(app[5..]) is not { } g) return "";
+        string label = L.T(g.ShortName);
+        return label == L.T(k.Name) ? "" : label;
     }
 
     private void UpdateSkinCards()

@@ -1,7 +1,13 @@
 namespace MaiFigure;
 
 /// <summary>A game MaiFigure knows by its process names.</summary>
-internal sealed record Game(string Id, string Name, string[] InGame, string[] Lobby);
+internal sealed record Game(string Id, string Name, string[] InGame, string[] Lobby)
+{
+    /// <summary>Short name for small labels (skin cards), English; translate with L.T.</summary>
+    public string ShortName => Id switch { "umamusume" => "Umamusume", "endfield" => "Endfield", "infinitynikki" => "Infinity Nikki", "league" => "League", _ => Name };
+
+    public static Game? ById(string id) => Games.All.FirstOrDefault(g => g.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+}
 
 /// <summary>
 /// Spots a few games from the name of the app in front (or running). MaiFigure only ever reads the
