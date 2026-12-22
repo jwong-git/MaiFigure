@@ -1,58 +1,58 @@
 {
-  // MaiFigure 的對白（繁體中文）。可以隨意修改，儲存後幾秒內就會生效。
+  // MaiFigure 嘅對白（廣東話）。隨便改，儲存之後幾秒就會生效。
   // Each list is picked from at random. "frame" = animation frame while talking.
 
-  "greeting": ["你好！有事就叫我吧。", "嚇！有沒有想我？", "見到你真開心！"],
+  "greeting": ["哈囉！有咩事就叫我啦。", "嘩！有冇掛住我呀？", "見到你好開心呀！"],
   "greeting_frame": "wave",
 
-  "click": ["好癢啊！", "嚇！", "拍拍！", "你好！", "我在看你工作喔～", "有甚麼事嗎？"],
-  "grabbed": ["哇！", "我們去哪裡？", "好好玩！"],
-  "thrown": ["天旋地轉……", "再來！再來！", "好痛啊……"],
+  "click": ["好痕呀！", "嘩！", "拍拍！", "哈囉！", "我睇住你做嘢㗎～", "搵我有咩事呀？"],
+  "grabbed": ["哇！", "我哋去邊呀？", "好好玩呀！"],
+  "thrown": ["天旋地轉……", "再嚟！再嚟！", "好痛呀……"],
   "thrown_frame": "dizzy",
-  "wake": ["咦？我一直醒著啊！", "再睡五分鐘……", "你回來啦！"],
-  "ignored": ["你好久沒理我了……", "你是不是忘了我？", "我還在這裡喔。"],
+  "wake": ["咦？我一直都醒住㗎！", "畀我瞓多五分鐘……", "你返嚟啦！"],
+  "ignored": ["你好耐冇理我喇……", "你係咪唔記得咗我呀？", "我仲喺度㗎。"],
   "ignored_frame": "sad",
-  "shaken": ["別再搖我了！", "頭好暈……"],
-  "angry": ["喂！好過分！", "我不是球啦！", "哼！", "再這樣我就告狀！"],
+  "shaken": ["唔好再搖我啦！", "頭好暈呀……"],
+  "angry": ["喂！好過分呀！", "我唔係波嚟㗎！", "哼！", "再咁我就去告狀！"],
   "sulk_poked": ["哼。"],
-  "idle": ["哼哼哼～", "記得伸展一下！", "我喜歡待在這裡。", "你的螢幕真漂亮。", "記得眨眼睛！"],
+  "idle": ["哼哼哼～", "記得伸下懶腰呀！", "我好鍾意喺度。", "你個螢幕好靚呀。", "記得眨下眼呀！"],
 
   "games": [
-    { "game": "umamusume", "lines": ["比賽日！衝啊，拿下勝利！", "你的馬娘有好好訓練嗎？", "鑽石不要一次花光喔！"], "frame": "surprised" },
-    { "game": "endfield", "lines": ["又要去蓋工廠了嗎？", "管理員，路上小心！", "任務之間記得休息一下。"], "frame": "surprised" },
-    { "game": "infinitynikki", "lines": ["換裝時間！讓我看看你的搭配！", "好好探索奇跡大陸吧！", "這套衣服好好看！"], "frame": "wave" },
-    { "game": "league", "lines": ["峽谷見！祝你好運！", "再一場？好吧，就一場。", "冷靜點，別上頭！"], "frame": "wave" }
+    { "game": "umamusume", "lines": ["比賽日！衝呀，贏埋佢！", "你隻馬娘有冇好好訓練呀？", "啲鑽石唔好一次過洗晒呀！"], "frame": "surprised" },
+    { "game": "endfield", "lines": ["又去起工廠呀？", "管理員，出去小心呀！", "做完任務記得唞下呀。"], "frame": "surprised" },
+    { "game": "infinitynikki", "lines": ["換衫時間！畀我睇下你點襯！", "慢慢探索奇跡大陸啦！", "呢套衫好靚呀！"], "frame": "wave" },
+    { "game": "league", "lines": ["峽谷見！好運呀！", "再打一場？好啦，一場咋。", "冷靜啲，唔好上頭呀！"], "frame": "wave" }
   ],
 
   "apps": [
     {
       "match": ["code", "devenv", "rider64", "idea64", "pycharm64", "notepad++"],
-      "lines": ["在寫程式？祝你順利除錯！", "記得儲存你的工作！", "相信你，一定能成功！"],
+      "lines": ["寫緊程式？祝你捉蟲順利！", "記得儲存好啲嘢呀！", "我信你，一定得㗎！"],
       "frame": "surprised"
     },
     {
       "match": ["steam", "steamwebhelper", "epicgameslauncher", "riotclientservices", "leagueclient", "minecraft", "battle.net"],
-      "lines": ["遊戲時間！我可以看嗎？", "幫我贏一場吧！", "別玩到太晚喔！"],
+      "lines": ["打機時間！我可唔可以睇呀？", "幫我贏返場啦！", "唔好打到太夜呀！"],
       "frame": "surprised"
     },
     {
       "match": ["chrome", "msedge", "firefox", "opera", "brave"],
-      "lines": ["在查甚麼呢？", "別在網上越看越久喔！"],
+      "lines": ["搵緊咩呀？", "唔好喺網上越睇越耐呀！"],
       "frame": "surprised"
     },
     {
       "match": ["spotify"],
-      "lines": ["有音樂！我喜歡這首。", "下一首可以讓我選嗎？"],
+      "lines": ["有歌聽！我鍾意呢首。", "下一首畀我揀得唔得呀？"],
       "frame": "surprised"
     },
     {
       "match": ["discord", "whatsapp", "telegram", "line"],
-      "lines": ["幫我跟朋友打聲招呼！"],
+      "lines": ["幫我同朋友講聲哈囉呀！"],
       "frame": "wave"
     },
     {
       "match": ["winword", "excel", "powerpnt", "outlook", "onenote"],
-      "lines": ["工作模式！你做得到的。", "做完這個就休息一下吧。"],
+      "lines": ["做嘢模式！你得㗎。", "搞掂呢份就唞下啦。"],
       "frame": "surprised"
     }
   ]

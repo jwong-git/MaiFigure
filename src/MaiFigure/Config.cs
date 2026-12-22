@@ -182,6 +182,7 @@ internal sealed class ConfigStore
                 string f = Path.Combine(Folder, $"lines.{code}.json");
                 if (!File.Exists(f)) File.WriteAllText(f, ReadDefault($"lines.{code}.json"));
             }
+            UpgradeUntouchedLines();
             if (!File.Exists(SettingsPath)) File.WriteAllText(SettingsPath, ReadDefault("settings.json"));
         }
         catch (Exception) { /* read-only profile: run on defaults */ }
@@ -238,6 +239,38 @@ internal sealed class ConfigStore
     }
 
     private readonly Dictionary<string, List<AppReaction>> _defaultGames = new();
+
+    // SHA-256 (first 16 hex) of every lines file an older version wrote, after CRLF -> LF and BOM strip.
+    // A file that still matches one of these was never edited, so it gets the new built-in lines
+    // (e.g. v1.4 rewrote the Traditional Chinese lines in Cantonese). Edited files are left alone.
+    private static readonly HashSet<string> OldDefaultLines = new()
+    {
+        "0938375ef17db0ed", "5b29ad8fdf0cf4a1", "8f127cf04d7fa4aa", "96d78f9d1bcabaf8", "c1fe9e31fc2316bc",
+        "6e206e1a6aa32065", "9f9c15525caf0f8d", "d641fb548aa71160",
+        "2d44c753c4302625", "79deb1c9b99ea8dd", "adff79f8d6ce3c38",
+        "21d4aafcef373abb", "64e7d212b5750097", "b5d8188cd7f89181",
+    };
+
+    private void UpgradeUntouchedLines()
+    {
+        foreach (var name in new[] { "lines.json" }.Concat(L.Languages.Skip(1).Select(l => $"lines.{l.code}.json")))
+        {
+            try
+            {
+                string path = Path.Combine(Folder, name);
+                if (!File.Exists(path)) continue;
+                string now = ReadDefault(name);
+                string have = File.ReadAllText(path);
+                if (Normal(have) == Normal(now) || !OldDefaultLines.Contains(Hash(have))) continue;
+                File.WriteAllText(path, now);
+                Log.Write($"Updated {name} to this version's built-in lines (it was never edited)");
+            }
+            catch (Exception) { /* keep the old file */ }
+        }
+        static string Normal(string s) => s.Replace("\r\n", "\n").TrimStart('\uFEFF');
+        static string Hash(string s) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(Normal(s))))[..16].ToLowerInvariant();
+    }
 
     private static string ReadDefault(string name)
     {

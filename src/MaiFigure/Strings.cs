@@ -73,22 +73,25 @@ internal static class L
         {
             ("Water", new[] { "Time to drink some water!", "Hydration check! Have a sip." }),
             ("水分補給", new[] { "お水を飲む時間だよ！", "水分補給しよう！ひと口どうぞ。" }),
-            ("喝水", new[] { "該喝水了！", "補充水分時間！喝一口吧。" }),
+            ("喝水", new[] { "係時候飲啖水喇！", "補充水分！飲啖水先啦。" }),
             ("喝水", new[] { "该喝水了！", "补充水分时间！喝一口吧。" }),
+            ("喝水", new[] { "該喝水了！", "補充水分時間！喝一口吧。" }), // old written zh-Hant (v1.0-1.3), still recognised
         },
         ["stretch"] = new[]
         {
             ("Stretch", new[] { "Stand up and stretch for a minute!", "Roll your shoulders, it feels nice." }),
             ("ストレッチ", new[] { "立って1分ストレッチしよう！", "肩を回すと気持ちいいよ。" }),
-            ("伸展", new[] { "站起來伸展一分鐘吧！", "轉轉肩膀，很舒服的。" }),
+            ("伸展", new[] { "企起身伸展一分鐘啦！", "郁下膊頭，好舒服㗎。" }),
             ("伸展", new[] { "站起来伸展一分钟吧！", "转转肩膀，很舒服的。" }),
+            ("伸展", new[] { "站起來伸展一分鐘吧！", "轉轉肩膀，很舒服的。" }), // old written zh-Hant
         },
         ["eyes"] = new[]
         {
             ("Eyes", new[] { "20-20-20: look at something far away for 20 seconds." }),
             ("目の休憩", new[] { "20-20-20：20秒間、遠くを見てね。" }),
-            ("護眼", new[] { "20-20-20：望向遠處 20 秒。" }),
+            ("護眼", new[] { "20-20-20：望下遠處 20 秒呀。" }),
             ("护眼", new[] { "20-20-20：望向远处 20 秒。" }),
+            ("護眼", new[] { "20-20-20：望向遠處 20 秒。" }), // old written zh-Hant
         },
     };
 
@@ -96,20 +99,24 @@ internal static class L
     /// Switches the built-in reminders (Water, Stretch, Eyes) that the user hasn't changed to a language.
     /// Reminders the user wrote or edited are left alone.
     /// </summary>
-    public static void LocalizeReminders(SettingsConfig s, string code)
+    /// <returns>True when a reminder changed.</returns>
+    public static bool LocalizeReminders(SettingsConfig s, string code)
     {
         int to = IndexOf(code);
+        bool changed = false;
         foreach (var r in s.Reminders)
         {
             foreach (var variants in DefaultReminders.Values)
             {
                 bool untouched = variants.Any(v => v.lines.SequenceEqual(r.Lines.Select(l => l.Trim())));
                 if (!untouched) continue;
+                if (r.Name != variants[to].name || !r.Lines.SequenceEqual(variants[to].lines)) changed = true;
                 r.Name = variants[to].name;
                 r.Lines = variants[to].lines.ToList();
                 break;
             }
         }
+        return changed;
     }
 
     // ---------- table: English -> ja, zh-Hant, zh-Hans ----------
@@ -207,7 +214,7 @@ internal static class L
         ["Edit \"{0}\""] = new[] { "「{0}」を編集", "編輯「{0}」", "编辑“{0}”" },
         ["Lines (one per line, picked at random)"] = new[] { "セリフ（1行に1つ、ランダムに選びます）", "對白（每行一句，隨機選出）", "台词（每行一句，随机选出）" },
         ["New reminder"] = new[] { "新しいリマインダー", "新提醒", "新提醒" },
-        ["Time for a little break!"] = new[] { "ちょっと休憩しよう！", "休息一下吧！", "休息一下吧！" },
+        ["Time for a little break!"] = new[] { "ちょっと休憩しよう！", "唞一陣啦！", "休息一下吧！" },
         // poses (frame names shown in the reminder list)
         ["talking"] = new[] { "話す", "說話", "说话" },
         ["wave"] = new[] { "手をふる", "揮手", "挥手" },

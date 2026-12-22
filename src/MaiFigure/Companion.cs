@@ -113,6 +113,8 @@ internal sealed class Companion : IDisposable
         _pet.ShouldBeVisible = () => !UserHidden && !_hiddenForFullscreen;
         _store.Problem += msg => _pet.Say(msg, BubbleKind.Say, "sad");
         _store.ReloadIfChanged();
+        // Built-in reminders nobody edited follow this version's wording (e.g. Cantonese in v1.4).
+        if (L.LocalizeReminders(_store.Settings, _store.Settings.Language)) _store.SaveSettings(_store.Settings);
         _pet.Clicked += () => Say(_store.Lines.Click, BubbleKind.Say, null);
         _pet.Grabbed += () => { if (_rng.NextDouble() < 0.5) Say(_store.Lines.Grabbed, BubbleKind.Say, "surprised"); };
         _pet.ThrownHard += () => Say(_store.Lines.Thrown, BubbleKind.Say, _store.Lines.ThrownFrame ?? "dizzy");

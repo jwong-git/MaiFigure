@@ -90,7 +90,7 @@ Mark anything that sounds wrong and send it back; fixes go into those files.
 | 80 | Edit "{0}" | 「{0}」を編集 | 編輯「{0}」 | 编辑“{0}” |
 | 81 | Lines (one per line, picked at random) | セリフ（1行に1つ、ランダムに選びます） | 對白（每行一句，隨機選出） | 台词（每行一句，随机选出） |
 | 82 | New reminder | 新しいリマインダー | 新提醒 | 新提醒 |
-| 83 | Time for a little break! | ちょっと休憩しよう！ | 休息一下吧！ | 休息一下吧！ |
+| 83 | Time for a little break! | ちょっと休憩しよう！ | 唞一陣啦！ | 休息一下吧！ |
 | 84 | talking | 話す | 說話 | 说话 |
 | 85 | wave | 手をふる | 揮手 | 挥手 |
 | 86 | thinking | 考える | 思考 | 思考 |
@@ -116,74 +116,74 @@ Mark anything that sounds wrong and send it back; fixes go into those files.
 
 | EN | JA | zh-TW | zh-CN |
 |---|---|---|---|
-| **Water** | **水分補給** | **喝水** | **喝水** |
-| Time to drink some water! | お水を飲む時間だよ！ | 該喝水了！ | 该喝水了！ |
-| Hydration check! Have a sip. | 水分補給しよう！ひと口どうぞ。 | 補充水分時間！喝一口吧。 | 补充水分时间！喝一口吧。 |
-| **Stretch** | **ストレッチ** | **伸展** | **伸展** |
-| Stand up and stretch for a minute! | 立って1分ストレッチしよう！ | 站起來伸展一分鐘吧！ | 站起来伸展一分钟吧！ |
-| Roll your shoulders, it feels nice. | 肩を回すと気持ちいいよ。 | 轉轉肩膀，很舒服的。 | 转转肩膀，很舒服的。 |
-| **Eyes** | **目の休憩** | **護眼** | **护眼** |
-| 20-20-20: look at something far away for 20 seconds. | 20-20-20：20秒間、遠くを見てね。 | 20-20-20：望向遠處 20 秒。 | 20-20-20：望向远处 20 秒。 |
+| **Water** | **水分補給** | **喝水** | **喝水** | **喝水** |
+| Time to drink some water! | お水を飲む時間だよ！ | 係時候飲啖水喇！ | 该喝水了！ | 該喝水了！ |
+| Hydration check! Have a sip. | 水分補給しよう！ひと口どうぞ。 | 補充水分！飲啖水先啦。 | 补充水分时间！喝一口吧。 | 補充水分時間！喝一口吧。 |
+| **Stretch** | **ストレッチ** | **伸展** | **伸展** | **伸展** |
+| Stand up and stretch for a minute! | 立って1分ストレッチしよう！ | 企起身伸展一分鐘啦！ | 站起来伸展一分钟吧！ | 站起來伸展一分鐘吧！ |
+| Roll your shoulders, it feels nice. | 肩を回すと気持ちいいよ。 | 郁下膊頭，好舒服㗎。 | 转转肩膀，很舒服的。 | 轉轉肩膀，很舒服的。 |
+| **Eyes** | **目の休憩** | **護眼** | **护眼** | **護眼** |
+| 20-20-20: look at something far away for 20 seconds. | 20-20-20：20秒間、遠くを見てね。 | 20-20-20：望下遠處 20 秒呀。 | 20-20-20：望向远处 20 秒。 | 20-20-20：望向遠處 20 秒。 |
 
 ## 3. What the ghost says
 
 | When | EN | JA | zh-TW | zh-CN |
 |---|---|---|---|---|
-| greeting 1 | Hi! I'm here if you need me. | やあ！何かあったら呼んでね。 | 你好！有事就叫我吧。 | 你好！有事就叫我吧。 |
-| greeting 2 | Boo! Did you miss me? | ばあ！さみしかった？ | 嚇！有沒有想我？ | 吓！有没有想我？ |
-| greeting 3 | Good to see you! | 会えてうれしいな！ | 見到你真開心！ | 见到你真开心！ |
-| click 1 | Hehe, that tickles! | くすぐったいよ～ | 好癢啊！ | 好痒啊！ |
-| click 2 | Boo! | ばあ！ | 嚇！ | 吓！ |
+| greeting 1 | Hi! I'm here if you need me. | やあ！何かあったら呼んでね。 | 哈囉！有咩事就叫我啦。 | 你好！有事就叫我吧。 |
+| greeting 2 | Boo! Did you miss me? | ばあ！さみしかった？ | 嘩！有冇掛住我呀？ | 吓！有没有想我？ |
+| greeting 3 | Good to see you! | 会えてうれしいな！ | 見到你好開心呀！ | 见到你真开心！ |
+| click 1 | Hehe, that tickles! | くすぐったいよ～ | 好痕呀！ | 好痒啊！ |
+| click 2 | Boo! | ばあ！ | 嘩！ | 吓！ |
 | click 3 | Pat pat! | なでなで！ | 拍拍！ | 拍拍！ |
-| click 4 | Hi there! | こんにちは！ | 你好！ | 你好！ |
-| click 5 | I'm watching you work~ | お仕事、見てるよ～ | 我在看你工作喔～ | 我在看你工作哦～ |
-| click 6 | Need something? | 何か用？ | 有甚麼事嗎？ | 有什么事吗？ |
+| click 4 | Hi there! | こんにちは！ | 哈囉！ | 你好！ |
+| click 5 | I'm watching you work~ | お仕事、見てるよ～ | 我睇住你做嘢㗎～ | 我在看你工作哦～ |
+| click 6 | Need something? | 何か用？ | 搵我有咩事呀？ | 有什么事吗？ |
 | grabbed 1 | Whoa! | わっ！ | 哇！ | 哇！ |
-| grabbed 2 | Where are we going? | どこに行くの？ | 我們去哪裡？ | 我们去哪里？ |
-| grabbed 3 | Wheee! | わーい！ | 好好玩！ | 好好玩！ |
+| grabbed 2 | Where are we going? | どこに行くの？ | 我哋去邊呀？ | 我们去哪里？ |
+| grabbed 3 | Wheee! | わーい！ | 好好玩呀！ | 好好玩！ |
 | thrown 1 | The world is spinning... | 目が回る～ | 天旋地轉…… | 天旋地转…… |
-| thrown 2 | Again! Again! | もう一回！もう一回！ | 再來！再來！ | 再来！再来！ |
-| thrown 3 | Ouch, my sheet! | いたた… | 好痛啊…… | 好痛啊…… |
-| wake 1 | Huh? I was awake! | え？起きてたよ！ | 咦？我一直醒著啊！ | 咦？我一直醒着啊！ |
-| wake 2 | Five more minutes... | あと5分だけ… | 再睡五分鐘…… | 再睡五分钟…… |
-| wake 3 | Oh, you're back! | おかえり！ | 你回來啦！ | 你回来啦！ |
-| ignored 1 | You haven't said hi in a while... | しばらくあいさつしてくれないね… | 你好久沒理我了…… | 你好久没理我了…… |
-| ignored 2 | Did you forget about me? | ぼくのこと忘れちゃった？ | 你是不是忘了我？ | 你是不是忘了我？ |
-| ignored 3 | I'm still here, you know. | まだここにいるよ。 | 我還在這裡喔。 | 我还在这里哦。 |
-| shaken 1 | Stop shaking me! | ゆらさないで～！ | 別再搖我了！ | 别再摇我了！ |
-| shaken 2 | Everything is spinning... | ぐるぐるする… | 頭好暈…… | 头好晕…… |
-| angry 1 | Hey! Rude! | ちょっと！ひどい！ | 喂！好過分！ | 喂！太过分了！ |
-| angry 2 | I'm not a ball! | ボールじゃないよ！ | 我不是球啦！ | 我不是球啦！ |
+| thrown 2 | Again! Again! | もう一回！もう一回！ | 再嚟！再嚟！ | 再来！再来！ |
+| thrown 3 | Ouch, my sheet! | いたた… | 好痛呀…… | 好痛啊…… |
+| wake 1 | Huh? I was awake! | え？起きてたよ！ | 咦？我一直都醒住㗎！ | 咦？我一直醒着啊！ |
+| wake 2 | Five more minutes... | あと5分だけ… | 畀我瞓多五分鐘…… | 再睡五分钟…… |
+| wake 3 | Oh, you're back! | おかえり！ | 你返嚟啦！ | 你回来啦！ |
+| ignored 1 | You haven't said hi in a while... | しばらくあいさつしてくれないね… | 你好耐冇理我喇…… | 你好久没理我了…… |
+| ignored 2 | Did you forget about me? | ぼくのこと忘れちゃった？ | 你係咪唔記得咗我呀？ | 你是不是忘了我？ |
+| ignored 3 | I'm still here, you know. | まだここにいるよ。 | 我仲喺度㗎。 | 我还在这里哦。 |
+| shaken 1 | Stop shaking me! | ゆらさないで～！ | 唔好再搖我啦！ | 别再摇我了！ |
+| shaken 2 | Everything is spinning... | ぐるぐるする… | 頭好暈呀…… | 头好晕…… |
+| angry 1 | Hey! Rude! | ちょっと！ひどい！ | 喂！好過分呀！ | 喂！太过分了！ |
+| angry 2 | I'm not a ball! | ボールじゃないよ！ | 我唔係波嚟㗎！ | 我不是球啦！ |
 | angry 3 | Hmph! | ふん！ | 哼！ | 哼！ |
-| angry 4 | Do that again and I'm telling! | もう一回やったら言いつけるよ！ | 再這樣我就告狀！ | 再这样我就告状！ |
+| angry 4 | Do that again and I'm telling! | もう一回やったら言いつけるよ！ | 再咁我就去告狀！ | 再这样我就告状！ |
 | sulk_poked 1 | Hmph. | ふん。 | 哼。 | 哼。 |
 | idle 1 | Hmm-hmm-hmm~ | ふんふふ～ん♪ | 哼哼哼～ | 哼哼哼～ |
-| idle 2 | Don't forget to stretch! | ストレッチを忘れずにね！ | 記得伸展一下！ | 记得伸展一下！ |
-| idle 3 | I like it down here. | ここ、居心地いいな。 | 我喜歡待在這裡。 | 我喜欢待在这里。 |
-| idle 4 | Nice screen you have. | すてきな画面だね。 | 你的螢幕真漂亮。 | 你的屏幕真漂亮。 |
-| idle 5 | Remember to blink! | まばたきしてね！ | 記得眨眼睛！ | 记得眨眼睛！ |
-| game: umamusume | Race day! Go for the win! | レースの日だね！勝ってきて！ | 比賽日！衝啊，拿下勝利！ | 比赛日！冲啊，拿下胜利！ |
-| game: umamusume | Is your horse girl training hard? | トレーニング、がんばってる？ | 你的馬娘有好好訓練嗎？ | 你的马娘有好好训练吗？ |
-| game: umamusume | Don't spend all your carats at once! | ジュエル、使いすぎないでね！ | 鑽石不要一次花光喔！ | 钻石不要一次花光哦！ |
-| game: endfield | Off to build factories again? | また工場づくり？ | 又要去蓋工廠了嗎？ | 又要去建工厂了吗？ |
-| game: endfield | Good luck out there, Endministrator! | 管理人、いってらっしゃい！ | 管理員，路上小心！ | 管理员，路上小心！ |
-| game: endfield | Remember to take breaks between missions. | 任務の合間に休憩してね。 | 任務之間記得休息一下。 | 任务之间记得休息一下。 |
-| game: infinitynikki | Dress-up time! Show me your outfit! | おしゃれタイム！コーデ見せて！ | 換裝時間！讓我看看你的搭配！ | 换装时间！让我看看你的搭配！ |
-| game: infinitynikki | Have fun exploring Miraland! | ミラランドの冒険、楽しんでね！ | 好好探索奇跡大陸吧！ | 好好探索奇迹大陆吧！ |
-| game: infinitynikki | That outfit looks amazing! | そのコーデ、すてき！ | 這套衣服好好看！ | 这套衣服好好看！ |
-| game: league | Good luck on the Rift! | サモナーズリフトでがんばって！ | 峽谷見！祝你好運！ | 峡谷见！祝你好运！ |
-| game: league | One more game? Okay, just one. | あと一戦？一戦だけだよ。 | 再一場？好吧，就一場。 | 再来一局？好吧，就一局。 |
-| game: league | Stay calm, don't tilt! | 落ち着いて、ティルトしないでね！ | 冷靜點，別上頭！ | 冷静点，别上头！ |
-| app: code, devenv | Ooh, coding? Good luck with the bugs! | コーディング？バグに負けないでね！ | 在寫程式？祝你順利除錯！ | 在写代码？祝你顺利除错！ |
-| app: code, devenv | Remember to save your work! | こまめに保存しようね！ | 記得儲存你的工作！ | 记得保存你的工作！ |
-| app: code, devenv | I believe in you, it'll compile! | 大丈夫、きっと動くよ！ | 相信你，一定能成功！ | 相信你，一定能成功！ |
-| app: steam, steamwebhelper | Game time! Can I watch? | ゲームの時間！見ててもいい？ | 遊戲時間！我可以看嗎？ | 游戏时间！我可以看吗？ |
-| app: steam, steamwebhelper | Go win one for me! | がんばって勝ってね！ | 幫我贏一場吧！ | 帮我赢一局吧！ |
-| app: steam, steamwebhelper | Don't stay up too late! | 夜ふかしはほどほどにね！ | 別玩到太晚喔！ | 别玩到太晚哦！ |
-| app: chrome, msedge | What are we looking up? | 何を調べてるの？ | 在查甚麼呢？ | 在查什么呢？ |
-| app: chrome, msedge | Don't fall down a rabbit hole! | ネットの沼にはまらないでね！ | 別在網上越看越久喔！ | 别在网上越看越久哦！ |
-| app: spotify | Ooh, music! I love this one. | 音楽だ！この曲好き。 | 有音樂！我喜歡這首。 | 有音乐！我喜欢这首。 |
-| app: spotify | Can I pick the next song? | 次の曲、選んでもいい？ | 下一首可以讓我選嗎？ | 下一首可以让我选吗？ |
-| app: discord, whatsapp | Say hi to your friends for me! | お友だちによろしくね！ | 幫我跟朋友打聲招呼！ | 帮我跟朋友打声招呼！ |
-| app: winword, excel | Work mode! You've got this. | お仕事モード！がんばって。 | 工作模式！你做得到的。 | 工作模式！你做得到的。 |
-| app: winword, excel | Take a little break after this one. | これが終わったら少し休もうね。 | 做完這個就休息一下吧。 | 做完这个就休息一下吧。 |
+| idle 2 | Don't forget to stretch! | ストレッチを忘れずにね！ | 記得伸下懶腰呀！ | 记得伸展一下！ |
+| idle 3 | I like it down here. | ここ、居心地いいな。 | 我好鍾意喺度。 | 我喜欢待在这里。 |
+| idle 4 | Nice screen you have. | すてきな画面だね。 | 你個螢幕好靚呀。 | 你的屏幕真漂亮。 |
+| idle 5 | Remember to blink! | まばたきしてね！ | 記得眨下眼呀！ | 记得眨眼睛！ |
+| game: umamusume | Race day! Go for the win! | レースの日だね！勝ってきて！ | 比賽日！衝呀，贏埋佢！ | 比赛日！冲啊，拿下胜利！ |
+| game: umamusume | Is your horse girl training hard? | トレーニング、がんばってる？ | 你隻馬娘有冇好好訓練呀？ | 你的马娘有好好训练吗？ |
+| game: umamusume | Don't spend all your carats at once! | ジュエル、使いすぎないでね！ | 啲鑽石唔好一次過洗晒呀！ | 钻石不要一次花光哦！ |
+| game: endfield | Off to build factories again? | また工場づくり？ | 又去起工廠呀？ | 又要去建工厂了吗？ |
+| game: endfield | Good luck out there, Endministrator! | 管理人、いってらっしゃい！ | 管理員，出去小心呀！ | 管理员，路上小心！ |
+| game: endfield | Remember to take breaks between missions. | 任務の合間に休憩してね。 | 做完任務記得唞下呀。 | 任务之间记得休息一下。 |
+| game: infinitynikki | Dress-up time! Show me your outfit! | おしゃれタイム！コーデ見せて！ | 換衫時間！畀我睇下你點襯！ | 换装时间！让我看看你的搭配！ |
+| game: infinitynikki | Have fun exploring Miraland! | ミラランドの冒険、楽しんでね！ | 慢慢探索奇跡大陸啦！ | 好好探索奇迹大陆吧！ |
+| game: infinitynikki | That outfit looks amazing! | そのコーデ、すてき！ | 呢套衫好靚呀！ | 这套衣服好好看！ |
+| game: league | Good luck on the Rift! | サモナーズリフトでがんばって！ | 峽谷見！好運呀！ | 峡谷见！祝你好运！ |
+| game: league | One more game? Okay, just one. | あと一戦？一戦だけだよ。 | 再打一場？好啦，一場咋。 | 再来一局？好吧，就一局。 |
+| game: league | Stay calm, don't tilt! | 落ち着いて、ティルトしないでね！ | 冷靜啲，唔好上頭呀！ | 冷静点，别上头！ |
+| app: code, devenv | Ooh, coding? Good luck with the bugs! | コーディング？バグに負けないでね！ | 寫緊程式？祝你捉蟲順利！ | 在写代码？祝你顺利除错！ |
+| app: code, devenv | Remember to save your work! | こまめに保存しようね！ | 記得儲存好啲嘢呀！ | 记得保存你的工作！ |
+| app: code, devenv | I believe in you, it'll compile! | 大丈夫、きっと動くよ！ | 我信你，一定得㗎！ | 相信你，一定能成功！ |
+| app: steam, steamwebhelper | Game time! Can I watch? | ゲームの時間！見ててもいい？ | 打機時間！我可唔可以睇呀？ | 游戏时间！我可以看吗？ |
+| app: steam, steamwebhelper | Go win one for me! | がんばって勝ってね！ | 幫我贏返場啦！ | 帮我赢一局吧！ |
+| app: steam, steamwebhelper | Don't stay up too late! | 夜ふかしはほどほどにね！ | 唔好打到太夜呀！ | 别玩到太晚哦！ |
+| app: chrome, msedge | What are we looking up? | 何を調べてるの？ | 搵緊咩呀？ | 在查什么呢？ |
+| app: chrome, msedge | Don't fall down a rabbit hole! | ネットの沼にはまらないでね！ | 唔好喺網上越睇越耐呀！ | 别在网上越看越久哦！ |
+| app: spotify | Ooh, music! I love this one. | 音楽だ！この曲好き。 | 有歌聽！我鍾意呢首。 | 有音乐！我喜欢这首。 |
+| app: spotify | Can I pick the next song? | 次の曲、選んでもいい？ | 下一首畀我揀得唔得呀？ | 下一首可以让我选吗？ |
+| app: discord, whatsapp | Say hi to your friends for me! | お友だちによろしくね！ | 幫我同朋友講聲哈囉呀！ | 帮我跟朋友打声招呼！ |
+| app: winword, excel | Work mode! You've got this. | お仕事モード！がんばって。 | 做嘢模式！你得㗎。 | 工作模式！你做得到的。 |
+| app: winword, excel | Take a little break after this one. | これが終わったら少し休もうね。 | 搞掂呢份就唞下啦。 | 做完这个就休息一下吧。 |
