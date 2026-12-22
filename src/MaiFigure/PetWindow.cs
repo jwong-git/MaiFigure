@@ -645,7 +645,7 @@ internal sealed class PetWindow : Form
                 {
                     int i = anim.Play != null ? anim.Play[j] : j;
                     if (i < 0 || i >= anim.Frames.Count) continue;
-                    t += anim.Seconds(j);
+                    t += anim.Seconds(j) / Math.Clamp(Skin?.Def.IdleSpeed ?? 1, 0.25, 4);
                     list.Add((anim.Frames[i], t));
                 }
         }

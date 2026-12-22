@@ -68,5 +68,6 @@
     { "play": ["hat_tip"] },
     { "play": ["draw_umbrella", "umbrella_twirl", "stow_umbrella"] }
   ],
+  "idleSpeed": 1.25,
   "apps": []
 }

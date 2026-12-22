@@ -69,6 +69,8 @@ internal sealed class SkinDef
     public string? Lines { get; set; }
     /// <summary>Idle routines played now and then while idle (needs "Jump and make faces").</summary>
     public List<IdleDef> Idles { get; set; } = new();
+    /// <summary>Playback speed of the idle routines only (1.25 = 25% faster, every step's time x 0.8).</summary>
+    public double IdleSpeed { get; set; } = 1;
 }
 
 /// <summary>
