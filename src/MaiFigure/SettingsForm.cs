@@ -67,7 +67,7 @@ internal sealed class SettingsForm : Form
     private readonly Toggle _costumes = new();
     private readonly Panel _charsView = new() { Tag = "bg" }, _skinsView = new() { Tag = "bg" };
     private readonly Label _skinsTitle = new() { Tag = "text", Font = Fnt(15f, bold: true), AutoSize = true };
-    private readonly Label _autoHint = new() { Tag = "muted", Font = Fnt(8.5f), AutoSize = true };
+    private Label _autoHint = null!; // the hint under the auto switch, changes with it
     private readonly FlowLayoutPanel _skinGrid = new() { Tag = "bg", AutoScroll = true, WrapContents = true };
     private readonly List<(PickCard card, string id)> _skinCards = new();
     private string _character = "ghost";
@@ -539,15 +539,13 @@ internal sealed class SettingsForm : Form
         _skinsView.Controls.AddRange(new Control[] { back, _skinsTitle });
         var p = new Page("") { Y = 58 };
         p.Panel.Controls.Clear();
-        AddRow(p, L.T("Change skin automatically by app"), " ", _costumes);
-        _autoHint.Location = new Point(Pad, p.Y - 20);
+        AddRow(p, L.T("Change skin automatically by app"), L.T("Follows the app in front; otherwise the default skin"), _costumes);
+        _autoHint = p.Panel.Controls.OfType<Label>().Last(l => "muted".Equals(l.Tag));
         var folder = new RoundButton { Text = L.T("Folder"), Size = new Size(64, 26) };
         folder.Click += (_, _) => _host.OpenSkinsFolder();
         AddRow(p, L.T("Your own skins"), L.T("Add .maiskin files to the skins folder"), folder);
         AddHeading(p, L.T("Skins"));
         foreach (Control c in p.Panel.Controls.Cast<Control>().ToList()) _skinsView.Controls.Add(c);
-        _skinsView.Controls.Add(_autoHint);
-        _autoHint.BringToFront();
         _skinGrid.Bounds = new Rectangle(Pad - 4, p.Y, ContentW - 2 * Pad + 8, H - Foot - p.Y - 6);
         _skinsView.Controls.Add(_skinGrid);
         _costumes.CheckedChanged += (_, _) => { Edit(s => s.AutoCostumes = _costumes.Checked); UpdateSkinCards(); };
