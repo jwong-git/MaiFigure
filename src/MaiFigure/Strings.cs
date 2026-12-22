@@ -213,7 +213,6 @@ internal static class L
         ["Skins"] = new[] { "スキン", "外觀", "外观" },
         ["Default"] = new[] { "デフォルト", "預設", "默认" },
         ["Auto"] = new[] { "自動", "自動", "自动" },
-        ["British"] = new[] { "英国紳士", "英倫紳士", "英伦绅士" },
         ["Coding"] = new[] { "コーディング", "寫程式", "写代码" },
         // chat
         ["Talking"] = new[] { "会話", "說話", "说话" },

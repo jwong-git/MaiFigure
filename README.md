@@ -21,7 +21,7 @@ Windows 10 or 11, 64-bit.
 - **Right-click the ghost** or the tray icon (near the clock) for Hide, Say something, Nap now, Settings, Bring back to screen and Quit.
 - **Settings** has everything else: start with Windows, walking, moods, chat, reminders, theme (light, dark or follow Windows) and language. Changes apply when you press **Save**.
 - **Click, drag or throw** the ghost. It has opinions about being thrown.
-- **Characters and skins**: Settings → Characters. Pick the ghost, then a skin, such as the British ghost, who speaks British English and has tea, the newspaper and an umbrella. Or turn on "Change skin automatically by app" to let game costumes follow the app in front. New `.maiskin` files go in the skins folder (the **Folder** button there).
+- **Characters and skins**: Settings → Characters. Pick the ghost, then a skin, such as Sir Earl Grey, the British ghost who speaks British English and has tea, the newspaper and an umbrella. Or turn on "Change skin automatically by app" to let game costumes follow the app in front. New `.maiskin` files go in the skins folder (the **Folder** button there).
 - **Games**: it notices Umamusume, Arknights: Endfield, Infinity Nikki and League of Legends and cheers you on. It only reads the app's name.
 
 ## Language
