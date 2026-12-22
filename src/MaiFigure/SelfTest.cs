@@ -83,6 +83,15 @@ internal static class SelfTest
             tiles.Add(("momo walk", Compose(ms, "walkR_02", null)));
             tiles.Add(("momo wall hit", Compose(ms, "wall_splat", null)));
         }
+        var british = SkinLibrary.LoadAll().FirstOrDefault(k => k.Id == "british");
+        if (british != null)
+        {
+            using var bs = new SpriteSet(140, british);
+            tiles.Add(("british idle", Compose(bs, "idle_01_up", null)));
+            tiles.Add(("british wall hit", Compose(bs, "wall_splat", null)));
+            tiles.Add(("british tea", Compose(bs, "tea_sip_06", null)));
+            tiles.Add(("british umbrella", Compose(bs, "umbrella_twirl_05", null)));
+        }
         using (var big = new SpriteSet(320))
         {
             string last = "";
@@ -96,6 +105,44 @@ internal static class SelfTest
 
         SaveSheet(tiles, Path.Combine(folder, "sheet.png"));
         foreach (var (_, image) in tiles) image.Dispose();
+        PropMemory(folder);
+    }
+
+    /// <summary>
+    /// Plays every idle routine of the British skin at 150% scaling (pet 210 px) and writes the most
+    /// frame-cache memory it needed, and the process's private bytes, to memory.txt for CI.
+    /// </summary>
+    private static void PropMemory(string folder)
+    {
+        var british = SkinLibrary.LoadAll().FirstOrDefault(k => k.Id == "british");
+        if (british == null) return;
+        var lines = new List<string>();
+        foreach (int size in new[] { 140, 210 })
+        {
+            using var sprites = new SpriteSet(size, british);
+            long max = 0;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            int frames = 0;
+            foreach (var idle in british.Def.Idles)
+                foreach (var name in idle.Play)
+                {
+                    var anim = british.Anim(name);
+                    if (anim == null) continue;
+                    foreach (int i in anim.Play ?? Enumerable.Range(0, anim.Frames.Count).ToList())
+                    {
+                        _ = sprites.Get(anim.Frames[i]);
+                        frames++;
+                        max = Math.Max(max, sprites.CachedBytes);
+                    }
+                }
+            foreach (var f in new[] { "idle_01_up", "walkR_01", "talking_01", "wall_splat", "sleeping_01" })
+            { _ = sprites.Get(f); max = Math.Max(max, sprites.CachedBytes); }
+            GC.Collect();
+            long priv = System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64;
+            lines.Add($"pet {size}px: {frames} prop steps, frame cache max {max / 1024 / 1024.0:0.0} MB (cap {SpriteSet.CacheBytes >> 20} MB), " +
+                      $"{watch.Elapsed.TotalMilliseconds / Math.Max(1, frames):0.0} ms per step, process private {priv / 1024 / 1024.0:0.0} MB");
+        }
+        File.WriteAllLines(Path.Combine(folder, "memory.txt"), lines);
     }
 
     /// <summary>
@@ -117,10 +164,12 @@ internal static class SelfTest
         string tag = (dark ? "dark" : "light") + "-" + lang;
         var lines = store.Lines;
         var shots = new List<Bitmap>();
-        for (int page = 0; page < 5; page++)
+        for (int page = 0; page < 7; page++)
         {
-            using var form = new SettingsForm(host, page) { StartPosition = FormStartPosition.Manual, Location = new Point(-3000, 0), ShowInTaskbar = false };
+            // Pages 0-5, then 6 = the Characters page showing the ghost's skins.
+            using var form = new SettingsForm(host, Math.Min(page, 5)) { StartPosition = FormStartPosition.Manual, Location = new Point(-3000, 0), ShowInTaskbar = false };
             form.Show();
+            if (page == 6) form.ShowGhostSkins();
             for (int i = 0; i < 5; i++) { Application.DoEvents(); Thread.Sleep(20); }
             string px = form.PreviewImage is Bitmap pb ? pb.GetPixel(pb.Width / 2, pb.Height / 3).Name : "none";
             File.AppendAllText(Path.Combine(folder, "theme.txt"), $"page {page}: dark={Theme.Current.Dark} preview fill={px}\n");
@@ -152,9 +201,9 @@ internal static class SelfTest
         shots.Add(bubbles);
 
         // Sheet: 2 columns of full-size shots, then JPEG.
-        const float k = 0.65f; // small enough to pass through CI annotations
+        const float k = 0.55f; // small enough to pass through CI annotations
         int cw = (int)(shots.Max(s => s.Width) * k), ch = (int)(shots.Max(s => s.Height) * k);
-        using var sheet = new Bitmap(cw * 2, ch * 3, PixelFormat.Format24bppRgb);
+        using var sheet = new Bitmap(cw * 2, ch * ((shots.Count + 1) / 2), PixelFormat.Format24bppRgb);
         using (var g = Graphics.FromImage(sheet))
         {
             g.Clear(Color.Gray);

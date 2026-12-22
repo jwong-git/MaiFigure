@@ -11,6 +11,30 @@ internal sealed class AnimDef
     public List<string> Frames { get; set; } = new();
     public double Fps { get; set; } = 6;
     public bool Loop { get; set; } = true;
+    /// <summary>Optional time per frame in milliseconds (idle prop clips); overrides fps.</summary>
+    public List<int>? Ms { get; set; }
+    /// <summary>
+    /// Instead of one strip: one PNG per frame (a single cell each). Used for long idle clips, so only
+    /// the frame on screen is ever decoded, never a whole 15 MB strip.
+    /// </summary>
+    public List<string>? Files { get; set; }
+    /// <summary>Optional playback order: frame index for each step (repeats allowed); Ms gives each step's time.</summary>
+    public List<int>? Play { get; set; }
+
+    /// <summary>How long frame i shows, in seconds.</summary>
+    public double Seconds(int i) =>
+        Ms is { Count: > 0 } ms ? Math.Max(20, ms[Math.Min(i, ms.Count - 1)]) / 1000.0 : 1.0 / (Fps > 0 ? Fps : 6);
+}
+
+/// <summary>
+/// An idle routine (e.g. tea: draw_tea, tea_sip, stow_tea). The pet plays the animations in order
+/// now and then while idle; "loop" (one of them) repeats a random number of times in "times".
+/// </summary>
+internal sealed class IdleDef
+{
+    public List<string> Play { get; set; } = new();
+    public string? Loop { get; set; }
+    public int[]? Times { get; set; }
 }
 
 /// <summary>skin.json. A costume is a skin with "base": the strips it leaves out come from that skin.</summary>
@@ -22,8 +46,9 @@ internal sealed class SkinDef
     /// <summary>Frame shown for a name the skin doesn't have.</summary>
     public string Fallback { get; set; } = "idle_01_up";
     /// <summary>
-    /// Cell size [width, height]. Width is always 256. A taller cell (e.g. 288) adds room on top for
-    /// hats or ears; the baseline stays 42 px above the bottom, so the body keeps its normal size.
+    /// Cell size [width, height], default 256 x 256. A taller cell (e.g. 288) adds room on top for hats
+    /// or ears; the baseline stays 42 px above the bottom, so the body keeps its normal size. A wider
+    /// cell (up to 320) adds room on both sides for props; the body stays centred.
     /// </summary>
     public int[]? Cell { get; set; }
     /// <summary>Optional, informational: the baseline row in the cell (cell height - 42).</summary>
@@ -33,6 +58,17 @@ internal sealed class SkinDef
     public Dictionary<string, AnimDef> Anims { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Process names (or game:&lt;id&gt;) that make the pet wear this skin while they run.</summary>
     public List<string> Apps { get; set; } = new();
+    /// <summary>Which character this skin belongs to (Settings > Characters). Default: the ghost.</summary>
+    public string Character { get; set; } = "ghost";
+    /// <summary>Not loaded at all (a skin whose art isn't ready yet).</summary>
+    public bool Hidden { get; set; }
+    /// <summary>
+    /// Optional lines file inside the skin (e.g. "lines.json"). While the skin is worn the pet says
+    /// these lines whatever the Language setting (the British ghost speaks British English).
+    /// </summary>
+    public string? Lines { get; set; }
+    /// <summary>Idle routines played now and then while idle (needs "Jump and make faces").</summary>
+    public List<IdleDef> Idles { get; set; } = new();
 }
 
 /// <summary>
@@ -90,8 +126,31 @@ internal sealed class Skin
 
     public Stream? Open(string file) => _open(file);
 
+    private LinesConfig? _lines;
+    private bool _linesRead;
+
+    /// <summary>The skin's own lines (see SkinDef.Lines), read once; null when it has none.</summary>
+    public LinesConfig? OwnLines()
+    {
+        if (_linesRead) return _lines;
+        _linesRead = true;
+        if (string.IsNullOrWhiteSpace(Def.Lines)) return null;
+        try
+        {
+            using var s = _open(Def.Lines);
+            if (s == null) { Log.Write($"Skin {Id}: {Def.Lines} not found"); return null; }
+            using var r = new StreamReader(s);
+            _lines = ConfigStore.ParseLines(r.ReadToEnd());
+        }
+        catch (Exception ex) { Log.Write($"Skin {Id}: could not read {Def.Lines}: {ex.Message}"); }
+        return _lines;
+    }
+
     /// <summary>Height of this skin's own cells: 256, or taller (up to 512) for hats and ears.</summary>
-    public int CellHeight => Def.Cell is { Length: 2 } c && c[0] == 256 && c[1] >= 256 && c[1] <= 512 ? c[1] : 256;
+    public int CellHeight => Def.Cell is { Length: 2 } c && c[0] >= 256 && c[0] <= 512 && c[1] >= 256 && c[1] <= 512 ? c[1] : 256;
+
+    /// <summary>Width of this skin's cells: 256, or wider (up to 512) for props held out to the side.</summary>
+    public int CellWidth => Def.Cell is { Length: 2 } c && c[0] >= 256 && c[0] <= 512 && c[1] >= 256 && c[1] <= 512 ? c[0] : 256;
 
     /// <summary>Top of the art in 256-cell rows, for placing speech bubbles.</summary>
     public double HeadTop => Def.HeadTop ?? 40 - (CellHeight - 256);
@@ -120,7 +179,7 @@ internal static class SkinLibrary
     /// <summary>The built-in ghost, always there.</summary>
     public static Skin Ghost => _ghost ??= LoadBuiltIn(DefaultId)!;
 
-    private static readonly string[] BuiltInIds = { "ghost", "endfield", "uma", "momo" };
+    private static readonly string[] BuiltInIds = { "ghost", "british", "coding", "endfield", "uma", "momo" };
 
     /// <summary>Built-in skins first, then the user's. A skin that can't be read is logged and skipped.</summary>
     public static List<Skin> LoadAll()
@@ -139,6 +198,7 @@ internal static class SkinLibrary
             }
         }
         catch (Exception ex) { Log.Write("Could not list skins: " + ex.Message); }
+        list.RemoveAll(s => s.Def.Hidden && s != Ghost);
 
         // Costumes find their base by id. A missing base falls back to the ghost.
         foreach (var s in list)
@@ -161,7 +221,7 @@ internal static class SkinLibrary
     private static Skin? LoadBuiltIn(string id)
     {
         var asm = typeof(SkinLibrary).Assembly;
-        Stream? Open(string f) => asm.GetManifestResourceStream($"skins.{id}.{f}");
+        Stream? Open(string f) => asm.GetManifestResourceStream($"skins.{id}.{f.Replace('/', '.').Replace('\\', '.')}");
         return Parse(id, Open, builtIn: true, where: "built-in");
     }
 
@@ -213,7 +273,7 @@ internal static class SkinLibrary
             using var s = open("skin.json");
             if (s == null) { if (!builtIn) Log.Write($"Skin {where}: no skin.json"); return null; }
             var def = JsonSerializer.Deserialize<SkinDef>(s, Options);
-            if (def == null || def.Anims.Count == 0) { Log.Write($"Skin {where}: no animations"); return null; }
+            if (def == null || (def.Anims.Count == 0 && def.Base == null)) { Log.Write($"Skin {where}: no animations"); return null; }
             def.Anims = new Dictionary<string, AnimDef>(def.Anims, StringComparer.OrdinalIgnoreCase);
             return new Skin(id, def, open, builtIn);
         }

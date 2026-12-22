@@ -32,7 +32,7 @@ internal sealed class Companion : IDisposable
     /// <summary>Says one of a reminder's lines right now (settings window's Test now).</summary>
     public void TestReminder(Reminder r)
     {
-        var lines = r.Lines.Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+        var lines = ReminderLines(r).Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
         if (lines.Count == 0) return;
         _pet.Say(lines[_rng.Next(lines.Count)], BubbleKind.Reminder, r.Frame ?? "thinking");
     }
@@ -54,12 +54,26 @@ internal sealed class Companion : IDisposable
 
     public string SkinsFolder => SkinLibrary.Folder;
 
-    /// <summary>The chosen skin, unless a costume is due because its app or game is in front.</summary>
+    /// <summary>What the ghost says: the worn skin's own lines (British), else the language's lines.</summary>
+    private LinesConfig Lines => _pet.Skin?.OwnLines() ?? _store.Lines;
+
+    /// <summary>A reminder's lines, in the worn skin's own words when it has them and the reminder is built in.</summary>
+    private List<string> ReminderLines(Reminder r)
+    {
+        if (_pet.Skin?.OwnLines()?.Reminders is { } own && L.BuiltInReminderId(r) is { } id
+            && own.TryGetValue(id, out var lines) && lines.Count > 0) return lines;
+        return r.Lines;
+    }
+
+    /// <summary>
+    /// "Change skin automatically by app" on: the skin follows the app in front, and the plain ghost
+    /// shows when no skin matches. Off: the skin picked in Settings > Characters, always.
+    /// </summary>
     private void UpdateSkin()
     {
         var s = _store.Settings;
         Skin chosen = _skins.FirstOrDefault(k => k.Id.Equals(s.Skin, StringComparison.OrdinalIgnoreCase)) ?? SkinLibrary.Ghost;
-        _pet.Skin = s.AutoCostumes && _costumeFor != null ? _costumeFor : chosen;
+        _pet.Skin = s.AutoCostumes ? _costumeFor ?? SkinLibrary.Ghost : chosen;
     }
 
     /// <summary>
@@ -103,7 +117,7 @@ internal sealed class Companion : IDisposable
     /// <summary>True when the user hid the pet from the menu (so fullscreen logic must not show it).</summary>
     public bool UserHidden { get; set; }
 
-    public string LinesPath => _store.LinesPath;
+    public string LinesPath => LinesPath;
     public string SettingsPath => _store.SettingsPath;
     public string Folder => _store.Folder;
 
@@ -115,20 +129,20 @@ internal sealed class Companion : IDisposable
         _store.ReloadIfChanged();
         // Built-in reminders nobody edited follow this version's wording (e.g. Cantonese in v1.4).
         if (L.LocalizeReminders(_store.Settings, _store.Settings.Language)) _store.SaveSettings(_store.Settings);
-        _pet.Clicked += () => Say(_store.Lines.Click, BubbleKind.Say, null);
-        _pet.Grabbed += () => { if (_rng.NextDouble() < 0.5) Say(_store.Lines.Grabbed, BubbleKind.Say, "surprised"); };
-        _pet.ThrownHard += () => Say(_store.Lines.Thrown, BubbleKind.Say, _store.Lines.ThrownFrame ?? "dizzy");
-        _pet.Shaken += () => Say(_store.Lines.Shaken.Count > 0 ? _store.Lines.Shaken : _store.Lines.Thrown, BubbleKind.Say, "dizzy");
+        _pet.Clicked += () => Say(Lines.Click, BubbleKind.Say, null);
+        _pet.Grabbed += () => { if (_rng.NextDouble() < 0.5) Say(Lines.Grabbed, BubbleKind.Say, "surprised"); };
+        _pet.ThrownHard += () => Say(Lines.Thrown, BubbleKind.Say, Lines.ThrownFrame ?? "dizzy");
+        _pet.Shaken += () => Say(Lines.Shaken.Count > 0 ? Lines.Shaken : Lines.Thrown, BubbleKind.Say, "dizzy");
         _pet.Touched += () => _ignoredSince = _pet.Now;
         _pet.AngryOver += () =>
         {
-            var l = _store.Lines;
+            var l = Lines;
             bool rare = l.AngryRare.Count > 0 && _rng.NextDouble() < Math.Clamp(l.AngryRareChance, 0, 1);
             Say(rare ? l.AngryRare : l.Angry, BubbleKind.Say, null);
         };
-        _pet.SulkPoked += () => Say(_store.Lines.SulkPoked.Count > 0 ? _store.Lines.SulkPoked : new List<string> { "Hmph." }, BubbleKind.Say, null);
+        _pet.SulkPoked += () => Say(Lines.SulkPoked.Count > 0 ? Lines.SulkPoked : new List<string> { "Hmph." }, BubbleKind.Say, null);
         _keys = new KeyboardHook(_pet.TypingPulse);
-        _pet.WokeUp += () => { if (_rng.NextDouble() < 0.5) Say(_store.Lines.Wake, BubbleKind.Say, null); };
+        _pet.WokeUp += () => { if (_rng.NextDouble() < 0.5) Say(Lines.Wake, BubbleKind.Say, null); };
 
         double now = _pet.Now;
         _greetAt = now + 1.5;
@@ -139,7 +153,7 @@ internal sealed class Companion : IDisposable
     }
 
     /// <summary>Says a random idle line right now (tray menu).</summary>
-    public void SaySomething() => Say(_store.Lines.Idle, BubbleKind.Say, null);
+    public void SaySomething() => Say(Lines.Idle, BubbleKind.Say, null);
 
     private void Say(List<string> lines, BubbleKind kind, string? frame)
     {
@@ -162,6 +176,7 @@ internal sealed class Companion : IDisposable
         _pet.SizePercent = (int)Math.Round(s.PetSizePercent);
         _keys.Enabled = s.TypingBounce && !_inGame;
         if (_skins.Count == 0) _skins = SkinLibrary.LoadAll();
+        if (s.AutoCostumes) { var keep = _costumeFor; _costumeFor = null; CheckCostumes(); if (_fg.App == "maifigure") _costumeFor = keep; }
         UpdateSkin();
         if (Startup.IsEnabled() != s.StartWithWindows || s.StartWithWindows) Startup.Apply(s.StartWithWindows);
         ScheduleIdleChat(now);
@@ -231,7 +246,7 @@ internal sealed class Companion : IDisposable
         if (_greetAt > 0 && now >= _greetAt && canTalk)
         {
             _greetAt = 0;
-            Say(_store.Lines.Greeting, BubbleKind.Say, _store.Lines.GreetingFrame ?? "wave");
+            Say(Lines.Greeting, BubbleKind.Say, Lines.GreetingFrame ?? "wave");
             return;
         }
 
@@ -243,7 +258,7 @@ internal sealed class Companion : IDisposable
                 if (!r.Enabled || r.Lines.Count == 0 || !_reminderDue.TryGetValue(r.Name, out var due) || now < due) continue;
                 _reminderDue[r.Name] = now + Minutes(r.EveryMinutes);
                 _lastAutoTalk = now;
-                Say(r.Lines, BubbleKind.Reminder, r.Frame ?? "thinking");
+                Say(ReminderLines(r), BubbleKind.Reminder, r.Frame ?? "thinking");
                 return; // one bubble at a time
             }
         }
@@ -258,7 +273,7 @@ internal sealed class Companion : IDisposable
         {
             _ignoredSince = now;
             _lastAutoTalk = now;
-            Say(_store.Lines.Ignored, BubbleKind.Thought, _store.Lines.IgnoredFrame ?? "sad");
+            Say(Lines.Ignored, BubbleKind.Thought, Lines.IgnoredFrame ?? "sad");
             return;
         }
         if (away) _ignoredSince = now; // time away doesn't count
@@ -266,7 +281,7 @@ internal sealed class Companion : IDisposable
         if (now >= _nextIdleChat)
         {
             ScheduleIdleChat(now);
-            if (!away) { _lastAutoTalk = now; Say(_store.Lines.Idle, BubbleKind.Thought, null); }
+            if (!away) { _lastAutoTalk = now; Say(Lines.Idle, BubbleKind.Thought, null); }
         }
     }
 
@@ -277,7 +292,7 @@ internal sealed class Companion : IDisposable
         var (game, _) = Games.Match(app);
         if (game != null)
         {
-            var games = _store.Lines.Games ?? _store.DefaultGames(_store.Settings.Language);
+            var games = Lines.Games ?? _store.DefaultGames(_pet.Skin?.OwnLines() != null ? "en" : _store.Settings.Language);
             var g = games.FirstOrDefault(x => string.Equals(x.Game, game.Id, StringComparison.OrdinalIgnoreCase));
             if (g != null)
             {
@@ -290,7 +305,7 @@ internal sealed class Companion : IDisposable
                 return true;
             }
         }
-        var hit = _store.Lines.Apps.FirstOrDefault(a => a.Match.Any(m => string.Equals(m, app, StringComparison.OrdinalIgnoreCase)));
+        var hit = Lines.Apps.FirstOrDefault(a => a.Match.Any(m => string.Equals(m, app, StringComparison.OrdinalIgnoreCase)));
         if (hit == null || hit.Lines.Count == 0) return false;
         if (_appCooldown.TryGetValue(app, out var until) && now < until) return false;
         _appCooldown[app] = now + Minutes(_store.Settings.AppReactionCooldownMinutes);

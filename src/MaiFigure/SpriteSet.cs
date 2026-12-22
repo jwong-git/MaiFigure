@@ -22,7 +22,6 @@ internal sealed class SpriteSet : IDisposable
     /// <summary>Most memory the scaled frames may use (all 33 ghost frames are about 2.6 MB at 100%).</summary>
     public const long CacheBytes = 6L << 20;
 
-    private const int Cell = 256;
 
     // key = owner skin id + "/" + frame name. LinkedList keeps use order: first = most recent.
     private readonly Dictionary<string, LinkedListNode<(string key, Bitmap bmp)>> _cache = new();
@@ -53,18 +52,19 @@ internal sealed class SpriteSet : IDisposable
     public static Bitmap? LoadFrame(Skin skin, string name, int size)
     {
         if (!skin.TryFind(name, out var owner, out var anim, out int index)) return null;
-        using var strip = DecodeStrip(owner, anim);
+        using var strip = DecodeStrip(owner, anim, index);
         if (strip == null) return null;
-        var bmp = CutAndScale(strip, index, size, owner.CellHeight);
-        if (bmp.Height == size) return bmp;
-        // A tall cell (hat, ears): fit it into a square thumbnail, centred.
+        var bmp = CutAndScale(strip, anim.Files != null ? 0 : index, size, owner.CellWidth, owner.CellHeight);
+        if (bmp.Height == size && bmp.Width == size) return bmp;
+        // A tall or wide cell (hat, ears, props): fit it into a square thumbnail, centred.
         var sq = new Bitmap(size, size, PixelFormat.Format32bppPArgb);
         using (var g = Graphics.FromImage(sq))
         {
             g.Clear(Color.Transparent);
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            int w = size * size / bmp.Height;
-            g.DrawImage(bmp, new Rectangle((size - w) / 2, 0, w, size));
+            float k = Math.Min(size / (float)bmp.Width, size / (float)bmp.Height);
+            float w = bmp.Width * k, h = bmp.Height * k;
+            g.DrawImage(bmp, (size - w) / 2, size - h, w, h);
         }
         bmp.Dispose();
         return sq;
@@ -75,10 +75,10 @@ internal sealed class SpriteSet : IDisposable
 
     /// <summary>
     /// Draws a frame from Get with its baseline where a normal Size×Size frame's baseline would be:
-    /// a tall cell (hat, ears) just reaches higher.
+    /// a tall cell (hat, ears) just reaches higher, a wide one (props) sticks out on both sides.
     /// </summary>
     public static void Draw(Graphics g, Bitmap frame, float x, float y, int size) =>
-        g.DrawImage(frame, x, y - (frame.Height - size), size, frame.Height);
+        g.DrawImage(frame, x - (frame.Width - size) / 2f, y - (frame.Height - size), frame.Width, frame.Height);
 
     /// <summary>True when the current skin (or its base) has this frame. Decodes nothing.</summary>
     public bool Has(string name) => Skin.TryFind(name, out _, out _, out _);
@@ -116,7 +116,8 @@ internal sealed class SpriteSet : IDisposable
             bmp = node.Value.bmp;
             return true;
         }
-        LoadStrip(owner, anim);
+        if (anim.Files != null) LoadFile(owner, anim, name);
+        else LoadStrip(owner, anim);
         if (!_cache.TryGetValue(key, out node)) return false;
         bmp = node.Value.bmp;
         return true;
@@ -127,20 +128,42 @@ internal sealed class SpriteSet : IDisposable
     {
         string stripKey = owner.Id + "/" + anim.Strip;
         if (_badStrips.Contains(stripKey)) return;
-        using var strip = DecodeStrip(owner, anim);
+        using var strip = DecodeStrip(owner, anim, 0);
         if (strip == null) { _badStrips.Add(stripKey); return; }
-        int cellH = owner.CellHeight;
-        int cells = Math.Min(anim.Frames.Count, strip.Width / Cell);
+        int cellW = owner.CellWidth, cellH = owner.CellHeight;
+        int cells = Math.Min(anim.Frames.Count, strip.Width / cellW);
         for (int i = 0; i < cells; i++)
         {
             string key = owner.Id + "/" + anim.Frames[i];
             if (_cache.ContainsKey(key)) continue;
-            var bmp = CutAndScale(strip, i, Size, cellH);
-            _cache[key] = _order.AddFirst((key, bmp));
-            _bytes += (long)bmp.Width * bmp.Height * 4;
+            Add(key, CutAndScale(strip, i, Size, cellW, cellH));
         }
-        // Evict least recently used frames, but never the strip just loaded.
-        var fresh = new HashSet<string>(anim.Frames.Take(cells).Select(f => owner.Id + "/" + f));
+        Trim(new HashSet<string>(anim.Frames.Take(cells).Select(f => owner.Id + "/" + f)));
+    }
+
+    /// <summary>One frame of a per-frame-file animation: only this PNG is decoded.</summary>
+    private void LoadFile(Skin owner, AnimDef anim, string name)
+    {
+        int index = anim.Frames.IndexOf(name);
+        if (index < 0 || index >= anim.Files!.Count) return;
+        string fileKey = owner.Id + "/" + anim.Files[index];
+        if (_badStrips.Contains(fileKey)) return;
+        using var cell = DecodeStrip(owner, anim, index);
+        if (cell == null) { _badStrips.Add(fileKey); return; }
+        string key = owner.Id + "/" + name;
+        Add(key, CutAndScale(cell, 0, Size, owner.CellWidth, owner.CellHeight));
+        Trim(new HashSet<string> { key });
+    }
+
+    private void Add(string key, Bitmap bmp)
+    {
+        _cache[key] = _order.AddFirst((key, bmp));
+        _bytes += (long)bmp.Width * bmp.Height * 4;
+    }
+
+    /// <summary>Evicts least recently used frames down to the cap, but never the frames just loaded.</summary>
+    private void Trim(HashSet<string> fresh)
+    {
         while (_bytes > CacheBytes && _order.Last is { } last && !fresh.Contains(last.Value.key))
         {
             _order.RemoveLast();
@@ -150,16 +173,18 @@ internal sealed class SpriteSet : IDisposable
         }
     }
 
-    private static Bitmap? DecodeStrip(Skin owner, AnimDef anim)
+    /// <summary>The strip of an animation, or for a per-frame-file animation the file of frame `index`.</summary>
+    private static Bitmap? DecodeStrip(Skin owner, AnimDef anim, int index)
     {
+        string file = anim.Files is { } files ? (index < files.Count ? files[index] : "") : anim.Strip;
         try
         {
-            using var stream = owner.Open(anim.Strip);
-            if (stream == null) { Log.Write($"Skin {owner.Id}: {anim.Strip} not found"); return null; }
+            using var stream = owner.Open(file);
+            if (stream == null) { Log.Write($"Skin {owner.Id}: {file} not found"); return null; }
             var bmp = new Bitmap(stream);
-            if (bmp.Height != owner.CellHeight || bmp.Width < Cell)
+            if (bmp.Height != owner.CellHeight || bmp.Width < owner.CellWidth)
             {
-                Log.Write($"Skin {owner.Id}: {anim.Strip} is {bmp.Width}x{bmp.Height}, cells must be {Cell}x{owner.CellHeight}");
+                Log.Write($"Skin {owner.Id}: {file} is {bmp.Width}x{bmp.Height}, cells must be {owner.CellWidth}x{owner.CellHeight}");
                 bmp.Dispose();
                 return null;
             }
@@ -167,23 +192,23 @@ internal sealed class SpriteSet : IDisposable
         }
         catch (Exception ex)
         {
-            Log.Write($"Skin {owner.Id}: could not read {anim.Strip}: {ex.Message}");
+            Log.Write($"Skin {owner.Id}: could not read {file}: {ex.Message}");
             return null;
         }
     }
 
-    private static Bitmap CutAndScale(Bitmap strip, int index, int size, int cellH)
+    private static Bitmap CutAndScale(Bitmap strip, int index, int size, int cellW, int cellH)
     {
         // Copy the cell out first, so scaling never samples pixels of the next cell.
-        using var cell = strip.Clone(new Rectangle(index * Cell, 0, Cell, cellH), PixelFormat.Format32bppArgb);
-        int h = (int)Math.Round(size * cellH / (double)Cell);
-        var dst = new Bitmap(size, h, PixelFormat.Format32bppPArgb);
+        using var cell = strip.Clone(new Rectangle(index * cellW, 0, cellW, cellH), PixelFormat.Format32bppArgb);
+        int w = (int)Math.Round(size * cellW / 256.0), h = (int)Math.Round(size * cellH / 256.0);
+        var dst = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
         using var g = Graphics.FromImage(dst);
         g.Clear(Color.Transparent);
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
         g.CompositingMode = CompositingMode.SourceCopy;
-        g.DrawImage(cell, new Rectangle(0, 0, size, h));
+        g.DrawImage(cell, new Rectangle(0, 0, w, h));
         return dst;
     }
 

@@ -99,6 +99,14 @@ internal static class L
     /// Switches the built-in reminders (Water, Stretch, Eyes) that the user hasn't changed to a language.
     /// Reminders the user wrote or edited are left alone.
     /// </summary>
+    /// <summary>"water", "stretch" or "eyes" for a built-in reminder nobody edited, else null.</summary>
+    public static string? BuiltInReminderId(Reminder r)
+    {
+        foreach (var (id, variants) in DefaultReminders)
+            if (variants.Any(v => v.lines.SequenceEqual(r.Lines.Select(l => l.Trim())))) return id;
+        return null;
+    }
+
     /// <returns>True when a reminder changed.</returns>
     public static bool LocalizeReminders(SettingsConfig s, string code)
     {
@@ -189,6 +197,24 @@ internal static class L
         ["Costumes for games and apps"] = new[] { "ゲームやアプリ用の衣装", "遊戲和程式專屬服裝", "游戏和程序专属服装" },
         ["Worn while its game or app is in front"] = new[] { "そのゲームやアプリを使っている間だけ着ます", "使用該遊戲或程式時才會穿上", "使用该游戏或程序时才会穿上" },
         ["Ghost"] = new[] { "ゴースト", "小幽靈", "小幽灵" },
+        // characters and skins (v1.4)
+        ["Characters"] = new[] { "キャラクター", "角色", "角色" },
+        ["Pick who lives on your desktop."] = new[] { "デスクトップに住むキャラを選んでね。", "選擇住在桌面上的角色。", "选择住在桌面上的角色。" },
+        ["Shiumai"] = new[] { "シウマイ", "燒賣", "烧卖" },
+        ["Yukino"] = new[] { "潔乃", "小潔", "小洁" },
+        ["Coming soon"] = new[] { "近日登場", "即將推出", "即将推出" },
+        ["{0} skins"] = new[] { "スキン {0} 種", "{0} 款外觀", "{0} 款外观" },
+        ["\u2190 Characters"] = new[] { "\u2190 キャラクター", "\u2190 角色", "\u2190 角色" },
+        ["{0} \u00b7 skins"] = new[] { "{0} \u00b7 スキン", "{0} \u00b7 外觀", "{0} \u00b7 外观" },
+        ["Change skin automatically by app"] = new[] { "アプリに合わせてスキンを自動で変える", "按程式自動切換外觀", "按程序自动切换外观" },
+        ["Follows the app in front; otherwise the default skin"] = new[] { "使っているアプリに合わせます（それ以外はデフォルト）", "跟隨正在使用的程式，其他時候用預設外觀", "跟随正在使用的程序，其他时候用默认外观" },
+        ["The skin you pick below stays on"] = new[] { "下で選んだスキンのままです", "一直使用下面選擇的外觀", "一直使用下面选择的外观" },
+        ["Your own skins"] = new[] { "自分のスキン", "自訂外觀", "自定义外观" },
+        ["Skins"] = new[] { "スキン", "外觀", "外观" },
+        ["Default"] = new[] { "デフォルト", "預設", "默认" },
+        ["Auto"] = new[] { "自動", "自動", "自动" },
+        ["British"] = new[] { "英国紳士", "英倫紳士", "英伦绅士" },
+        ["Coding"] = new[] { "コーディング", "寫程式", "写代码" },
         // chat
         ["Talking"] = new[] { "会話", "說話", "说话" },
         ["Quiet mode"] = new[] { "おとなしいモード", "安靜模式", "安静模式" },

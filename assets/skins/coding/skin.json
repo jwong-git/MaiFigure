@@ -1,0 +1,13 @@
+{
+  "name": "Coding",
+  "base": "ghost",
+  "author": "MaiFigure",
+  // Worn while a development tool is in front (when "Change skin automatically by app" is on).
+  // Hidden until its art exists: remove "hidden" once the strips are added.
+  "hidden": true,
+  "anims": {},
+  "idles": [],
+  "apps": ["code", "code - insiders", "cursor", "windsurf", "devenv", "rider64", "idea64", "pycharm64", "webstorm64",
+           "clion64", "goland64", "phpstorm64", "rubymine64", "datagrip64", "studio64", "fleet", "zed",
+           "sublime_text", "notepad++", "claude", "codex", "chatgpt", "windowsterminal", "github desktop"]
+}

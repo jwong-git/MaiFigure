@@ -273,3 +273,88 @@ internal sealed class FieldBox : Panel
         e.Graphics.DrawPath(pen, path);
     }
 }
+
+/// <summary>
+/// A card with a picture and a name (Settings > Characters): a character, or one of its skins.
+/// Selected = accent border. Disabled = greyed out (placeholders, or skins while auto change is on).
+/// </summary>
+internal sealed class PickCard : Control
+{
+    private bool _selected;
+    public bool Selected { get => _selected; set { _selected = value; Invalidate(); } }
+    public Image? Picture { get; set; }
+    public string Sub { get; set; } = "";
+    /// <summary>Small chip in the top-right corner (e.g. "Auto").</summary>
+    public string Badge { get; set; } = "";
+
+    public PickCard()
+    {
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
+                 | ControlStyles.Selectable | ControlStyles.SupportsTransparentBackColor, true);
+        TabStop = true;
+        Cursor = Cursors.Hand;
+    }
+
+    protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); Cursor = Enabled ? Cursors.Hand : Cursors.Default; Invalidate(); }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var p = Theme.Current;
+        var g = e.Graphics;
+        g.Clear(Ui.BackOf(this));
+        Ui.Smooth(g);
+        float s = Ui.Scale(this);
+        var box = new RectangleF(1, 1, Width - 3, Height - 3);
+        using (var path = Ui.Round(box, 10 * s))
+        {
+            using (var fill = new SolidBrush(_selected ? p.Field : p.Sidebar)) g.FillPath(fill, path);
+            using var pen = new Pen(_selected ? p.Accent : p.Line, (_selected ? 2.2f : 1f) * s);
+            g.DrawPath(pen, path);
+        }
+        int textH = (int)(Sub.Length > 0 ? 38 * s : 24 * s);
+        if (Picture != null)
+        {
+            int side = Math.Min(Width - (int)(16 * s), Height - textH - (int)(12 * s));
+            var r = new Rectangle((Width - side) / 2, (int)(8 * s), side, side);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            if (Enabled) g.DrawImage(Picture, r);
+            else
+            {
+                using var ia = new System.Drawing.Imaging.ImageAttributes();
+                var m = new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.35f };
+                ia.SetColorMatrix(m);
+                g.DrawImage(Picture, r, 0, 0, Picture.Width, Picture.Height, GraphicsUnit.Pixel, ia);
+            }
+        }
+        var color = Enabled ? p.Text : p.Muted;
+        var nameRect = new Rectangle(4, Height - textH - (int)(4 * s), Width - 8, (int)(20 * s));
+        using var bold = new Font(Font, FontStyle.Bold);
+        TextRenderer.DrawText(g, Text, bold, nameRect, color,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+        if (Sub.Length > 0)
+        {
+            var subRect = new Rectangle(4, nameRect.Bottom, Width - 8, (int)(16 * s));
+            using var small = new Font(Font.FontFamily, Font.Size * 0.85f);
+            TextRenderer.DrawText(g, Sub, small, subRect, p.Muted,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+        }
+        if (Badge.Length > 0)
+        {
+            using var small = new Font(Font.FontFamily, Font.Size * 0.75f, FontStyle.Bold);
+            var sz = TextRenderer.MeasureText(Badge, small);
+            var br = new RectangleF(Width - sz.Width - 14 * s, 7 * s, sz.Width + 6 * s, sz.Height + 1);
+            using (var bp = Ui.Round(br, br.Height / 2))
+            using (var bb = new SolidBrush(Enabled ? p.Accent : p.Line)) g.FillPath(bb, bp);
+            TextRenderer.DrawText(g, Badge, small, Rectangle.Round(br), p.OnAccent,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
+        }
+        if (Focused && ShowFocusCues)
+            using (var f = new Pen(p.Muted) { DashStyle = DashStyle.Dot }) g.DrawRectangle(f, 4, 4, Width - 9, Height - 9);
+    }
+
+    protected override void OnClick(EventArgs e) { if (!Enabled) return; Focus(); base.OnClick(e); }
+    protected override bool IsInputKey(Keys k) => k is Keys.Enter or Keys.Space || base.IsInputKey(k);
+    protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode is Keys.Enter or Keys.Space) OnClick(e); }
+    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+}

@@ -31,7 +31,7 @@ internal sealed class SettingsHost
 internal sealed class SettingsForm : Form
 {
     private static readonly string[] Poses = { "talking", "wave", "thinking", "surprised", "sad", "happy_clicked" };
-    private static readonly string[] PageNames = { "General", "Behaviour", "Chat", "Reminders", "About" };
+    private static readonly string[] PageNames = { "General", "Characters", "Behaviour", "Chat", "Reminders", "About" };
     private const int W = 620, H = 500, Side = 150, Foot = 52, Pad = 22;
     private const int ContentW = W - Side;           // 470
     private const int RightEdge = ContentW - Pad;        // right edge of controls inside a page
@@ -45,8 +45,8 @@ internal sealed class SettingsForm : Form
     private readonly Panel _content = new() { Tag = "bg" };
     private readonly Panel _footer = new() { Tag = "bg" };
     private readonly Panel _strip = new() { Tag = "sidebar", Visible = false };
-    private readonly Panel[] _pages = new Panel[5];
-    private readonly NavItem[] _nav = new NavItem[5];
+    private readonly Panel[] _pages = new Panel[6];
+    private readonly NavItem[] _nav = new NavItem[6];
     private readonly Label _footNote = new() { Tag = "muted", AutoSize = true };
     private readonly RoundButton _save = new() { Text = L.T("Save"), Primary = true };
     private readonly RoundButton _cancel = new() { Text = L.T("Cancel") };
@@ -62,9 +62,15 @@ internal sealed class SettingsForm : Form
     private readonly Segmented _theme = new(L.T("Light"), L.T("Dark"), L.T("Windows"));
     private readonly Segmented _bubble = new(L.T("Outline"), L.T("Soft"));
     // Behaviour
-    private readonly Toggle _walk = new(), _typing = new(), _random = new(), _costumes = new();
-    private readonly ComboBox _skin = Combo(170);
-    private readonly Dictionary<string, string> _skinNames = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Toggle _walk = new(), _typing = new(), _random = new();
+    // Characters
+    private readonly Toggle _costumes = new();
+    private readonly Panel _charsView = new() { Tag = "bg" }, _skinsView = new() { Tag = "bg" };
+    private readonly Label _skinsTitle = new() { Tag = "text", Font = Fnt(15f, bold: true), AutoSize = true };
+    private readonly Label _autoHint = new() { Tag = "muted", Font = Fnt(8.5f), AutoSize = true };
+    private readonly FlowLayoutPanel _skinGrid = new() { Tag = "bg", AutoScroll = true, WrapContents = true };
+    private readonly List<(PickCard card, string id)> _skinCards = new();
+    private string _character = "ghost";
     private readonly NumericUpDown _sleep = Num(30, 3600), _ignored = Num(0, 600);
     // Chat
     private readonly Toggle _quiet = new(), _apps = new();
@@ -106,10 +112,11 @@ internal sealed class SettingsForm : Form
 
         BuildFrame();
         _pages[0] = General();
-        _pages[1] = Behaviour();
-        _pages[2] = Chat();
-        _pages[3] = Reminders();
-        _pages[4] = About();
+        _pages[1] = CharactersPage();
+        _pages[2] = Behaviour();
+        _pages[3] = Chat();
+        _pages[4] = Reminders();
+        _pages[5] = About();
         foreach (var p in _pages) { p.Tag = "bg"; p.Bounds = new Rectangle(0, 0, ContentW, H - Foot); p.Visible = false; _content.Controls.Add(p); }
 
         LoadValues();
@@ -296,15 +303,6 @@ internal sealed class SettingsForm : Form
         AddHeading(p, L.T("Moods"));
         AddRow(p, L.T("Fall asleep after no input for"), null, Unit(L.T("sec")), Box(_sleep));
         AddRow(p, L.T("Get sad if I ignore it for"), L.T("0 = never"), Unit(L.T("min")), Box(_ignored));
-        AddHeading(p, L.T("Skin"));
-        var skins = new RoundButton { Text = L.T("Folder"), Size = new Size(64, 26) };
-        skins.Click += (_, _) => _host.OpenSkinsFolder();
-        AddRow(p, L.T("Skin"), L.T("Add .maiskin files to the skins folder"), skins, _skin);
-        AddRow(p, L.T("Costumes for games and apps"), L.T("Worn while its game or app is in front"), _costumes);
-
-        _skin.DrawItem += DrawComboItem;
-        _skin.SelectedIndexChanged += (_, _) => Edit(s => s.Skin = (_skin.SelectedItem as string) ?? SkinLibrary.DefaultId);
-        _costumes.CheckedChanged += (_, _) => Edit(s => s.AutoCostumes = _costumes.Checked);
 
         _walk.CheckedChanged += (_, _) => Edit(s => s.WalkEnabled = _walk.Checked);
         _typing.CheckedChanged += (_, _) => Edit(s => s.TypingBounce = _typing.Checked);
@@ -502,7 +500,8 @@ internal sealed class SettingsForm : Form
         _typing.Checked = s.TypingBounce;
         _random.Checked = s.RandomActions;
         _costumes.Checked = s.AutoCostumes;
-        FillSkins(s.Skin);
+        FillCharacters();
+        FillSkins();
         _sleep.Value = Clamp(_sleep, s.SleepAfterSeconds);
         _ignored.Value = Clamp(_ignored, s.IgnoredMinutes);
         _quiet.Checked = s.QuietMode;
@@ -518,28 +517,124 @@ internal sealed class SettingsForm : Form
         Validate2();
     }
 
-    private void FillSkins(string selected)
+    // ---------- characters and skins ----------
+
+    private const int CardW = 134, CardH = 150, SkinW = 100, SkinH = 118;
+
+    /// <summary>
+    /// Characters first; picking one hides the list and shows its skins, with "← Characters" to go back.
+    /// The auto switch greys the skins out: the app in front picks the skin then.
+    /// </summary>
+    private Panel CharactersPage()
     {
-        _skin.Items.Clear();
-        _skinNames.Clear();
-        foreach (var k in _host.Skins())
+        var page = new Panel { Tag = "bg" };
+        foreach (var v in new[] { _charsView, _skinsView }) { v.Bounds = new Rectangle(0, 0, ContentW, H - Foot); page.Controls.Add(v); }
+
+        _charsView.Controls.Add(new Label { Text = L.T("Characters"), Tag = "text", Font = Fnt(15f, bold: true), AutoSize = true, Location = new Point(Pad, 16) });
+        _charsView.Controls.Add(new Label { Text = L.T("Pick who lives on your desktop."), Tag = "muted", AutoSize = true, Location = new Point(Pad, 50) });
+
+        var back = new RoundButton { Text = L.T("\u2190 Characters"), Size = new Size(110, 26), Location = new Point(Pad, 18) };
+        back.Click += (_, _) => ShowCharacters();
+        _skinsTitle.Location = new Point(Pad + 122, 16);
+        _skinsView.Controls.AddRange(new Control[] { back, _skinsTitle });
+        var p = new Page("") { Y = 58 };
+        p.Panel.Controls.Clear();
+        AddRow(p, L.T("Change skin automatically by app"), " ", _costumes);
+        _autoHint.Location = new Point(Pad, p.Y - 20);
+        var folder = new RoundButton { Text = L.T("Folder"), Size = new Size(64, 26) };
+        folder.Click += (_, _) => _host.OpenSkinsFolder();
+        AddRow(p, L.T("Your own skins"), L.T("Add .maiskin files to the skins folder"), folder);
+        AddHeading(p, L.T("Skins"));
+        foreach (Control c in p.Panel.Controls.Cast<Control>().ToList()) _skinsView.Controls.Add(c);
+        _skinsView.Controls.Add(_autoHint);
+        _autoHint.BringToFront();
+        _skinGrid.Bounds = new Rectangle(Pad - 4, p.Y, ContentW - 2 * Pad + 8, H - Foot - p.Y - 6);
+        _skinsView.Controls.Add(_skinGrid);
+        _costumes.CheckedChanged += (_, _) => { Edit(s => s.AutoCostumes = _costumes.Checked); UpdateSkinCards(); };
+        ShowCharacters();
+        return page;
+    }
+
+    private void ShowCharacters() { _charsView.Visible = true; _skinsView.Visible = false; }
+
+    private void ShowSkins(string character)
+    {
+        _character = character;
+        var info = Characters.All.FirstOrDefault(c => c.Id == character) ?? Characters.All[0];
+        _skinsTitle.Text = L.F("{0} \u00b7 skins", L.T(info.Name));
+        FillSkins();
+        _charsView.Visible = false;
+        _skinsView.Visible = true;
+    }
+
+    /// <summary>For the CI picture of the skins list.</summary>
+    internal void ShowGhostSkins() { ShowPage(1); ShowSkins("ghost"); ApplyTheme(); }
+
+    private Bitmap? Thumb(Skin skin, string frame, int size)
+    {
+        string key = $"thumb:{skin.Id}:{frame}:{size}";
+        if (_thumbs.TryGetValue(key, out var t)) return t;
+        try { if (SpriteSet.LoadFrame(skin, frame, size) is { } b) return _thumbs[key] = b; }
+        catch (Exception) { }
+        return null;
+    }
+
+    private void FillCharacters()
+    {
+        foreach (var c in _charsView.Controls.OfType<PickCard>().ToList()) { _charsView.Controls.Remove(c); c.Dispose(); }
+        var skins = _host.Skins();
+        for (int i = 0; i < Characters.All.Length; i++)
         {
-            _skin.Items.Add(k.Id);
-            _skinNames[k.Id] = k.Name;
-            string key = "skin:" + k.Id;
-            if (!_thumbs.ContainsKey(key))
+            var info = Characters.All[i];
+            int count = skins.Count(k => k.Def.Character.Equals(info.Id, StringComparison.OrdinalIgnoreCase));
+            var card = new PickCard
             {
-                try
-                {
-                    // A costume's own walk frame shows the costume best; else its idle frame.
-                    string frame = k.Def.Anims.Values.SelectMany(a => a.Frames).FirstOrDefault() ?? k.FallbackFrame;
-                    if (SpriteSet.LoadFrame(k, frame, 36) is { } t) _thumbs[key] = t;
-                }
-                catch (Exception) { }
-            }
+                Text = L.T(info.Name), Size = new Size(CardW, CardH), Location = new Point(Pad + i * (CardW + 10), 84),
+                Sub = info.Available ? L.F("{0} skins", count) : L.T("Coming soon"),
+                Picture = info.Available ? Thumb(SkinLibrary.Ghost, "wave", 96) : null,
+                Enabled = info.Available, Font = Fnt(10f),
+            };
+            string id = info.Id;
+            card.Click += (_, _) => ShowSkins(id);
+            _charsView.Controls.Add(card);
         }
-        int i = _skin.Items.Cast<string>().ToList().FindIndex(c => c.Equals(selected, StringComparison.OrdinalIgnoreCase));
-        _skin.SelectedIndex = i < 0 ? 0 : i;
+    }
+
+    private void FillSkins()
+    {
+        _skinGrid.SuspendLayout();
+        foreach (var (c, _) in _skinCards) { _skinGrid.Controls.Remove(c); c.Dispose(); }
+        _skinCards.Clear();
+        foreach (var k in _host.Skins().Where(k => k.Def.Character.Equals(_character, StringComparison.OrdinalIgnoreCase)))
+        {
+            // A costume's walk frame shows it best; the plain ghost waves.
+            string frame = k == SkinLibrary.Ghost ? "wave" : k.Def.Anims.Values.Where(a => a.Files == null).SelectMany(a => a.Frames).FirstOrDefault() ?? k.FallbackFrame;
+            if (k.Def.Anims.ContainsKey("walk")) frame = k.Def.Anims["walk"].Frames.ElementAtOrDefault(1) ?? frame;
+            var card = new PickCard
+            {
+                Text = k == SkinLibrary.Ghost ? L.T("Default") : L.T(k.Name), Size = new Size(SkinW, SkinH),
+                Picture = Thumb(k, frame, 72), Badge = k.Def.Apps.Count > 0 ? L.T("Auto") : "",
+                Margin = new Padding(4), Font = Fnt(9.5f),
+            };
+            string id = k.Id;
+            card.Click += (_, _) => { Edit(s => s.Skin = id); UpdateSkinCards(); };
+            _skinCards.Add((card, id));
+            _skinGrid.Controls.Add(card);
+        }
+        _skinGrid.ResumeLayout();
+        UpdateSkinCards();
+    }
+
+    private void UpdateSkinCards()
+    {
+        bool auto = _work.AutoCostumes;
+        _autoHint.Text = auto ? L.T("Follows the app in front; otherwise the default skin") : L.T("The skin you pick below stays on");
+        foreach (var (card, id) in _skinCards)
+        {
+            card.Enabled = !auto;
+            card.Selected = !auto && id.Equals(_work.Skin, StringComparison.OrdinalIgnoreCase);
+        }
+        if (!auto && !_skinCards.Any(c => c.card.Selected) && _skinCards.Count > 0) _skinCards[0].card.Selected = true;
     }
 
     private static decimal Clamp(NumericUpDown n, double v) => Math.Clamp((decimal)Math.Round(v), n.Minimum, n.Maximum);
@@ -705,9 +800,9 @@ internal sealed class SettingsForm : Form
         using (var b = new SolidBrush(sel ? p.Sidebar : p.Field)) e.Graphics.FillRectangle(b, e.Bounds);
         string code = (string)cb.Items[e.Index]!;
         string text = cb == _language ? (L.Languages.FirstOrDefault(l => l.code == code).name ?? code)
-            : cb == _skin ? L.T(_skinNames.GetValueOrDefault(code, code)) : L.T(code);
+            : L.T(code);
         int x = e.Bounds.X + 4;
-        if (_thumbs.TryGetValue(cb == _skin ? "skin:" + code : code, out var thumb))
+        if (_thumbs.TryGetValue(code, out var thumb))
         {
             int t = e.Bounds.Height - 2;
             e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
@@ -722,7 +817,7 @@ internal sealed class SettingsForm : Form
     {
         var p = Theme.Current;
         using (var b = new SolidBrush(p.Field)) e.Graphics.FillRectangle(b, e.Bounds);
-        using var bold = Fnt(8.5f, bold: true);
+        var bold = Fnt(8.5f, bold: true); // shared font: never dispose it
         int indent = e.ColumnIndex == 0 ? (int)(30 * Ui.Scale(this)) : 6;
         TextRenderer.DrawText(e.Graphics, e.Header!.Text, bold, new Rectangle(e.Bounds.X + indent, e.Bounds.Y, e.Bounds.Width - indent, e.Bounds.Height),
             p.Muted, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);

@@ -103,8 +103,8 @@ internal sealed class PetContext : ApplicationContext
         {
             n++;
             if (_settings is { IsDisposed: false }) _settings.Close();
-            else OpenSettings(n % 5);
-            _brain.UpdateSettings(s => s.Skin = n % 4 < 2 ? "red-scarf" : "ghost");
+            else OpenSettings(n % 6);
+            _brain.UpdateSettings(s => { s.AutoCostumes = false; s.Skin = n % 4 < 2 ? "red-scarf" : "british"; });
             if (n % 4 == 0)
             {
                 long heap = GC.GetTotalMemory(forceFullCollection: true) >> 10;

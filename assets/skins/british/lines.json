@@ -1,0 +1,64 @@
+{
+  // What the British ghost says, whatever the Language setting. Edit freely (in the skin folder).
+  "greeting": ["Good day! Lovely to see you.", "Ah, there you are! Fancy a cuppa?", "Cheerio! Ready when you are."],
+  "greeting_frame": "wave",
+
+  "click": ["I say!", "Steady on!", "How do you do?", "Jolly good!", "Mind the hat, old chap.", "Right you are!"],
+  "grabbed": ["Good heavens!", "Where are we off to?", "Do be careful with me!"],
+  "thrown": ["Blimey, my head's spinning...", "That was a bit much!", "Ow, that smarts..."],
+  "thrown_frame": "dizzy",
+  "wake": ["Hm? I was only resting my eyes.", "Just five more minutes...", "Ah, you're back!"],
+  "ignored": ["Have you forgotten me, old bean?", "Rather quiet round here...", "I'm still here, you know."],
+  "ignored_frame": "sad",
+  "shaken": ["Do stop that!", "I'm all in a muddle..."],
+  "angry": ["How rude!", "I am not a cricket ball!", "Hmph!", "That's simply not cricket!"],
+  "sulk_poked": ["Hmph."],
+  "idle": ["Lovely weather for a cuppa.", "Mustn't grumble.", "Do remember to stretch.", "Keep calm and carry on.", "Rather fond of this desktop."],
+
+  "games": [
+    { "game": "umamusume", "lines": ["Off to the races! Tally-ho!", "Is your horse girl in fine form?", "Don't spend all your carats in one go!"], "frame": "surprised" },
+    { "game": "endfield", "lines": ["Building factories again, are we?", "Best of luck, Endministrator!", "Do take a break between missions."], "frame": "surprised" },
+    { "game": "infinitynikki", "lines": ["Dressing up? Splendid!", "Enjoy exploring Miraland!", "What a smashing outfit!"], "frame": "wave" },
+    { "game": "league", "lines": ["Good luck on the Rift!", "One more game? Go on then.", "Keep a stiff upper lip, don't tilt!"], "frame": "wave" }
+  ],
+
+  "apps": [
+    {
+      "match": ["code", "devenv", "rider64", "idea64", "pycharm64", "notepad++"],
+      "lines": ["Coding, are we? Best of British with the bugs!", "Do save your work, there's a good chap.", "I've every faith it'll compile."],
+      "frame": "surprised"
+    },
+    {
+      "match": ["steam", "steamwebhelper", "epicgameslauncher", "riotclientservices", "leagueclient", "minecraft", "battle.net"],
+      "lines": ["A spot of gaming? May I watch?", "Go on, win one for me!", "Don't stay up too late now!"],
+      "frame": "surprised"
+    },
+    {
+      "match": ["chrome", "msedge", "firefox", "opera", "brave"],
+      "lines": ["Having a browse?", "Don't fall down a rabbit hole, mind!"],
+      "frame": "surprised"
+    },
+    {
+      "match": ["spotify"],
+      "lines": ["Music! What a cracking tune.", "May I choose the next one?"],
+      "frame": "surprised"
+    },
+    {
+      "match": ["discord", "whatsapp", "telegram", "line"],
+      "lines": ["Do give your friends my regards!"],
+      "frame": "wave"
+    },
+    {
+      "match": ["winword", "excel", "powerpnt", "outlook", "onenote"],
+      "lines": ["Down to business! You've got this.", "Finish this and then put the kettle on."],
+      "frame": "surprised"
+    }
+  ],
+
+  // What the built-in reminders say while the British ghost is worn (edited reminders keep their own lines).
+  "reminders": {
+    "water": ["Time for a cuppa! Or water, if you must.", "Do stay hydrated, old chap."],
+    "stretch": ["Up you get, a quick stretch!", "Roll those shoulders, there's a good sport."],
+    "eyes": ["20-20-20: gaze at something far off for 20 seconds."]
+  }
+}

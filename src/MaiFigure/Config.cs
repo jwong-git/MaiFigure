@@ -33,6 +33,11 @@ internal sealed class LinesConfig
     public List<AppReaction> Apps { get; set; } = new();
     /// <summary>Null when the file has no "games" section (older files): the built-in lines are used.</summary>
     public List<AppReaction>? Games { get; set; }
+    /// <summary>
+    /// Optional, for a skin's own lines: what the built-in reminders say while it is worn, by id
+    /// ("water", "stretch", "eyes"). Reminders the user wrote or edited keep their own lines.
+    /// </summary>
+    public Dictionary<string, List<string>>? Reminders { get; set; }
 }
 
 internal sealed class Reminder
@@ -230,6 +235,9 @@ internal sealed class ConfigStore
     }
 
     private static T? Parse<T>(string json) => JsonSerializer.Deserialize<T>(json, Options);
+
+    /// <summary>Parses a lines file (same format as lines.json), e.g. a skin's own lines.</summary>
+    public static LinesConfig? ParseLines(string json) => Parse<LinesConfig>(json);
 
     /// <summary>The built-in game lines for a language, for lines files written before games existed.</summary>
     public List<AppReaction> DefaultGames(string language)

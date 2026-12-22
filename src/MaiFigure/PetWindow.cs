@@ -89,6 +89,9 @@ internal sealed class PetWindow : Form
     public bool RandomActions { get; set; } = true;
 
     private static readonly string[] Moods = { "wave", "surprised", "thinking" }; // Jerry: no sad or dizzy at random
+
+    // An idle routine from the skin (tea, newspaper...): frames with the time each one ends.
+    private List<(string frame, double end)>? _prop;
     private string? _moodFrame;
     private double _moodUntil, _nextAction = 8;
     private double _rot, _rotAt, _spinLeft;
@@ -587,7 +590,7 @@ internal sealed class PetWindow : Form
         else if (_mode == Mode.Idle)
         {
             bool calm = now >= _happyUntil && now >= _talkUntil && now >= _wakeUntil && now >= _moodUntil
-                        && now >= _groundSplatUntil && now >= _turnBackUntil && now >= _landUntil;
+                        && now >= _groundSplatUntil && now >= _turnBackUntil && now >= _landUntil && _prop == null;
             if (now >= _nextAction)
             {
                 _nextAction = now + 8 + _rng.NextDouble() * 12; // every 8-20 s
@@ -605,6 +608,8 @@ internal sealed class PetWindow : Form
     /// <summary>A little jump of random height, or a mood face for a moment.</summary>
     private void RandomAction(double now)
     {
+        // Skins with idle routines (the British ghost's tea, newspaper...) play one about half the time.
+        if (_sprites!.Skin.Def.Idles.Count > 0 && _rng.NextDouble() < 0.5 && StartProp(now)) return;
         if (_rng.NextDouble() < 0.5)
         {
             // px/s up. With gravity 2600 that is about 80 to 300 px high (the ghost is 140 px).
@@ -618,6 +623,44 @@ internal sealed class PetWindow : Form
         _moodFrame = mood;
         _moodUntil = now + 1.4 + _rng.NextDouble() * 1.2;
         if (mood == "surprised") Jump(now, 420);          // startled hop
+    }
+
+    /// <summary>Builds the timetable of a random idle routine of the skin. False if it has no frames.</summary>
+    private bool StartProp(double now)
+    {
+        var skin = _sprites!.Skin;
+        var idle = skin.Def.Idles[_rng.Next(skin.Def.Idles.Count)];
+        var list = new List<(string, double)>();
+        double t = now;
+        foreach (var name in idle.Play)
+        {
+            var anim = skin.Anim(name);
+            if (anim == null || anim.Frames.Count == 0) continue;
+            int times = 1;
+            if (name == idle.Loop && idle.Times is { Length: 2 } tt) times = _rng.Next(Math.Max(1, tt[0]), Math.Max(tt[0], tt[1]) + 1);
+            // "play" lists the frame for each step (frames can repeat); "ms" then times each step.
+            int steps = anim.Play?.Count ?? anim.Frames.Count;
+            for (int k = 0; k < times; k++)
+                for (int j = 0; j < steps; j++)
+                {
+                    int i = anim.Play != null ? anim.Play[j] : j;
+                    if (i < 0 || i >= anim.Frames.Count) continue;
+                    t += anim.Seconds(j);
+                    list.Add((anim.Frames[i], t));
+                }
+        }
+        if (list.Count == 0 || !_sprites.Has(list[0].Item1)) return false;
+        _prop = list;
+        return true;
+    }
+
+    /// <summary>The routine's frame for now, or null when there is none (or it just ended).</summary>
+    private string? PropFrame(double now)
+    {
+        if (_prop == null) return null;
+        if (_mode != Mode.Idle || now >= _prop[^1].end) { _prop = null; return null; }
+        foreach (var (frame, end) in _prop) if (now < end) return frame;
+        return null;
     }
 
     private void Jump(double now, double speed, double sideways = 0)
@@ -667,6 +710,7 @@ internal sealed class PetWindow : Form
     /// <summary>Which frame to show, and whether it's mirrored.</summary>
     private (string frame, bool mirrored) PickFrame(double now)
     {
+        if (_mode != Mode.Idle) _prop = null; // dragged, walking or asleep: the routine is over
         switch (_mode)
         {
             case Mode.Held: return ("held_dragged", false);
@@ -698,6 +742,7 @@ internal sealed class PetWindow : Form
         if (now < _landUntil) return ("landing_squash", false);
         if (now < _wakeUntil) return ("wake_up", false);
         if (now < _happyUntil) return ("happy_clicked", false);
+        if (PropFrame(now) is { } prop) return (prop, false);
         if (now < _talkUntil && _talkMouth) return ((int)(now * _sprites!.Fps("talk", 6)) % 2 == 0 ? "talking_01" : "talking_02", false);
 
         if (now > _nextBlink)
@@ -897,6 +942,7 @@ internal sealed class PetWindow : Form
         {
             // Plain click: a happy little hop, then a line.
             _happyUntil = now + 0.8;
+            _prop = null;
             _vy = -520;
             _mode = Mode.Falling;
             Clicked?.Invoke();
