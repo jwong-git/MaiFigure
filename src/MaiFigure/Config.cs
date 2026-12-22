@@ -254,6 +254,7 @@ internal sealed class ConfigStore
         "2d44c753c4302625", "79deb1c9b99ea8dd", "adff79f8d6ce3c38",
         "21d4aafcef373abb", "64e7d212b5750097", "b5d8188cd7f89181",
         "153bf173aa1f5ca6", // v1.4.0-beta.1 Cantonese, before the easter egg
+        "2b897c426c19fc12", // v1.4.0-beta.2, one easter-egg line
     };
 
     private void UpgradeUntouchedLines()
