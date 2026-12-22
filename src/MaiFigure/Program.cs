@@ -126,6 +126,7 @@ internal sealed class PetContext : ApplicationContext
             Current = () => _brain.Settings,
             Clone = _brain.CloneSettings,
             Save = _brain.ReplaceSettings,
+            Reopen = p => OpenSettings(p),
             TestReminder = _brain.TestReminder,
             Languages = _brain.LanguageCodes,
             Skins = _brain.Skins,

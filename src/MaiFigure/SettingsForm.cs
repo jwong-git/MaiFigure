@@ -9,6 +9,8 @@ internal sealed class SettingsHost
     public required Func<SettingsConfig> Current { get; init; }
     public required Func<SettingsConfig> Clone { get; init; }
     public required Action<SettingsConfig> Save { get; init; }
+    /// <summary>Opens a fresh settings window on this page (after a language change, so every label is redrawn).</summary>
+    public Action<int> Reopen { get; init; } = _ => { };
     public Action<Reminder> TestReminder { get; init; } = _ => { };
     public Func<string[]> Languages { get; init; } = () => new[] { "en" };
     public Func<IReadOnlyList<Skin>> Skins { get; init; } = () => new[] { SkinLibrary.Ghost };
@@ -38,8 +40,11 @@ internal sealed class SettingsForm : Form
 
     private readonly SettingsHost _host;
     private SettingsConfig _work;
-    private readonly string _savedTheme;
-    private bool _loading, _saved;
+    private string _savedTheme;
+    private bool _loading, _saved, _saving;
+    private int _page;
+    private readonly ToolTip _tips = new();
+    private readonly System.Windows.Forms.Timer _savedNote = new() { Interval = 2500 };
 
     private readonly Panel _sidebar = new() { Tag = "sidebar" };
     private readonly Panel _content = new() { Tag = "bg" };
@@ -160,7 +165,8 @@ internal sealed class SettingsForm : Form
         _cancel.Location = new Point(ContentW - 16 - 80 - 10 - 80, 12);
         _save.Location = new Point(ContentW - 16 - 80, 12);
         _cancel.Click += (_, _) => Close();
-        _save.Click += (_, _) => SaveAndClose();
+        _save.Click += (_, _) => SaveNow();
+        _savedNote.Tick += (_, _) => { _savedNote.Stop(); Validate2(); };
         _footer.Controls.AddRange(new Control[] { _footNote, _cancel, _save });
 
         // "Changed outside" strip, laid over the top of the page.
@@ -201,6 +207,7 @@ internal sealed class SettingsForm : Form
 
     private void ShowPage(int n)
     {
+        _page = n;
         for (int i = 0; i < _pages.Length; i++) { _pages[i].Visible = i == n; _nav[i].Selected = i == n; }
         _strip.BringToFront();
     }
@@ -461,6 +468,7 @@ internal sealed class SettingsForm : Form
     {
         if (_loading) return;
         change(_work);
+        _cancel.Text = L.T("Cancel"); // unsaved changes again
     }
 
     private int SelectedReminder => _list.SelectedIndices.Count > 0 ? _list.SelectedIndices[0] : -1;
@@ -616,6 +624,7 @@ internal sealed class SettingsForm : Form
                 Margin = new Padding(4), Font = Fnt(9.5f),
             };
             string id = k.Id;
+            if (GameOf(k) is { } game) _tips.SetToolTip(card, L.T(game.Name));
             card.Click += (_, _) => { Edit(s => s.Skin = id); UpdateSkinCards(); };
             _skinCards.Add((card, id));
             _skinGrid.Controls.Add(card);
@@ -625,10 +634,15 @@ internal sealed class SettingsForm : Form
     }
 
     /// <summary>The game a costume belongs to, when the skin's own name doesn't already say it (Momo → Infinity Nikki).</summary>
-    private static string GameLabel(Skin k)
+    private static Game? GameOf(Skin k)
     {
         var app = k.Def.Apps.FirstOrDefault(a => a.StartsWith("game:", StringComparison.OrdinalIgnoreCase));
-        if (app == null || Game.ById(app[5..]) is not { } g) return "";
+        return app == null ? null : Game.ById(app[5..]);
+    }
+
+    private static string GameLabel(Skin k)
+    {
+        if (GameOf(k) is not { } g) return "";
         string label = L.T(g.ShortName);
         return label == L.T(k.Name) ? "" : label;
     }
@@ -698,14 +712,31 @@ internal sealed class SettingsForm : Form
         _bubblePreview.Left = _content.Width - (int)(Pad * Ui.Scale(this)) - _bubblePreview.Width;
     }
 
-    private void SaveAndClose()
+    /// <summary>
+    /// Save keeps the window open (Jerry, 2026-12-22) and says "Saved" in the footer for a moment.
+    /// A new language needs every label redrawn, so then a fresh window opens on the same page.
+    /// </summary>
+    private void SaveNow()
     {
         if (!_save.Enabled) return;
-        _saved = true;
-        if (!string.Equals(_work.Language, _host.Current().Language, StringComparison.OrdinalIgnoreCase))
-            L.LocalizeReminders(_work, _work.Language); // untouched built-in reminders follow the new language
-        _host.Save(_work);
-        Close();
+        bool newLanguage = !string.Equals(_work.Language, _host.Current().Language, StringComparison.OrdinalIgnoreCase);
+        if (newLanguage) L.LocalizeReminders(_work, _work.Language); // untouched built-in reminders follow the new language
+        _saving = true;
+        try { _host.Save(_work); }
+        finally { _saving = false; }
+        _savedTheme = _work.Theme;
+        _work = _host.Clone(); // the saved object is now the live settings: keep editing a copy
+        if (newLanguage)
+        {
+            _saved = true;
+            int page = _page;
+            BeginInvoke(() => { Close(); _host.Reopen(page); });
+            return;
+        }
+        _cancel.Text = L.T("Close");
+        _footNote.Text = "\u2713 " + L.T("Saved");
+        _footNote.ForeColor = Theme.Current.AccentStrong;
+        _savedNote.Stop(); _savedNote.Start();
     }
 
     private void Reload()
@@ -718,7 +749,7 @@ internal sealed class SettingsForm : Form
 
     private void OnSettingsApplied(bool fromDisk)
     {
-        if (_saved || IsDisposed) return;
+        if (_saved || _saving || IsDisposed) return;
         if (fromDisk) { _strip.Visible = true; _strip.BringToFront(); return; }
         // A tray toggle changed: keep the window in step with it.
         var s = _host.Current();
@@ -735,13 +766,15 @@ internal sealed class SettingsForm : Form
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        if (keyData == (Keys.Control | Keys.S)) { SaveAndClose(); return true; }
+        if (keyData == (Keys.Control | Keys.S)) { SaveNow(); return true; }
         return base.ProcessCmdKey(ref msg, keyData);
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
-        if (!_saved) Theme.Set(_savedTheme); // Cancel undoes the live theme preview
+        if (!_saved) Theme.Set(_savedTheme); // Cancel undoes the live theme preview (back to the last saved one)
+        _savedNote.Dispose();
+        _tips.Dispose();
         base.OnFormClosed(e);
     }
 
