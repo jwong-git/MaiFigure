@@ -22,8 +22,17 @@ internal sealed class AnimDef
     public List<int>? Play { get; set; }
 
     /// <summary>How long frame i shows, in seconds.</summary>
-    public double Seconds(int i) =>
-        Ms is { Count: > 0 } ms ? Math.Max(20, ms[Math.Min(i, ms.Count - 1)]) / 1000.0 : 1.0 / (Fps > 0 ? Fps : 6);
+    public double Seconds(int i)
+    {
+        if (Ms is not { Count: > 0 } ms) return 1.0 / (Fps > 0 ? Fps : 6);
+        int t = ms[Math.Min(i, ms.Count - 1)];
+        // "stepMs" sets the time of every movement step (the clip's shortest time); longer pauses keep theirs.
+        if (StepMs is > 0 and int step && t <= ms.Min()) t = step;
+        return Math.Max(20, t) / 1000.0;
+    }
+
+    /// <summary>Fixed time for each movement step of a clip, in ms (Sir Earl Grey: 150 for actions, 80 to bring out or put away an item).</summary>
+    public int? StepMs { get; set; }
 }
 
 /// <summary>
@@ -69,8 +78,6 @@ internal sealed class SkinDef
     public string? Lines { get; set; }
     /// <summary>Idle routines played now and then while idle (needs "Jump and make faces").</summary>
     public List<IdleDef> Idles { get; set; } = new();
-    /// <summary>Playback speed of the idle routines only (1.25 = 25% faster, every step's time x 0.8).</summary>
-    public double IdleSpeed { get; set; } = 1;
 }
 
 /// <summary>
