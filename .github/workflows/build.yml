@@ -3,7 +3,7 @@ name: Build Windows exe
 on:
   push:
     tags: ['v*']
-    branches: ['**']
+    branches: ['**', '!beta-build']
   pull_request:
   workflow_dispatch:
     inputs:

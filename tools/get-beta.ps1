@@ -18,16 +18,28 @@ if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
   throw "GitHub CLI (gh) is not installed. Run: winget install GitHub.cli   then: gh auth login"
 }
 
-# Newest successful run on the branch.
-$run = gh run list -R $Repo --branch $Branch --workflow build.yml --status success --limit 1 --json databaseId,headSha,displayTitle | ConvertFrom-Json
-if (-not $run) { throw "No successful build on '$Branch' yet." }
-$run = $run[0]
-Write-Host "Newest $Branch build: $($run.displayTitle) ($($run.headSha.Substring(0,7)))"
-
+# The newest beta build lives on the "beta-build" branch (made by tools/build-local.sh, because
+# GitHub Actions has no free minutes left). -Branch main still uses the last Actions build of main.
 $dest = Join-Path $env:LOCALAPPDATA "MaiFigure\app"
 $tmp = Join-Path $env:TEMP "maifigure-download"
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
-gh run download $run.databaseId -R $Repo -n "MaiFigure-$Flavor" -D $tmp
+New-Item -ItemType Directory -Force $tmp | Out-Null
+if ($Branch -eq "beta") {
+  $info = gh api -H "Accept: application/vnd.github.raw" "repos/$Repo/contents/VERSION.txt?ref=beta-build"
+  Write-Host "Newest beta build: $($info -join ' | ')"
+  $zip = Join-Path $tmp "MaiFigure-$Flavor.zip"
+  # Write the raw bytes ourselves: PowerShell's > would re-encode them as text.
+  $p = Start-Process gh -ArgumentList @("api", "-H", "Accept: application/vnd.github.raw", "repos/$Repo/contents/MaiFigure-$Flavor.zip?ref=beta-build") `
+        -RedirectStandardOutput $zip -NoNewWindow -Wait -PassThru
+  if ($p.ExitCode -ne 0 -or (Get-Item $zip).Length -lt 1MB) { throw "Download failed." }
+  Expand-Archive $zip -DestinationPath $tmp -Force
+} else {
+  $run = gh run list -R $Repo --branch $Branch --workflow build.yml --status success --limit 1 --json databaseId,headSha,displayTitle | ConvertFrom-Json
+  if (-not $run) { throw "No successful build on '$Branch' yet." }
+  $run = $run[0]
+  Write-Host "Newest $Branch build: $($run.displayTitle) ($($run.headSha.Substring(0,7)))"
+  gh run download $run.databaseId -R $Repo -n "MaiFigure-$Flavor" -D $tmp
+}
 
 # Close the running ghost (if any), swap the exe, start the new one.
 Get-Process MaiFigure -ErrorAction SilentlyContinue | Stop-Process -Force

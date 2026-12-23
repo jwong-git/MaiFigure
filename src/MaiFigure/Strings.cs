@@ -223,7 +223,6 @@ internal static class L
         ["League of Legends"] = new[] { "リーグ・オブ・レジェンド", "英雄聯盟", "英雄联盟" },
         ["Saved"] = new[] { "保存しました", "已儲存", "已保存" },
         ["Close"] = new[] { "閉じる", "關閉", "关闭" },
-        ["Coding"] = new[] { "コーディング", "寫程式", "写代码" },
         // chat
         ["Talking"] = new[] { "会話", "說話", "说话" },
         ["Quiet mode"] = new[] { "おとなしいモード", "安靜模式", "安静模式" },
