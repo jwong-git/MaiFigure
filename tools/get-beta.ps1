@@ -29,8 +29,9 @@ if ($Branch -eq "beta") {
   Write-Host "Newest beta build: $($info -join ' | ')"
   $zip = Join-Path $tmp "MaiFigure-$Flavor.zip"
   # Write the raw bytes ourselves: PowerShell's > would re-encode them as text.
-  $p = Start-Process gh -ArgumentList @("api", "-H", "Accept: application/vnd.github.raw", "repos/$Repo/contents/MaiFigure-$Flavor.zip?ref=beta-build") `
-        -RedirectStandardOutput $zip -NoNewWindow -Wait -PassThru
+  # One argument string with the header quoted: Start-Process joins an array without quotes, which split it.
+  $ghArgs = "api -H `"Accept: application/vnd.github.raw`" `"repos/$Repo/contents/MaiFigure-$Flavor.zip?ref=beta-build`""
+  $p = Start-Process gh -ArgumentList $ghArgs -RedirectStandardOutput $zip -NoNewWindow -Wait -PassThru
   if ($p.ExitCode -ne 0 -or (Get-Item $zip).Length -lt 1MB) { throw "Download failed." }
   Expand-Archive $zip -DestinationPath $tmp -Force
 } else {
