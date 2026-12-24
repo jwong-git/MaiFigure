@@ -2,7 +2,7 @@
   "name": "Yukino",
   "character": "yukino",
   "author": "Jerry",
-  // Imported by tools/import-figure.py from v17_light (cell 320x384, scale 0.7).
+  // Imported by tools/import-figure.py from v18_light (cell 320x384, scale 0.7).
   // A second figure beside the ghost (FigureWindow), not a ghost skin.
   "cell": [320, 384],
   "baseline": 342,
