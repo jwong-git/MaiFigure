@@ -580,7 +580,7 @@ internal sealed class SettingsForm : Form
     {
         string key = $"thumb:{skin.Id}:{frame}:{size}";
         if (_thumbs.TryGetValue(key, out var t)) return t;
-        try { if (SpriteSet.LoadFrame(skin, frame, size) is { } b) return _thumbs[key] = b; }
+        try { if (SpriteSet.LoadThumb(skin, frame, size) is { } b) return _thumbs[key] = b; }
         catch (Exception) { }
         return null;
     }

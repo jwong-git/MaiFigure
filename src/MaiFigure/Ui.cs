@@ -314,7 +314,8 @@ internal sealed class PickCard : Control
         int textH = (int)(Sub.Length > 0 ? 38 * s : 24 * s);
         if (Picture != null)
         {
-            int side = Math.Min(Width - (int)(16 * s), Height - textH - (int)(12 * s));
+            // Same picture size on every card, with or without a second line, so ghosts line up.
+            int side = Math.Min(Width - (int)(16 * s), Height - (int)(38 * s) - (int)(12 * s));
             var r = new Rectangle((Width - side) / 2, (int)(8 * s), side, side);
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             if (Enabled) g.DrawImage(Picture, r);
@@ -328,7 +329,14 @@ internal sealed class PickCard : Control
         }
         var color = Enabled ? p.Text : p.Muted;
         var nameRect = new Rectangle(4, Height - textH - (int)(4 * s), Width - 8, (int)(20 * s));
-        using var bold = new Font(Font, FontStyle.Bold);
+        // A long name (Endministrator) gets a smaller font rather than "…", down to 75%.
+        var bold = new Font(Font, FontStyle.Bold);
+        for (float k = 0.95f; k >= 0.75f && TextRenderer.MeasureText(Text, bold).Width > nameRect.Width - 2; k -= 0.05f)
+        {
+            bold.Dispose();
+            bold = new Font(Font.FontFamily, Font.Size * k, FontStyle.Bold);
+        }
+        using var _ = bold;
         TextRenderer.DrawText(g, Text, bold, nameRect, color,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
         if (Sub.Length > 0)

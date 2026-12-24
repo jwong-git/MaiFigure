@@ -202,6 +202,10 @@ internal static class L
         ["Pick who lives on your desktop."] = new[] { "デスクトップに住むキャラを選んでね。", "選擇住在桌面上的角色。", "选择住在桌面上的角色。" },
         ["Shiumai"] = new[] { "シウマイ", "燒賣", "烧卖" },
         ["Yukino"] = new[] { "潔乃", "小潔", "小洁" },
+        // costume characters (looked up 2026-12-24: moegirl 高尚駿逸 / pixiv シュヴァルグラン; Nikki wiki 大喵; moegirl 管理员, JP 管理人)
+        ["Cheval Grand"] = new[] { "シュヴァルグラン", "高尚駿逸", "高尚骏逸" },
+        ["Endministrator"] = new[] { "管理人", "管理員", "管理员" },
+        ["Momo"] = new[] { "モモ", "大喵", "大喵" },
         ["Coming soon"] = new[] { "近日登場", "即將推出", "即将推出" },
         ["{0} skins"] = new[] { "スキン {0} 種", "{0} 款外觀", "{0} 款外观" },
         ["\u2190 Characters"] = new[] { "\u2190 キャラクター", "\u2190 角色", "\u2190 角色" },
