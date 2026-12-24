@@ -337,7 +337,9 @@ internal sealed class FigureWindow : Form, IFigure
     {
         if (string.IsNullOrWhiteSpace(text) || !Visible || _sprites == null) return;
         double now = Now;
-        if (IsAsleep) WakeUp(now);
+        // A bubble wakes her only from real sleep; while yawning or hopping into bed she talks and carries on
+        // (the start-up greeting used to cancel her first bedtime).
+        if (_mode == Mode.Sleep) WakeUp(now);
         double seconds = kind == BubbleKind.Reminder ? 30 : Math.Max(2.5, 0.06 * text.Length);
         float scale = DeviceDpi / 96f;
         _bubble.Prepare(text, kind, scale, BubbleOutline, flipped: false, now, seconds);
