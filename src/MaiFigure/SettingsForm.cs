@@ -549,13 +549,16 @@ internal sealed class SettingsForm : Form
         p.Panel.Controls.Clear();
         AddRow(p, L.T("Change skin automatically by app"), L.T("Follows the app in front; otherwise the default skin"), _costumes);
         _autoHint = p.Panel.Controls.OfType<Label>().Last(l => "muted".Equals(l.Tag));
-        var folder = new RoundButton { Text = L.T("Folder"), Size = new Size(64, 26) };
-        folder.Click += (_, _) => _host.OpenSkinsFolder();
-        AddRow(p, L.T("Your own skins"), L.T("Add .maiskin files to the skins folder"), folder);
+        // The skins folder button sits on the "Skins" heading line, so the cards get that row's height.
         AddHeading(p, L.T("Skins"));
+        var folder = new RoundButton { Text = L.T("Folder"), Size = new Size(64, 24), Location = new Point(RightEdge - 64, p.Y - 26) };
+        folder.Click += (_, _) => _host.OpenSkinsFolder();
+        _tips.SetToolTip(folder, L.T("Add .maiskin files to the skins folder"));
+        p.Panel.Controls.Add(folder);
         foreach (Control c in p.Panel.Controls.Cast<Control>().ToList()) _skinsView.Controls.Add(c);
         _skinGrid.Bounds = new Rectangle(Pad - 4, p.Y, ContentW - 2 * Pad + 8, H - Foot - p.Y - 6);
         _skinsView.Controls.Add(_skinGrid);
+        _skinGrid.SizeChanged += (_, _) => LayoutSkinCards();
         _costumes.CheckedChanged += (_, _) => { Edit(s => s.AutoCostumes = _costumes.Checked); UpdateSkinCards(); };
         ShowCharacters();
         return page;
@@ -619,7 +622,7 @@ internal sealed class SettingsForm : Form
             var card = new PickCard
             {
                 Text = k == SkinLibrary.Ghost ? L.T("Default") : L.T(k.Name), Size = new Size(SkinW, SkinH),
-                Picture = Thumb(k, frame, 72), Badge = k.Def.Apps.Count > 0 ? L.T("Auto") : "",
+                Picture = Thumb(k, frame, 160), Badge = k.Def.Apps.Count > 0 ? L.T("Auto") : "",
                 Sub = GameLabel(k),
                 Margin = new Padding(4), Font = Fnt(9.5f),
             };
@@ -629,6 +632,7 @@ internal sealed class SettingsForm : Form
             _skinCards.Add((card, id));
             _skinGrid.Controls.Add(card);
         }
+        LayoutSkinCards();
         _skinGrid.ResumeLayout();
         UpdateSkinCards();
     }
@@ -645,6 +649,18 @@ internal sealed class SettingsForm : Form
         if (GameOf(k) is not { } g) return "";
         string label = L.T(g.ShortName);
         return label == L.T(k.Name) ? "" : label;
+    }
+
+    /// <summary>Four cards a row (Jerry, 2026-12-24), sized from the grid's real width so DPI scaling can't change the count.</summary>
+    private void LayoutSkinCards()
+    {
+        if (_skinCards.Count == 0) return;
+        var c0 = _skinCards[0].card;
+        int gap = c0.Margin.Horizontal;
+        int w = (_skinGrid.ClientSize.Width - SystemInformation.VerticalScrollBarWidth) / 4 - gap;
+        int h = Math.Min((int)(w * 1.35), (_skinGrid.ClientSize.Height - 2 * c0.Margin.Vertical) / 2);
+        if (w < 40 || h < 40) return;
+        foreach (var (card, _) in _skinCards) card.Size = new Size(w, h);
     }
 
     private void UpdateSkinCards()

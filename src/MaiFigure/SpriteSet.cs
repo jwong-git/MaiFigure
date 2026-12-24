@@ -72,7 +72,7 @@ internal sealed class SpriteSet : IDisposable
 
     /// <summary>
     /// A square thumbnail where the ghost's body has the same size and baseline in every skin
-    /// (skin cards): a normal 256 cell is drawn at 78% of the square, baseline 8% above the bottom,
+    /// (skin cards): a normal 256 cell is drawn at 86% of the square, baseline 5% above the bottom,
     /// so hats, ears and props reach out from the body instead of shrinking it.
     /// </summary>
     public static Bitmap? LoadThumb(Skin skin, string name, int size)
@@ -80,12 +80,12 @@ internal sealed class SpriteSet : IDisposable
         if (!skin.TryFind(name, out var owner, out var anim, out int index)) return null;
         using var strip = DecodeStrip(owner, anim, index);
         if (strip == null) return null;
-        int body = (int)Math.Round(size * 0.78);
+        int body = (int)Math.Round(size * 0.86);
         using var bmp = CutAndScale(strip, anim.Files != null ? 0 : index, body, owner.CellWidth, owner.CellHeight);
         var sq = new Bitmap(size, size, PixelFormat.Format32bppPArgb);
         using var g = Graphics.FromImage(sq);
         g.Clear(Color.Transparent);
-        float baseline = size * 0.92f, below = (float)(body * (1 - BaselineRatio)); // art below the baseline row
+        float baseline = size * 0.95f, below = (float)(body * (1 - BaselineRatio)); // art below the baseline row
         g.DrawImage(bmp, (size - bmp.Width) / 2f, baseline + below - bmp.Height, bmp.Width, bmp.Height);
         return sq;
     }

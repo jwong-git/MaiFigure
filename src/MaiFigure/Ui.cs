@@ -311,12 +311,13 @@ internal sealed class PickCard : Control
             using var pen = new Pen(_selected ? p.Accent : p.Line, (_selected ? 2.2f : 1f) * s);
             g.DrawPath(pen, path);
         }
-        int textH = (int)(Sub.Length > 0 ? 38 * s : 24 * s);
+        // Name 18 px + game 13 px, tight together, so the picture gets the rest of the card.
+        int textH = (int)(Sub.Length > 0 ? 33 * s : 22 * s);
         if (Picture != null)
         {
             // Same picture size on every card, with or without a second line, so ghosts line up.
-            int side = Math.Min(Width - (int)(16 * s), Height - (int)(38 * s) - (int)(12 * s));
-            var r = new Rectangle((Width - side) / 2, (int)(8 * s), side, side);
+            int side = Math.Min(Width - (int)(8 * s), Height - (int)(33 * s) - (int)(8 * s));
+            var r = new Rectangle((Width - side) / 2, (int)(5 * s), side, side);
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             if (Enabled) g.DrawImage(Picture, r);
             else
@@ -328,7 +329,7 @@ internal sealed class PickCard : Control
             }
         }
         var color = Enabled ? p.Text : p.Muted;
-        var nameRect = new Rectangle(4, Height - textH - (int)(4 * s), Width - 8, (int)(20 * s));
+        var nameRect = new Rectangle(4, Height - textH - (int)(4 * s), Width - 8, (int)(18 * s));
         // A long name (Endministrator) gets a smaller font rather than "…", down to 75%.
         var bold = new Font(Font, FontStyle.Bold);
         for (float k = 0.95f; k >= 0.75f && TextRenderer.MeasureText(Text, bold).Width > nameRect.Width - 2; k -= 0.05f)
@@ -341,7 +342,7 @@ internal sealed class PickCard : Control
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
         if (Sub.Length > 0)
         {
-            var subRect = new Rectangle(4, nameRect.Bottom, Width - 8, (int)(16 * s));
+            var subRect = new Rectangle(4, nameRect.Bottom - (int)(2 * s), Width - 8, (int)(15 * s));
             using var small = new Font(Font.FontFamily, Font.Size * 0.85f);
             TextRenderer.DrawText(g, Sub, small, subRect, p.Muted,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
