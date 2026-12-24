@@ -207,6 +207,14 @@ internal sealed class FigureWindow : Form, IFigure
         string frame = Frame(now, out bool done);
         double idleFor = Native.UserIdleSeconds();
 
+        // Bedtime, like the ghost: no keyboard or mouse input for SleepAfter seconds (settings
+        // sleep_after_seconds), checked in every calm mode, not only while standing idle.
+        if (idleFor >= SleepAfter && now >= _talkUntil && _mode is Mode.Idle or Mode.Walk or Mode.TurnOut or Mode.TurnBack or Mode.Action)
+        {
+            Log.Write($"Yukino: bedtime (no input for {idleFor:0} s, sleep after {SleepAfter:0} s)");
+            Go(Mode.Yawn, Has("yawn") ? "yawn" : "idle", now, once: true);
+        }
+
         switch (_mode)
         {
             case Mode.Falling:
@@ -248,7 +256,6 @@ internal sealed class FigureWindow : Form, IFigure
             case Mode.Held:
                 break;
             case Mode.Idle:
-                if (idleFor >= SleepAfter) { Go(Mode.Yawn, "yawn", now, once: true); break; }
                 if (RandomActions && now >= _nextAction)
                 {
                     var choices = Actions.Where(Has).ToArray();
@@ -283,7 +290,7 @@ internal sealed class FigureWindow : Form, IFigure
                 break;
             case Mode.ToBed:
                 if (idleFor < 1 && !_manualNap) { WakeUp(now); break; }
-                if (done || !Has("hop_to_bed")) Go(Mode.Sleep, "sleep", now);
+                if (done || !Has("hop_to_bed")) { Go(Mode.Sleep, "sleep", now); Log.Write("Yukino: asleep"); }
                 break;
             case Mode.Sleep:
                 if (idleFor < 1 && !_manualNap) { WakeUp(now); WokeUp?.Invoke(); }
@@ -381,6 +388,7 @@ internal sealed class FigureWindow : Form, IFigure
 
     private void WakeUp(double now)
     {
+        if (_mode == Mode.Sleep) Log.Write("Yukino: woke up");
         _manualNap = false;
         if (Has("wake")) Go(Mode.Wake, "wake", now, once: true);
         else StartIdle(now);
