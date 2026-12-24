@@ -75,8 +75,8 @@ internal sealed class SettingsConfig
     public bool TypingBounce { get; set; } = true;
     public string Skin { get; set; } = "ghost";
     public bool AutoCostumes { get; set; } = true;
-    /// <summary>Show Yukino beside the ghost (v2.0 trial).</summary>
-    public bool ShowYukino { get; set; } = false;
+    /// <summary>Who is on the desktop: "ghost" (default) or "yukino" (v2.0 trial). Only one at a time.</summary>
+    public string Character { get; set; } = "ghost";
     /// <summary>Extra process names per game id, e.g. { "infinitynikki": ["mygame"] }.</summary>
     public Dictionary<string, string[]> GameNames { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public List<Reminder> Reminders { get; set; } = new();

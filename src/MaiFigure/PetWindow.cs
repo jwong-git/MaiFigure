@@ -14,7 +14,7 @@ namespace MaiFigure;
 /// Drawing: every frame is composed into one reusable canvas (sprite + transforms + effects) that is
 /// a little larger than the sprite, so effects can spill outside it. _x/_y are the sprite's top-left.
 /// </summary>
-internal sealed class PetWindow : Form
+internal sealed class PetWindow : Form, IFigure
 {
     private enum Mode { Idle, Walk, Sleep, Held, Falling, Splat, Angry, Sulk }
 
@@ -700,6 +700,20 @@ internal sealed class PetWindow : Form
     }
 
     /// <summary>Puts the pet to sleep until it is clicked.</summary>
+    /// <summary>Another character is on screen: hide, stop the clock and drop the cached frames.</summary>
+    public void Suspend()
+    {
+        Hide();
+        _bubble.Dismiss(Now);
+        _timer.Stop();
+        _sprites?.ClearCache();
+    }
+
+    public void Resume()
+    {
+        if (!_timer.Enabled) { _lastTick = Now; _timer.Start(); }
+    }
+
     public void Nap()
     {
         if (IsBusy || _mode == Mode.Sleep) return;

@@ -54,13 +54,13 @@ internal sealed class PetContext : ApplicationContext
         // Kept short on purpose: everything else lives in the settings window.
         _showHide = new ToolStripMenuItem("", null, (_, _) => ToggleVisible());
         var say = new ToolStripMenuItem("", null, (_, _) => _brain.SaySomething());
-        var nap = new ToolStripMenuItem("", null, (_, _) => _pet.Nap());
+        var nap = new ToolStripMenuItem("", null, (_, _) => _brain.Body.Nap());
         var settings = new ToolStripMenuItem("", null, (_, _) => OpenSettings());
-        var bring = new ToolStripMenuItem("", null, (_, _) => { ShowPet(); _pet.ResetPosition(); _yukino?.ResetPosition(); });
+        var bring = new ToolStripMenuItem("", null, (_, _) => { ShowPet(); _brain.Body.ResetPosition(); });
         var quit = new ToolStripMenuItem("", null, (_, _) => ExitThread());
         void Texts()
         {
-            _showHide.Text = L.T(_pet.Visible || !_brain.UserHidden ? "Hide" : "Show");
+            _showHide.Text = L.T(_brain.Body.Visible || !_brain.UserHidden ? "Hide" : "Show");
             say.Text = L.T("Say something");
             nap.Text = L.T("Nap now");
             settings.Text = L.T("Settings...");
@@ -84,7 +84,7 @@ internal sealed class PetContext : ApplicationContext
             ContextMenuStrip = _menu,
             Visible = true,
         };
-        _tray.DoubleClick += (_, _) => { ShowPet(); _pet.ResetPosition(); _yukino?.ResetPosition(); };
+        _tray.DoubleClick += (_, _) => { ShowPet(); _brain.Body.ResetPosition(); };
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowPet(); };
         _pet.MenuRequested += p => _menu.Show(p);
         Theme.Style(_menu);
@@ -95,25 +95,32 @@ internal sealed class PetContext : ApplicationContext
 
     private FigureWindow? _yukino;
 
-    /// <summary>Shows or removes Yukino (settings show_yukino) and passes on the ghost's behaviour settings.</summary>
+    /// <summary>
+    /// Puts the chosen character on screen (settings "character"; only one at a time). Yukino's window is
+    /// made on first use and closed when the ghost comes back, so she costs nothing while not picked.
+    /// </summary>
     private void UpdateYukino()
     {
         var s = _brain.Settings;
-        if (!s.ShowYukino || SkinLibrary.Yukino is not { } skin)
+        bool want = s.Character.Equals("yukino", StringComparison.OrdinalIgnoreCase) && SkinLibrary.Yukino != null;
+        if (!want)
         {
-            if (_yukino != null) { _yukino.Close(); _yukino.Dispose(); _yukino = null; Log.Write("Yukino off"); }
+            if (_yukino != null)
+            {
+                _brain.SetBody(_pet);
+                _yukino.Close(); _yukino.Dispose(); _yukino = null;
+            }
             return;
         }
         if (_yukino == null)
         {
-            _yukino = new FigureWindow(skin)
-            {
-                GhostCentre = () => _pet.CentreX,
-                ShouldShow = () => _pet.Visible,
-            };
+            // She stands where the ghost was, and wanders freely (the ghost is off screen).
+            _yukino = new FigureWindow(SkinLibrary.Yukino!);
+            double ghostX = _pet.CentreX;
             _yukino.MenuRequested += p => _menu.Show(p);
             _yukino.Show();
-            Log.Write("Yukino on");
+            _yukino.ResetPosition(ghostX + _pet.Width);
+            _brain.SetBody(_yukino);
         }
         _yukino.SleepAfter = Math.Max(10, s.SleepAfterSeconds);
         _yukino.WalkingEnabled = s.WalkEnabled;
@@ -197,13 +204,14 @@ internal sealed class PetContext : ApplicationContext
 
     private void ShowPet()
     {
+        // (the companion shows whichever character is on screen)
         _brain.ForceShow();
         _showHide.Text = L.T("Hide");
     }
 
     private void ToggleVisible()
     {
-        if (_pet.Visible) { _brain.UserHidden = true; _pet.Hide(); _showHide.Text = L.T("Show"); }
+        if (_brain.Body.Visible) { _brain.UserHidden = true; _brain.Body.Hide(); _showHide.Text = L.T("Show"); }
         else ShowPet();
     }
 

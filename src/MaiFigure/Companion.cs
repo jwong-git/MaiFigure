@@ -34,7 +34,7 @@ internal sealed class Companion : IDisposable
     {
         var lines = ReminderLines(r).Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
         if (lines.Count == 0) return;
-        _pet.Say(lines[_rng.Next(lines.Count)], BubbleKind.Reminder, r.Frame ?? "thinking");
+        _body.Say(lines[_rng.Next(lines.Count)], BubbleKind.Reminder, r.Frame ?? "thinking");
     }
 
     public string[] LanguageCodes() => _store.LanguageCodes();
@@ -121,11 +121,44 @@ internal sealed class Companion : IDisposable
     public string SettingsPath => _store.SettingsPath;
     public string Folder => _store.Folder;
 
+    private IFigure _body;
+
+    /// <summary>
+    /// The character on screen. Only one at a time (Jerry, 2026-12-24): the other one is suspended,
+    /// so it holds no frames. Talking, reminders and hiding all go through the one on screen.
+    /// </summary>
+    public IFigure Body => _body;
+
+    public void SetBody(IFigure figure)
+    {
+        if (ReferenceEquals(figure, _body)) return;
+        var old = _body;
+        _body = figure;
+        if (figure is FigureWindow fw && !ReferenceEquals(fw, _attached))
+        {
+            _attached = fw;
+            fw.ShouldBeVisible = () => ReferenceEquals(_body, fw) && !UserHidden && !_hiddenForFullscreen;
+            fw.Clicked += () => Say(Lines.Click, BubbleKind.Say, null);
+            fw.Grabbed += () => { if (_rng.NextDouble() < 0.5) Say(Lines.Grabbed, BubbleKind.Say, "surprised"); };
+            fw.Touched += () => _ignoredSince = _pet.Now;
+            fw.WokeUp += () => { if (_rng.NextDouble() < 0.5) Say(Lines.Wake, BubbleKind.Say, null); };
+        }
+        figure.BubbleOutline = _store.Settings.BubbleOutline;
+        old.Suspend();
+        figure.Resume();
+        if (!UserHidden && !_hiddenForFullscreen && !figure.Visible) figure.Show();
+        _visibleSince = _pet.Now;
+        Log.Write($"On screen now: {(figure is FigureWindow f2 ? f2.Text : "ghost")}");
+    }
+
+    private FigureWindow? _attached;
+
     public Companion(PetWindow pet)
     {
         _pet = pet;
-        _pet.ShouldBeVisible = () => !UserHidden && !_hiddenForFullscreen;
-        _store.Problem += msg => _pet.Say(msg, BubbleKind.Say, "sad");
+        _body = pet;
+        _pet.ShouldBeVisible = () => ReferenceEquals(_body, _pet) && !UserHidden && !_hiddenForFullscreen;
+        _store.Problem += msg => _body.Say(msg, BubbleKind.Say, "sad");
         _store.ReloadIfChanged();
         // Built-in reminders nobody edited follow this version's wording (e.g. Cantonese in v1.4).
         if (L.LocalizeReminders(_store.Settings, _store.Settings.Language)) _store.SaveSettings(_store.Settings);
@@ -158,7 +191,7 @@ internal sealed class Companion : IDisposable
     private void Say(List<string> lines, BubbleKind kind, string? frame)
     {
         if (lines.Count == 0) return;
-        _pet.Say(lines[_rng.Next(lines.Count)], kind, frame);
+        _body.Say(lines[_rng.Next(lines.Count)], kind, frame);
     }
 
     private readonly HashSet<string> _loggedApps = new(StringComparer.OrdinalIgnoreCase);
@@ -171,6 +204,7 @@ internal sealed class Companion : IDisposable
         _pet.SleepAfter = Math.Max(10, s.SleepAfterSeconds);
         Games.Extra = s.GameNames;
         _pet.BubbleOutline = s.BubbleOutline;
+        _body.BubbleOutline = s.BubbleOutline;
         _pet.WalkingEnabled = s.WalkEnabled;
         _pet.RandomActions = s.RandomActions;
         _pet.SizePercent = (int)Math.Round(s.PetSizePercent);
@@ -213,7 +247,7 @@ internal sealed class Companion : IDisposable
             if (!ReferenceEquals(before.Settings, _store.Settings)) ApplySettings(now, fromDisk: true);
         }
 
-        bool appChanged = _fg.Poll(_pet.IsHandleCreated ? _pet.Handle : IntPtr.Zero);
+        bool appChanged = _fg.Poll(_body.IsHandleCreated ? _body.Handle : IntPtr.Zero);
         HandleFullscreen();
         if (appChanged)
         {
@@ -226,7 +260,7 @@ internal sealed class Companion : IDisposable
         }
 
         // While hidden nothing piles up: missed reminders and chat are skipped, not saved for later.
-        bool visible = _pet.Visible && !_fg.Fullscreen;
+        bool visible = _body.Visible && !_fg.Fullscreen;
         if (!visible)
         {
             foreach (var r in _store.Settings.Reminders)
@@ -238,10 +272,10 @@ internal sealed class Companion : IDisposable
             return;
         }
         if (!_wasVisible) { _wasVisible = true; _visibleSince = now; }
-        bool settled = now - _visibleSince > 8 && now - _lastAutoTalk > AutoTalkGap && !_pet.IsTalking;
+        bool settled = now - _visibleSince > 8 && now - _lastAutoTalk > AutoTalkGap && !_body.IsTalking;
 
         bool away = Native.UserIdleSeconds() > 300;
-        bool canTalk = _pet.Visible && !_fg.Fullscreen && !_pet.IsBusy;
+        bool canTalk = _body.Visible && !_fg.Fullscreen && !_body.IsBusy;
 
         if (_greetAt > 0 && now >= _greetAt && canTalk)
         {
@@ -263,7 +297,7 @@ internal sealed class Companion : IDisposable
             }
         }
 
-        if (QuietMode || !canTalk || _pet.IsAsleep || !settled) return;
+        if (QuietMode || !canTalk || _body.IsAsleep || !settled) return;
 
         if (appChanged && _store.Settings.AppReactions && TryReactToApp(now)) return;
 
@@ -318,16 +352,16 @@ internal sealed class Companion : IDisposable
     {
         if (!_fg.Fullscreen) _fullscreenOverride = IntPtr.Zero;
         bool hide = _store.Settings.HideWhenFullscreen && _fg.Fullscreen && _fg.FullscreenWindow != _fullscreenOverride;
-        if (hide && _pet.Visible && !UserHidden)
+        if (hide && _body.Visible && !UserHidden)
         {
-            _pet.Hide();
+            _body.Hide();
             _hiddenForFullscreen = true;
             Log.Write($"Hidden: fullscreen window {_fg.FullscreenInfo}");
         }
         else if (!hide && _hiddenForFullscreen)
         {
             _hiddenForFullscreen = false;
-            if (!UserHidden) _pet.Show();
+            if (!UserHidden) _body.Show();
             Log.Write("Shown again: fullscreen ended");
         }
     }
@@ -338,7 +372,7 @@ internal sealed class Companion : IDisposable
         UserHidden = false;
         if (_fg.Fullscreen) _fullscreenOverride = _fg.FullscreenWindow;
         _hiddenForFullscreen = false;
-        if (!_pet.Visible) _pet.Show();
+        if (!_body.Visible) _body.Show();
     }
 
     public void Dispose()

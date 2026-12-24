@@ -71,7 +71,7 @@ internal sealed class SettingsForm : Form
     // Characters
     private readonly Toggle _costumes = new();
     private readonly Panel _charsView = new() { Tag = "bg" }, _skinsView = new() { Tag = "bg" }, _figureView = new() { Tag = "bg" };
-    private readonly Toggle _showYukino = new();
+
     private readonly Label _skinsTitle = new() { Tag = "text", Font = Fnt(15f, bold: true), AutoSize = true };
     private Label _autoHint = null!; // the hint under the auto switch, changes with it
     private readonly FlowLayoutPanel _skinGrid = new() { Tag = "bg", AutoScroll = true, WrapContents = true };
@@ -509,7 +509,7 @@ internal sealed class SettingsForm : Form
         _typing.Checked = s.TypingBounce;
         _random.Checked = s.RandomActions;
         _costumes.Checked = s.AutoCostumes;
-        _showYukino.Checked = s.ShowYukino;
+
         FillCharacters();
         FillSkins();
         _sleep.Value = Clamp(_sleep, s.SleepAfterSeconds);
@@ -568,11 +568,12 @@ internal sealed class SettingsForm : Form
         back2.Click += (_, _) => ShowCharacters();
         _figureView.Controls.AddRange(new Control[] { back2,
             new Label { Text = L.T("Yukino"), Tag = "text", Font = Fnt(15f, bold: true), AutoSize = true, Location = new Point(Pad + 122, 16) } });
-        var fp = new Page("") { Y = 58 };
-        fp.Panel.Controls.Clear();
-        AddRow(fp, L.T("Show Yukino on the desktop"), L.T("Trial: she walks, idles, can be dragged and goes to bed. She doesn't talk yet."), _showYukino);
-        foreach (Control c in fp.Panel.Controls.Cast<Control>().ToList()) _figureView.Controls.Add(c);
-        _showYukino.CheckedChanged += (_, _) => Edit(s => s.ShowYukino = _showYukino.Checked);
+        _figureView.Controls.Add(new Label
+        {
+            Text = L.T("Yukino replaces the ghost on your desktop. She has no skins yet.") + "\n\n" +
+                   L.T("Trial: she walks, idles, talks, reminds you, can be dragged and thrown, and goes to bed when you are away."),
+            Tag = "muted", AutoSize = false, Location = new Point(Pad, 62), Size = new Size(ContentW - 2 * Pad, 80),
+        });
         ShowCharacters();
         return page;
     }
@@ -581,6 +582,9 @@ internal sealed class SettingsForm : Form
 
     private void ShowSkins(string character)
     {
+        // Picking a character puts it on the desktop (one at a time) when you press Save.
+        Edit(s => s.Character = character);
+        foreach (var c in _charsView.Controls.OfType<PickCard>()) c.Selected = character.Equals(c.Tag as string, StringComparison.OrdinalIgnoreCase);
         if (character == "yukino") { _charsView.Visible = false; _figureView.Visible = true; return; }
         _character = character;
         var info = Characters.All.FirstOrDefault(c => c.Id == character) ?? Characters.All[0];
@@ -628,6 +632,8 @@ internal sealed class SettingsForm : Form
                 Enabled = info.Available, Font = Fnt(10f),
             };
             string id = info.Id;
+            card.Tag = id;
+            card.Selected = id.Equals(_work.Character, StringComparison.OrdinalIgnoreCase);
             card.Click += (_, _) => ShowSkins(id);
             _charsView.Controls.Add(card);
         }

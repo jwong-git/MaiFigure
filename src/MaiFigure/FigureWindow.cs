@@ -14,14 +14,18 @@ namespace MaiFigure;
 ///
 /// Animations it uses, all optional except idle (missing ones are skipped):
 /// idle, walk (facing left; mirrored to walk right), turn_left, turn_front, happy_clicked, drag,
-/// hop_to_bed, sleep, and the random actions wave, thinking, surprised, idle_phone, idle_eat1.
+/// thrown (flies right; mirrored when thrown left), falling, hit_wall (hits a wall on her right; mirrored
+/// for the left wall), fall_to_floor,
+/// yawn, hop_to_bed, sleep, wake, and the random actions wave, thinking, surprised, idle_phone, idle_eat1.
 /// </summary>
-internal sealed class FigureWindow : Form
+internal sealed class FigureWindow : Form, IFigure
 {
-    private enum Mode { Idle, TurnOut, Walk, TurnBack, Action, Held, Falling, ToBed, Sleep }
+    private enum Mode { Idle, TurnOut, Walk, TurnBack, Action, Held, Falling, WallHit, Landing, Yawn, ToBed, Sleep, Wake, Talk }
 
     private const int BaseSize = 140;          // a 256 cell at 100% scaling, the same scale as the ghost
     private const double Gravity = 2600, WalkSpeed = 55, DragThreshold = 4;
+    private const double ThrowSpeed = 1500, WallHitSpeed = 600;   // px/s, as for the ghost
+    private const double WallRight = 256, WallLeft = 63;              // hit_wall contact, cell px (Yukino v15)
     private static readonly string[] Actions = { "wave", "thinking", "surprised", "idle_phone", "idle_eat1" };
 
     private readonly Skin _skin;
@@ -30,10 +34,16 @@ internal sealed class FigureWindow : Form
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 16 };
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly Random _rng = new();
+    private readonly SpeechBubble _bubble = new();
+    private double _talkUntil;
+    private bool _manualNap;
 
     private Mode _mode = Mode.Falling;
-    private double _x, _y, _vy, _lastTick;   // _x/_y = top-left of the cell on screen
+    private double _x, _y, _vx, _vy, _lastTick;   // _x/_y = top-left of the cell on screen
     private bool _walkRight;                 // walking (and turning) to the right = mirrored art
+    private bool _flyRight;                  // thrown to the right / hit the right wall = mirrored art
+    private bool _thrown;                    // released fast: "thrown" plays before "falling"
+    private readonly Queue<(double t, double x, double y)> _trail = new();
     private string _anim = "idle";
     private double _animStart, _modeUntil = 4, _nextAction = 20;
     private bool _animOnce;                  // play once, then OnAnimDone
@@ -65,6 +75,7 @@ internal sealed class FigureWindow : Form
         TopMost = true;
         Text = "MaiFigure " + skin.Name;
         _timer.Tick += (_, _) => Tick();
+        _bubble.Dismissed += () => _bubble.Dismiss(Now);
     }
 
     protected override bool ShowWithoutActivation => true;
@@ -92,6 +103,12 @@ internal sealed class FigureWindow : Form
         ResetPosition();
         _lastTick = Now;
         _timer.Start();
+    }
+
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        if (Visible) Redraw(); else _bubble.Dismiss(Now);
     }
 
     protected override void OnDpiChanged(DpiChangedEventArgs e) { LoadSprites(e.DeviceDpiNew); Redraw(); }
@@ -135,8 +152,9 @@ internal sealed class FigureWindow : Form
         double cx = besideX ?? GhostCentre?.Invoke() ?? wa.Right - _sprites.Size * 2.5;
         _x = Math.Clamp(cx - CellW * 1.1 - CellW / 2.0, wa.Left, wa.Right - CellW);
         _y = wa.Top + wa.Height * 0.3;
-        _vy = 0;
-        Go(Mode.Falling, "idle", Now);
+        _vx = _vy = 0;
+        _thrown = false;
+        Go(Mode.Falling, "falling", Now);
         Redraw();
         KeepOnTop();
     }
@@ -192,14 +210,45 @@ internal sealed class FigureWindow : Form
         switch (_mode)
         {
             case Mode.Falling:
+                // Jerry's transitions: thrown -> falling, hit_wall -> falling, falling -> fall_to_floor -> idle.
+                if (_thrown && (done || !Has("thrown"))) { _thrown = false; Play("falling", now, false); }
                 _vy += Gravity * dt;
+                _vx *= Math.Pow(0.6, dt);   // a little air drag
+                _x += _vx * dt;
                 _y += _vy * dt;
-                if (_y >= groundY) { _y = groundY; _vy = 0; StartIdle(now); }
+                // Her body's sides: hit_wall's flat contact is at cell x=256 (right), 63 when mirrored (Designer).
+                double k = _sprites.Size / 256.0, bodyL = _x + WallLeft * k, bodyR = _x + WallRight * k;
+                if (bodyL <= wa.Left || bodyR >= wa.Right)
+                {
+                    bool right = bodyR >= wa.Right;
+                    _x = right ? wa.Right - WallRight * k : wa.Left - WallLeft * k;
+                    if (Math.Abs(_vx) > WallHitSpeed && Has("hit_wall"))
+                    {
+                        _flyRight = right;   // the art hits a wall on its right; mirrored for the left wall
+                        _vx = 0; _vy = 0; _thrown = false;
+                        Go(Mode.WallHit, "hit_wall", now, once: true);
+                        break;
+                    }
+                    _vx = -_vx * 0.3;        // a soft bounce off the screen edge
+                }
+                if (_y >= groundY)
+                {
+                    _y = groundY; _vx = _vy = 0; _thrown = false;
+                    if (Has("fall_to_floor")) Go(Mode.Landing, "fall_to_floor", now, once: true);
+                    else StartIdle(now);
+                }
+                break;
+            case Mode.WallHit:
+                _y += 40.0 * _sprites.Size / 256 * dt;   // slides down the wall a little
+                if (done) { _vx = _flyRight ? -120 : 120; _vy = 0; Go(Mode.Falling, "falling", now); }
+                break;
+            case Mode.Landing:
+                if (done) StartIdle(now);
                 break;
             case Mode.Held:
                 break;
             case Mode.Idle:
-                if (idleFor >= SleepAfter) { Go(Mode.ToBed, "hop_to_bed", now, once: true); break; }
+                if (idleFor >= SleepAfter) { Go(Mode.Yawn, "yawn", now, once: true); break; }
                 if (RandomActions && now >= _nextAction)
                 {
                     var choices = Actions.Where(Has).ToArray();
@@ -225,24 +274,117 @@ internal sealed class FigureWindow : Form
                 // Play-once actions end by themselves; looping ones (thinking) end after a few seconds.
                 if (done || (!_animOnce || _skin.Anim(_anim)?.Loop == true) && now >= _modeUntil) StartIdle(now);
                 break;
+            case Mode.Talk:
+                if (now >= _talkUntil) StartIdle(now);
+                break;
+            case Mode.Yawn:
+                if (idleFor < 1 && !_manualNap) { StartIdle(now); break; }
+                if (done || !Has("yawn")) Go(Mode.ToBed, "hop_to_bed", now, once: true);
+                break;
             case Mode.ToBed:
-                if (idleFor < 1) { StartIdle(now); break; }
+                if (idleFor < 1 && !_manualNap) { WakeUp(now); break; }
                 if (done || !Has("hop_to_bed")) Go(Mode.Sleep, "sleep", now);
                 break;
             case Mode.Sleep:
-                if (idleFor < 1) StartIdle(now);
+                if (idleFor < 1 && !_manualNap) { WakeUp(now); WokeUp?.Invoke(); }
+                break;
+            case Mode.Wake:
+                if (done || !Has("wake")) StartIdle(now);
                 break;
         }
 
         if (now >= _nextTop) { _nextTop = now + 5; KeepOnTop(); }
-        if (ShouldShow != null && Visible != ShouldShow()) { if (ShouldShow()) { Show(); KeepOnTop(); } else Hide(); }
+        if (ShouldBeVisible != null && Visible != ShouldBeVisible()) { if (ShouldBeVisible()) { Show(); KeepOnTop(); } else Hide(); }
         if (Visible) Render(now);
+        PlaceBubble(now);
         // Calm modes don't need 60 redraws a second: the frame times are 50 ms and up.
-        _timer.Interval = _mode is Mode.Falling or Mode.Held or Mode.Walk ? 16 : 33;
+        _timer.Interval = _mode is Mode.Falling or Mode.Held or Mode.Walk or Mode.WallHit || _bubble.Animating(now) ? 16 : 33;
     }
 
-    /// <summary>Follows the ghost: shown when the ghost is shown (hide, fullscreen).</summary>
-    public Func<bool>? ShouldShow { get; set; }
+    /// <summary>Set by the companion: false while the user or the fullscreen rule wants her hidden.</summary>
+    public Func<bool>? ShouldBeVisible { get; set; }
+
+    // ---------- IFigure: talking, napping, state ----------
+
+    public bool IsBusy => _mode is Mode.Held or Mode.Falling or Mode.WallHit or Mode.Landing;
+    public bool IsTalking => _bubble.IsShowing;
+    public bool IsAsleep => _mode is Mode.Sleep or Mode.ToBed or Mode.Yawn;
+    public bool BubbleOutline { get; set; } = true;
+
+    public event Action? Clicked;
+    public event Action? Grabbed;
+    public event Action? Touched;
+    public event Action? WokeUp;
+
+    /// <summary>
+    /// Shows a bubble. frame names a reaction (wave, thinking, surprised, sad...): she plays that animation
+    /// if she has it, otherwise "talk" while a say or reminder bubble shows.
+    /// </summary>
+    public void Say(string text, BubbleKind kind = BubbleKind.Say, string? frame = null)
+    {
+        if (string.IsNullOrWhiteSpace(text) || !Visible || _sprites == null) return;
+        double now = Now;
+        if (IsAsleep) WakeUp(now);
+        double seconds = kind == BubbleKind.Reminder ? 30 : Math.Max(2.5, 0.06 * text.Length);
+        float scale = DeviceDpi / 96f;
+        _bubble.Prepare(text, kind, scale, BubbleOutline, flipped: false, now, seconds);
+        var wa = Screen.FromHandle(Handle).WorkingArea;
+        if (HeadTop - 8 * scale - _bubble.ImageSize.Height < wa.Top)
+            _bubble.Prepare(text, kind, scale, BubbleOutline, flipped: true, now, seconds);
+        _talkUntil = now + seconds;
+        if (_mode is Mode.Idle or Mode.Walk or Mode.TurnOut or Mode.TurnBack or Mode.Action or Mode.Talk or Mode.Wake)
+        {
+            if (frame != null && Has(frame) && kind != BubbleKind.Thought) { Go(Mode.Action, frame, now, once: !(_skin.Anim(frame)?.Loop ?? false)); _modeUntil = now + Math.Min(seconds, 3); }
+            else if (kind != BubbleKind.Thought && Has("talk")) Go(Mode.Talk, "talk", now);
+            else if (frame != null && Has(frame)) { Go(Mode.Action, frame, now, once: false); _modeUntil = now + Math.Min(seconds, 4); }
+        }
+        PlaceBubble(now);
+    }
+
+    // Top of her art on screen (the Designer's figures leave about 44 empty rows on top of a 384 cell).
+    private double HeadTop => _y + 44.0 * _sprites!.Size / 256;
+
+    private void PlaceBubble(double now)
+    {
+        if (!_bubble.IsShowing || _sprites == null) return;
+        float scale = DeviceDpi / 96f;
+        int cx = (int)Math.Round(_x + CellW / 2.0);
+        int tipY = _bubble.Flipped ? (int)Math.Round(_y + FeetY + 8 * scale) : (int)Math.Round(HeadTop - 8 * scale);
+        var wa = Screen.FromHandle(Handle).WorkingArea;
+        var img = _bubble.ImageSize;
+        float ax = _bubble.TailTip.X;
+        cx = (int)Math.Clamp(cx, wa.Left + ax, Math.Max(wa.Left + ax, wa.Right - (img.Width - ax)));
+        _bubble.Place(cx, tipY, now);
+    }
+
+    public void Nap()
+    {
+        if (IsBusy || IsAsleep) return;
+        _manualNap = true;
+        Go(Mode.Yawn, "yawn", Now, once: true);
+    }
+
+    public void Suspend()
+    {
+        Hide();
+        _bubble.Dismiss(Now);
+        _timer.Stop();
+        _sprites?.ClearCache();
+    }
+
+    public void Resume()
+    {
+        if (!_timer.Enabled) { _lastTick = Now; _timer.Start(); }
+    }
+
+    void IFigure.ResetPosition() => ResetPosition();
+
+    private void WakeUp(double now)
+    {
+        _manualNap = false;
+        if (Has("wake")) Go(Mode.Wake, "wake", now, once: true);
+        else StartIdle(now);
+    }
 
     private void StartIdle(double now)
     {
@@ -263,7 +405,10 @@ internal sealed class FigureWindow : Form
         Go(Mode.TurnOut, "turn_left", now, once: true);
     }
 
-    private bool Mirrored => _walkRight && _mode is Mode.TurnOut or Mode.Walk or Mode.TurnBack;
+    // walk/turns face left in the art; thrown flies right and hit_wall hits a wall on her right.
+    private bool Mirrored =>
+        (_walkRight && _mode is Mode.TurnOut or Mode.Walk or Mode.TurnBack)
+        || (!_flyRight && (_mode == Mode.WallHit || _mode == Mode.Falling && _anim == "thrown"));
 
     // ---------- drawing ----------
 
@@ -315,9 +460,17 @@ internal sealed class FigureWindow : Form
         if (!_dragging && Math.Abs(p.X - _press.X) + Math.Abs(p.Y - _press.Y) > DragThreshold)
         {
             _dragging = true;
+            _trail.Clear();
+            Grabbed?.Invoke();
             Go(Mode.Held, "drag", Now);
         }
-        if (_dragging) { _x = p.X - _grabDx; _y = p.Y - _grabDy; Render(Now); }
+        if (_dragging)
+        {
+            _x = p.X - _grabDx; _y = p.Y - _grabDy;
+            _trail.Enqueue((Now, _x, _y));
+            while (_trail.Count > 6) _trail.Dequeue();
+            Render(Now);
+        }
     }
 
     protected override void OnMouseUp(MouseEventArgs e)
@@ -327,9 +480,31 @@ internal sealed class FigureWindow : Form
         if (e.Button != MouseButtons.Left || !_pressed) return;
         _pressed = false;
         double now = Now;
-        if (_dragging) { _vy = 0; Go(Mode.Falling, "drag", now); }
-        else if (_mode is Mode.Sleep or Mode.ToBed) StartIdle(now);
-        else if (_mode is not Mode.Falling) { Go(Mode.Action, "happy_clicked", now, once: true); _modeUntil = now + 3; }
+        Touched?.Invoke();
+        if (_dragging)
+        {
+            // Release: the speed of the last few mouse moves. Fast = a throw ("thrown", then "falling").
+            _vx = _vy = 0;
+            if (_trail.Count >= 2)
+            {
+                var a = _trail.Peek();
+                var b = _trail.Last();
+                double span = Math.Max(0.016, b.t - a.t);
+                _vx = Math.Clamp((b.x - a.x) / span, -3000, 3000);
+                _vy = Math.Clamp((b.y - a.y) / span, -3000, 3000);
+            }
+            _thrown = Math.Sqrt(_vx * _vx + _vy * _vy) > ThrowSpeed && Has("thrown");
+            _flyRight = _vx > 0;
+            Go(Mode.Falling, _thrown ? "thrown" : "falling", now, once: _thrown);
+        }
+        else if (_bubble.IsShowing && _bubble.Kind == BubbleKind.Reminder) _bubble.Dismiss(now); // clicking also clears a reminder
+        else if (IsAsleep) { WakeUp(now); WokeUp?.Invoke(); }
+        else if (_mode is not (Mode.Falling or Mode.WallHit or Mode.Landing))
+        {
+            Go(Mode.Action, "happy_clicked", now, once: true);
+            _modeUntil = now + 3;
+            Clicked?.Invoke();
+        }
         _dragging = false;
     }
 
@@ -340,6 +515,7 @@ internal sealed class FigureWindow : Form
         if (disposing)
         {
             _timer.Dispose();
+            _bubble.Dispose();
             _sprites?.Dispose();
             _canvas?.Dispose();
         }

@@ -33,7 +33,7 @@ internal static class SettingsWriter
         ("typing_bounce", "The ghost bounces a little while you type. It only counts key presses, never which keys."),
         ("skin", "Which skin the pet wears: \"ghost\" (built in), or the name of a .maiskin file (or folder) in %APPDATA%\\MaiFigure\\skins."),
         ("auto_costumes", "Wear a costume automatically while an app or game listed in its skin.json is the app in front."),
-        ("show_yukino", "Show Yukino beside the ghost (trial: she walks, idles, can be dragged and goes to bed; she doesn't talk yet)."),
+        ("character", "Who lives on your desktop: \"ghost\" (default) or \"yukino\" (trial). Only one at a time; skins are for the ghost."),
         ("game_names", "Extra app names for a game, if MaiFigure doesn't spot it on your PC. Game ids: umamusume, endfield,\n" +
                        "infinitynikki, league. Example: { \"infinitynikki\": [\"x6game-win64-shipping\"] }. The log (Settings > About >\n" +
                        "Open log) shows the name of each app you switch to: \"App in front: <name>\"."),
