@@ -22,5 +22,5 @@ for name, c in meta["clips"].items():
         cell.quantize(256, method=Image.Quantize.FASTOCTREE).save(os.path.join(dst, f), optimize=True)
         files.append(f)
         frames.append(f"{name}_{i:02d}")
-    anims[name] = {"files": files, "frames": frames, "play": c["play"], "ms": c["ms"], "loop": False}
+    anims[name] = {"files": files, "frames": frames, "play": c["play"], "ms": c.get("ms") or c["ms_v11"], "loop": False}
 print(json.dumps(anims))
