@@ -55,6 +55,7 @@ internal sealed class PetContext : ApplicationContext
         _showHide = new ToolStripMenuItem("", null, (_, _) => ToggleVisible());
         var say = new ToolStripMenuItem("", null, (_, _) => _brain.SaySomething());
         var nap = new ToolStripMenuItem("", null, (_, _) => _brain.Body.Nap());
+        var act = new ToolStripMenuItem("", null, (_, _) => { if (_brain.Body.Visible) _brain.Body.DoSomething(); });
         var settings = new ToolStripMenuItem("", null, (_, _) => OpenSettings());
         var bring = new ToolStripMenuItem("", null, (_, _) => { ShowPet(); _brain.Body.ResetPosition(); });
         var quit = new ToolStripMenuItem("", null, (_, _) => ExitThread());
@@ -63,6 +64,7 @@ internal sealed class PetContext : ApplicationContext
             _showHide.Text = L.T(_brain.Body.Visible || !_brain.UserHidden ? "Hide" : "Show");
             say.Text = L.T("Say something");
             nap.Text = L.T("Nap now");
+            act.Text = L.T("Do something");
             settings.Text = L.T("Settings...");
             bring.Text = L.T("Bring back to screen");
             quit.Text = L.T("Quit");
@@ -74,7 +76,7 @@ internal sealed class PetContext : ApplicationContext
 
         _menu.Items.AddRange(new ToolStripItem[]
         {
-            _showHide, say, nap, new ToolStripSeparator(), settings, bring, new ToolStripSeparator(), quit,
+            _showHide, say, nap, act, new ToolStripSeparator(), settings, bring, new ToolStripSeparator(), quit,
         });
 
         _tray = new NotifyIcon

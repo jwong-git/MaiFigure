@@ -135,6 +135,7 @@ internal static class L
         ["Hide"] = new[] { "隠す", "隱藏", "隐藏" },
         ["Show"] = new[] { "表示", "顯示", "显示" },
         ["Say something"] = new[] { "何か話して", "說點甚麼", "说点什么" },
+        ["Do something"] = new[] { "何かして", "做點動作", "做点动作" },
         ["Nap now"] = new[] { "お昼寝する", "小睡一下", "小睡一下" },
         ["Settings..."] = new[] { "設定…", "設定…", "设置…" },
         ["Bring back to screen"] = new[] { "画面に呼び戻す", "叫回螢幕", "叫回屏幕" },

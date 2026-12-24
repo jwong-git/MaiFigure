@@ -386,6 +386,25 @@ internal sealed class FigureWindow : Form, IFigure
         else StartIdle(now);
     }
 
+    private string _lastDo = "";
+
+    /// <summary>Tray "Do something": one of her actions right away, never the same twice in a row.
+    /// Wakes her first if she is asleep.</summary>
+    public void DoSomething()
+    {
+        double now = Now;
+        if (IsBusy) return;
+        if (_mode == Mode.Sleep) { WakeUp(now); return; }
+        if (_mode is Mode.Yawn or Mode.ToBed) { _manualNap = false; StartIdle(now); }
+        var choices = Actions.Where(Has).Where(a => a != _lastDo).ToArray();
+        if (choices.Length == 0) return;
+        string pick = choices[_rng.Next(choices.Length)];
+        _lastDo = pick;
+        Go(Mode.Action, pick, now, once: true);
+        _modeUntil = now + 4;
+        _nextAction = now + 15 + _rng.NextDouble() * 25;
+    }
+
     private void StartIdle(double now)
     {
         Go(Mode.Idle, "idle", now);

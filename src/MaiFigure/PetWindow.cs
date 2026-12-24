@@ -632,7 +632,10 @@ internal sealed class PetWindow : Form, IFigure
     private bool StartProp(double now)
     {
         var skin = _sprites!.Skin;
-        var idle = skin.Def.Idles[_rng.Next(skin.Def.Idles.Count)];
+        int n = skin.Def.Idles.Count, pick = _rng.Next(n);
+        if (n > 1 && pick == _lastProp) pick = (pick + 1 + _rng.Next(n - 1)) % n; // never the same twice in a row
+        _lastProp = pick;
+        var idle = skin.Def.Idles[pick];
         var list = new List<(string, double)>();
         double t = now;
         foreach (var name in idle.Play)
@@ -675,6 +678,34 @@ internal sealed class PetWindow : Form, IFigure
         _thrown = false;
         _mode = Mode.Falling;
         if (_moodFrame == null || now >= _moodUntil) _happyUntil = now + Math.Min(0.9, speed / 900);
+    }
+
+    private int _lastProp = -1;
+    private string _lastDo = "";
+
+    /// <summary>Tray "Do something": a skin idle routine if the skin has any, else a mood face or a jump.
+    /// Never the same one twice in a row. Wakes the ghost first if it is asleep.</summary>
+    public void DoSomething()
+    {
+        double now = Now;
+        if (IsBusy) return;
+        if (_mode == Mode.Sleep) { WakeUp(now); return; }
+        if (_mode != Mode.Idle) StartIdle(now);
+        _prop = null; _moodUntil = 0; _happyUntil = 0;
+        _nextAction = now + 8 + _rng.NextDouble() * 12;
+        if (_sprites!.Skin.Def.Idles.Count > 0 && StartProp(now)) return;
+        var choices = Moods.Where(m => _sprites.Has(m)).Append("jump").Where(c => c != _lastDo).ToArray();
+        string pick = choices[_rng.Next(choices.Length)];
+        _lastDo = pick;
+        if (pick == "jump")
+        {
+            double side = _rng.Next(3) switch { 0 => 0, 1 => -1, _ => 1 };
+            Jump(now, 650 + _rng.NextDouble() * 600, side * (180 + _rng.NextDouble() * 220));
+            return;
+        }
+        _moodFrame = pick;
+        _moodUntil = now + 1.4 + _rng.NextDouble() * 1.2;
+        if (pick == "surprised") Jump(now, 420);
     }
 
     private void StartIdle(double now)
