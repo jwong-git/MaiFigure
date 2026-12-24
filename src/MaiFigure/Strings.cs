@@ -206,6 +206,12 @@ internal static class L
         ["Cheval Grand"] = new[] { "シュヴァルグラン", "高尚駿逸", "高尚骏逸" },
         ["Endministrator"] = new[] { "管理人", "管理員", "管理员" },
         ["Momo"] = new[] { "モモ", "大喵", "大喵" },
+        ["Show Yukino on the desktop"] = new[] { "潔乃をデスクトップに表示", "在桌面顯示小潔", "在桌面显示小洁" },
+        ["Trial: she walks, idles, can be dragged and goes to bed. She doesn't talk yet."] = new[] {
+            "お試し版：歩いたり、ドラッグしたり、寝たりします。まだ話しません。",
+            "試用版：她會走路、發呆、可以拖動，也會睡覺。暫時還不會說話。",
+            "试用版：她会走路、发呆、可以拖动，也会睡觉。暂时还不会说话。" },
+        ["Trial"] = new[] { "お試し", "試用", "试用" },
         ["Coming soon"] = new[] { "近日登場", "即將推出", "即将推出" },
         ["{0} skins"] = new[] { "スキン {0} 種", "{0} 款外觀", "{0} 款外观" },
         ["\u2190 Characters"] = new[] { "\u2190 キャラクター", "\u2190 角色", "\u2190 角色" },

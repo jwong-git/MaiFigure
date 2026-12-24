@@ -56,7 +56,7 @@ internal sealed class PetContext : ApplicationContext
         var say = new ToolStripMenuItem("", null, (_, _) => _brain.SaySomething());
         var nap = new ToolStripMenuItem("", null, (_, _) => _pet.Nap());
         var settings = new ToolStripMenuItem("", null, (_, _) => OpenSettings());
-        var bring = new ToolStripMenuItem("", null, (_, _) => { ShowPet(); _pet.ResetPosition(); });
+        var bring = new ToolStripMenuItem("", null, (_, _) => { ShowPet(); _pet.ResetPosition(); _yukino?.ResetPosition(); });
         var quit = new ToolStripMenuItem("", null, (_, _) => ExitThread());
         void Texts()
         {
@@ -84,11 +84,41 @@ internal sealed class PetContext : ApplicationContext
             ContextMenuStrip = _menu,
             Visible = true,
         };
-        _tray.DoubleClick += (_, _) => { ShowPet(); _pet.ResetPosition(); };
+        _tray.DoubleClick += (_, _) => { ShowPet(); _pet.ResetPosition(); _yukino?.ResetPosition(); };
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowPet(); };
         _pet.MenuRequested += p => _menu.Show(p);
         Theme.Style(_menu);
+        _brain.SettingsApplied += _ => UpdateYukino();
+        UpdateYukino();
         if (Environment.GetCommandLineArgs().Contains("--soak")) StartSoak();
+    }
+
+    private FigureWindow? _yukino;
+
+    /// <summary>Shows or removes Yukino (settings show_yukino) and passes on the ghost's behaviour settings.</summary>
+    private void UpdateYukino()
+    {
+        var s = _brain.Settings;
+        if (!s.ShowYukino || SkinLibrary.Yukino is not { } skin)
+        {
+            if (_yukino != null) { _yukino.Close(); _yukino.Dispose(); _yukino = null; Log.Write("Yukino off"); }
+            return;
+        }
+        if (_yukino == null)
+        {
+            _yukino = new FigureWindow(skin)
+            {
+                GhostCentre = () => _pet.CentreX,
+                ShouldShow = () => _pet.Visible,
+            };
+            _yukino.MenuRequested += p => _menu.Show(p);
+            _yukino.Show();
+            Log.Write("Yukino on");
+        }
+        _yukino.SleepAfter = Math.Max(10, s.SleepAfterSeconds);
+        _yukino.WalkingEnabled = s.WalkEnabled;
+        _yukino.RandomActions = s.RandomActions;
+        _yukino.SizePercent = (int)Math.Round(s.PetSizePercent);
     }
 
     /// <summary>
@@ -109,7 +139,8 @@ internal sealed class PetContext : ApplicationContext
             {
                 long heap = GC.GetTotalMemory(forceFullCollection: true) >> 10;
                 var (gdi, user) = Native.GuiObjects();
-                Log.Write($"Soak {n / 4}: heap after full GC {heap} KB, GDI {gdi}, USER {user}, frames {_pet.FrameCacheBytes >> 10} KB");
+                Log.Write($"Soak {n / 4}: heap after full GC {heap} KB, GDI {gdi}, USER {user}, frames {_pet.FrameCacheBytes >> 10} KB" +
+                          (_yukino != null ? $", Yukino frames {_yukino.FrameCacheBytes >> 10} KB" : ""));
             }
         };
         t.Start();
@@ -184,6 +215,8 @@ internal sealed class PetContext : ApplicationContext
         _settings?.Dispose();
         _brain.Dispose();
         Theme.Shutdown();
+        _yukino?.Close();
+        _yukino?.Dispose();
         _pet.Close();
         _pet.Dispose();
         base.ExitThreadCore();

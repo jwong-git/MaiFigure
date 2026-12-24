@@ -10,6 +10,6 @@ internal static class Characters
     {
         new("ghost", "Ghost", true),
         new("shiumai", "Shiumai", false),
-        new("yukino", "Yukino", false),
+        new("yukino", "Yukino", SkinLibrary.Yukino != null),   // v2.0 trial: a second figure beside the ghost
     };
 }

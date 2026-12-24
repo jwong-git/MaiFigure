@@ -127,6 +127,9 @@ internal sealed class PetWindow : Form
     public bool IsBusy => _mode is Mode.Held or Mode.Falling or Mode.Splat or Mode.Angry or Mode.Sulk;
     public bool IsTalking => _bubble.IsShowing;
     public double Now => _clock.Elapsed.TotalSeconds;
+
+    /// <summary>Screen x of the ghost's middle (Yukino stays near it).</summary>
+    public double CentreX => _x + (_sprites?.Size ?? BaseSize) / 2.0;
     private float U => _sprites!.Size / 256f;   // one sprite unit in pixels
 
     public PetWindow()

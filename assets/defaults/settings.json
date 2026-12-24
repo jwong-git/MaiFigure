@@ -58,6 +58,9 @@
   // Wear a costume automatically while an app or game listed in its skin.json is the app in front.
   "auto_costumes": true,
 
+  // Show Yukino beside the ghost (trial: she walks, idles, can be dragged and goes to bed; she doesn't talk yet).
+  "show_yukino": false,
+
   // Extra app names for a game, if MaiFigure doesn't spot it on your PC. Game ids: umamusume, endfield,
   // infinitynikki, league. Example: { "infinitynikki": ["x6game-win64-shipping"] }. The log (Settings > About >
   // Open log) shows the name of each app you switch to: "App in front: <name>".

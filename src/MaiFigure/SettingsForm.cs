@@ -70,7 +70,8 @@ internal sealed class SettingsForm : Form
     private readonly Toggle _walk = new(), _typing = new(), _random = new();
     // Characters
     private readonly Toggle _costumes = new();
-    private readonly Panel _charsView = new() { Tag = "bg" }, _skinsView = new() { Tag = "bg" };
+    private readonly Panel _charsView = new() { Tag = "bg" }, _skinsView = new() { Tag = "bg" }, _figureView = new() { Tag = "bg" };
+    private readonly Toggle _showYukino = new();
     private readonly Label _skinsTitle = new() { Tag = "text", Font = Fnt(15f, bold: true), AutoSize = true };
     private Label _autoHint = null!; // the hint under the auto switch, changes with it
     private readonly FlowLayoutPanel _skinGrid = new() { Tag = "bg", AutoScroll = true, WrapContents = true };
@@ -508,6 +509,7 @@ internal sealed class SettingsForm : Form
         _typing.Checked = s.TypingBounce;
         _random.Checked = s.RandomActions;
         _costumes.Checked = s.AutoCostumes;
+        _showYukino.Checked = s.ShowYukino;
         FillCharacters();
         FillSkins();
         _sleep.Value = Clamp(_sleep, s.SleepAfterSeconds);
@@ -536,7 +538,7 @@ internal sealed class SettingsForm : Form
     private Panel CharactersPage()
     {
         var page = new Panel { Tag = "bg" };
-        foreach (var v in new[] { _charsView, _skinsView }) { v.Bounds = new Rectangle(0, 0, ContentW, H - Foot); page.Controls.Add(v); }
+        foreach (var v in new[] { _charsView, _skinsView, _figureView }) { v.Bounds = new Rectangle(0, 0, ContentW, H - Foot); page.Controls.Add(v); }
 
         _charsView.Controls.Add(new Label { Text = L.T("Characters"), Tag = "text", Font = Fnt(15f, bold: true), AutoSize = true, Location = new Point(Pad, 16) });
         _charsView.Controls.Add(new Label { Text = L.T("Pick who lives on your desktop."), Tag = "muted", AutoSize = true, Location = new Point(Pad, 50) });
@@ -560,14 +562,26 @@ internal sealed class SettingsForm : Form
         _skinsView.Controls.Add(_skinGrid);
         _skinGrid.SizeChanged += (_, _) => LayoutSkinCards();
         _costumes.CheckedChanged += (_, _) => { Edit(s => s.AutoCostumes = _costumes.Checked); UpdateSkinCards(); };
+
+        // A second figure (Yukino, v2.0 trial) has no skins yet: just "show her on the desktop".
+        var back2 = new RoundButton { Text = L.T("\u2190 Characters"), Size = new Size(110, 26), Location = new Point(Pad, 18) };
+        back2.Click += (_, _) => ShowCharacters();
+        _figureView.Controls.AddRange(new Control[] { back2,
+            new Label { Text = L.T("Yukino"), Tag = "text", Font = Fnt(15f, bold: true), AutoSize = true, Location = new Point(Pad + 122, 16) } });
+        var fp = new Page("") { Y = 58 };
+        fp.Panel.Controls.Clear();
+        AddRow(fp, L.T("Show Yukino on the desktop"), L.T("Trial: she walks, idles, can be dragged and goes to bed. She doesn't talk yet."), _showYukino);
+        foreach (Control c in fp.Panel.Controls.Cast<Control>().ToList()) _figureView.Controls.Add(c);
+        _showYukino.CheckedChanged += (_, _) => Edit(s => s.ShowYukino = _showYukino.Checked);
         ShowCharacters();
         return page;
     }
 
-    private void ShowCharacters() { _charsView.Visible = true; _skinsView.Visible = false; }
+    private void ShowCharacters() { _charsView.Visible = true; _skinsView.Visible = false; _figureView.Visible = false; }
 
     private void ShowSkins(string character)
     {
+        if (character == "yukino") { _charsView.Visible = false; _figureView.Visible = true; return; }
         _character = character;
         var info = Characters.All.FirstOrDefault(c => c.Id == character) ?? Characters.All[0];
         _skinsTitle.Text = L.F("{0} \u00b7 skins", L.T(info.Name));
@@ -588,6 +602,16 @@ internal sealed class SettingsForm : Form
         return null;
     }
 
+    /// <summary>A whole cell fitted into a square (a taller figure on the Characters page).</summary>
+    private Bitmap? Fit(Skin skin, string frame, int size)
+    {
+        string key = $"fit:{skin.Id}:{frame}:{size}";
+        if (_thumbs.TryGetValue(key, out var t)) return t;
+        try { if (SpriteSet.LoadFrame(skin, frame, size) is { } b) return _thumbs[key] = b; }
+        catch (Exception) { }
+        return null;
+    }
+
     private void FillCharacters()
     {
         foreach (var c in _charsView.Controls.OfType<PickCard>().ToList()) { _charsView.Controls.Remove(c); c.Dispose(); }
@@ -599,8 +623,8 @@ internal sealed class SettingsForm : Form
             var card = new PickCard
             {
                 Text = L.T(info.Name), Size = new Size(CardW, CardH), Location = new Point(Pad + i * (CardW + 10), 84),
-                Sub = info.Available ? L.F("{0} skins", count) : L.T("Coming soon"),
-                Picture = info.Available ? Thumb(SkinLibrary.Ghost, "wave", 96) : null,
+                Sub = !info.Available ? L.T("Coming soon") : info.Id == "yukino" ? L.T("Trial") : L.F("{0} skins", count),
+                Picture = !info.Available ? null : info.Id == "yukino" && SkinLibrary.Yukino is { } y ? Fit(y, "idle_01", 96) : Thumb(SkinLibrary.Ghost, "wave", 96),
                 Enabled = info.Available, Font = Fnt(10f),
             };
             string id = info.Id;
