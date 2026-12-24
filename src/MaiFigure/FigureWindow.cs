@@ -172,8 +172,13 @@ internal sealed class FigureWindow : Form, IFigure
         _animOnce = once;
     }
 
-    private void Go(Mode mode, string anim, double now, bool once = false)
+    private void Go(Mode mode, string anim, double now, bool once = false,
+                    [System.Runtime.CompilerServices.CallerMemberName] string caller = "",
+                    [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
     {
+        // Diagnostics (Jerry's PC logged bedtime twice): note when bedtime is cut short, and by what.
+        if (_mode is Mode.Yawn or Mode.ToBed && mode is not (Mode.ToBed or Mode.Sleep))
+            Log.Write($"Yukino: bedtime interrupted ({_mode} -> {mode} '{anim}', by {caller}:{line}, no input for {Native.UserIdleSeconds():0} s)");
         _mode = mode;
         Play(anim, now, once);
     }
@@ -213,6 +218,7 @@ internal sealed class FigureWindow : Form, IFigure
         {
             Log.Write($"Yukino: bedtime (no input for {idleFor:0} s, sleep after {SleepAfter:0} s)");
             Go(Mode.Yawn, Has("yawn") ? "yawn" : "idle", now, once: true);
+            done = false;   // "done" belonged to the animation before the yawn
         }
 
         switch (_mode)
@@ -386,8 +392,9 @@ internal sealed class FigureWindow : Form, IFigure
 
     void IFigure.ResetPosition() => ResetPosition();
 
-    private void WakeUp(double now)
+    private void WakeUp(double now, [System.Runtime.CompilerServices.CallerLineNumber] int from = 0)
     {
+        if (_mode is Mode.Yawn or Mode.ToBed) Log.Write($"Yukino: WakeUp called from line {from}");
         if (_mode == Mode.Sleep) Log.Write("Yukino: woke up");
         _manualNap = false;
         if (Has("wake")) Go(Mode.Wake, "wake", now, once: true);
@@ -413,9 +420,9 @@ internal sealed class FigureWindow : Form, IFigure
         _nextAction = now + 15 + _rng.NextDouble() * 25;
     }
 
-    private void StartIdle(double now)
+    private void StartIdle(double now, [System.Runtime.CompilerServices.CallerLineNumber] int from = 0)
     {
-        Go(Mode.Idle, "idle", now);
+        Go(Mode.Idle, "idle", now, caller: "StartIdle<-line", line: from);
         _modeUntil = now + 4 + _rng.NextDouble() * 8;
     }
 
