@@ -212,9 +212,10 @@ internal sealed class FigureWindow : Form, IFigure
         string frame = Frame(now, out bool done);
         double idleFor = Native.UserIdleSeconds();
 
-        // Bedtime, like the ghost: no keyboard or mouse input for SleepAfter seconds (settings
-        // sleep_after_seconds), checked in every calm mode, not only while standing idle.
-        if (idleFor >= SleepAfter && now >= _talkUntil && _mode is Mode.Idle or Mode.Walk or Mode.TurnOut or Mode.TurnBack or Mode.Action)
+        // Bedtime: no keyboard or mouse input for SleepAfter seconds (settings sleep_after_seconds).
+        // Jerry: a walk or action plays to its end first; bedtime starts on the return to idle,
+        // before another walk or action is picked (this check runs ahead of the idle choices below).
+        if (idleFor >= SleepAfter && now >= _talkUntil && _mode == Mode.Idle)
         {
             Log.Write($"Yukino: bedtime (no input for {idleFor:0} s, sleep after {SleepAfter:0} s)");
             Go(Mode.Yawn, Has("yawn") ? "yawn" : "idle", now, once: true);
