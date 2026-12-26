@@ -185,10 +185,11 @@ internal sealed class Companion : IDisposable
         _pet.AngryOver += () =>
         {
             var l = Lines;
-            // The third throw within a minute: "It hurts!" (Jerry), then the sulk as before.
-            if (_pet.WasFedUp) { _pet.Say(GhostText("It hurts!"), BubbleKind.Say, null); return; }
+            // The third big throw in a row: "It hurts!" (Jerry), then the sulk. The rare Cantonese
+            // outburst (angry_rare, 10%) now takes its place sometimes.
             bool rare = l.AngryRare.Count > 0 && _rng.NextDouble() < Math.Clamp(l.AngryRareChance, 0, 1);
-            Say(rare ? l.AngryRare : l.Angry, BubbleKind.Say, null);
+            if (rare) Say(l.AngryRare, BubbleKind.Say, null);
+            else _pet.Say(GhostText("It hurts!"), BubbleKind.Say, null);
         };
         _pet.SulkPoked += () => Say(Lines.SulkPoked.Count > 0 ? Lines.SulkPoked : new List<string> { "Hmph." }, BubbleKind.Say, null);
         _keys = new KeyboardHook(_pet.TypingPulse);

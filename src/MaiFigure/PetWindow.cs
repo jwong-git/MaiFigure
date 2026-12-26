@@ -59,7 +59,10 @@ internal sealed class PetWindow : Form, IFigure
     private int _splatSide;          // -1 left wall, +1 right wall
     private double _splatUntil, _groundSplatUntil, _angryFrom, _angryUntil, _sulkUntil, _turnBackUntil;
     private bool _sulkAfterAngry, _sulkPoked;
-    private readonly Queue<double> _throwTimes = new();
+    // Big throws in a row (Jerry, 2026-12-26, same rule as Yukino): the third one makes it angry.
+    // Resets after a click, a small drop, 30 s without a big throw, or the angry reaction.
+    private int _bigThrows;
+    private double _lastBigThrow = -100;
 
     // Typing squash
     private double _squashAt = double.MinValue;
@@ -529,9 +532,15 @@ internal sealed class PetWindow : Form, IFigure
         _vx = _vy = 0;
 
         if (_shakenPending) { _shakenPending = false; _thrown = false; StartIdle(now); Shaken?.Invoke(); }
-        else if (_thrown) StartAngry(now, hard);
+        else if (_thrown)
+        {
+            _thrown = false;
+            if (_bigThrows >= 3) StartAngry(now, hard);
+            else { StartIdle(now); ThrownHard?.Invoke(); }   // throws 1-2: dizzy with its landing line
+        }
         else
         {
+            _bigThrows = 0;   // a plain drop breaks the run
             StartIdle(now);
             if (hard) ThrownHard?.Invoke();
         }
@@ -540,9 +549,9 @@ internal sealed class PetWindow : Form, IFigure
     private void StartAngry(double now, bool afterSplat)
     {
         _thrown = false;
-        // Three throws within a minute: a longer temper, then it sulks with its back turned.
-        while (_throwTimes.Count > 0 && now - _throwTimes.Peek() > 60) _throwTimes.Dequeue();
-        bool fedUp = _throwTimes.Count >= 3;
+        // Only the third big throw in a row gets here: a longer temper, then it sulks with its back turned.
+        bool fedUp = true;
+        _bigThrows = 0;
         _sulkAfterAngry = fedUp;
         _mode = Mode.Angry;
         _angryFrom = now + (afterSplat ? GroundSplatTime : 0.15);
@@ -562,7 +571,7 @@ internal sealed class PetWindow : Form, IFigure
     private void EndSulk(double now)
     {
         _effects.Gloom = false;
-        _throwTimes.Clear();
+
         _turnBackUntil = now + TurnBackTime; // a quick "surprised" as it turns back round
         StartIdle(now);
     }
@@ -970,7 +979,9 @@ internal sealed class PetWindow : Form, IFigure
             if (_thrown)
             {
                 Flung?.Invoke();
-                _throwTimes.Enqueue(now);
+                if (now - _lastBigThrow > 30) _bigThrows = 0;
+                _bigThrows++;
+                _lastBigThrow = now;
                 _spinLeft = 360;
                 _spinDir = _vx < 0 ? -1 : 1;
                 _rot = 0;
@@ -998,6 +1009,7 @@ internal sealed class PetWindow : Form, IFigure
             _prop = null;
             _vy = -520;
             _mode = Mode.Falling;
+            _bigThrows = 0;
             Clicked?.Invoke();
         }
         _dragging = false;
