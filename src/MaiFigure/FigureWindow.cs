@@ -26,7 +26,9 @@ internal sealed class FigureWindow : Form, IFigure
     private const double Gravity = 2600, WalkSpeed = 55, DragThreshold = 4;
     private const double ThrowSpeed = 1500, WallHitSpeed = 600;   // px/s, as for the ghost
     private const double WallRight = 256, WallLeft = 63;              // hit_wall contact, cell px (Yukino v15)
-    private static readonly string[] Actions = { "wave", "thinking", "surprised", "idle_phone", "idle_eat1" };
+    // Silent random moves. Phone and eating are no longer their own type (Jerry, 2026-12-26):
+    // they play only as "idle" action entries, together with their line.
+    private static readonly string[] Actions = { "wave", "thinking", "surprised" };
 
     private readonly Skin _skin;
     private SpriteSet? _sprites;
@@ -66,9 +68,13 @@ internal sealed class FigureWindow : Form, IFigure
     public double Now => _clock.Elapsed.TotalSeconds;
     public long FrameCacheBytes => _sprites?.CachedBytes ?? 0;
 
+    /// <summary>Her actions (animation + line pairs) from actions.json, or null if the skin has none.</summary>
+    public FigureActions? Moves { get; }
+
     public FigureWindow(Skin skin)
     {
         _skin = skin;
+        Moves = FigureActions.Load(skin);
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
@@ -248,6 +254,7 @@ internal sealed class FigureWindow : Form, IFigure
                     {
                         _flyRight = right;   // the art hits a wall on its right; mirrored for the left wall
                         _vx = 0; _vy = 0; _thrown = false;
+                        _bigFall = true;   // hitting the wall counts as a big throw
                         Go(Mode.WallHit, "hit_wall", now, once: true);
                         break;
                     }
@@ -265,7 +272,7 @@ internal sealed class FigureWindow : Form, IFigure
                 if (done) { _vx = _flyRight ? -120 : 120; _vy = 0; Go(Mode.Falling, "falling", now); }
                 break;
             case Mode.Landing:
-                if (done) StartIdle(now);
+                if (done) { StartIdle(now); bool big = _bigFall; _bigFall = false; Landed?.Invoke(big); }
                 break;
             case Mode.Held:
                 break;
@@ -349,6 +356,9 @@ internal sealed class FigureWindow : Form, IFigure
         // (the start-up greeting used to cancel her first bedtime).
         if (_mode == Mode.Sleep) WakeUp(now);
         double seconds = kind == BubbleKind.Reminder ? 30 : Math.Max(2.5, 0.06 * text.Length);
+        // An action's line stays up for its whole clip (phone and eating are about 6 s).
+        bool clip = frame != null && Has(frame) && !(_skin.Anim(frame)?.Loop ?? false);
+        if (clip && kind != BubbleKind.Reminder) seconds = Math.Max(seconds, AnimSeconds(frame!) + 0.5);
         float scale = DeviceDpi / 96f;
         _bubble.Prepare(text, kind, scale, BubbleOutline, flipped: false, now, seconds);
         var wa = Screen.FromHandle(Handle).WorkingArea;
@@ -357,7 +367,8 @@ internal sealed class FigureWindow : Form, IFigure
         _talkUntil = now + seconds;
         if (_mode is Mode.Idle or Mode.Walk or Mode.TurnOut or Mode.TurnBack or Mode.Action or Mode.Talk or Mode.Wake)
         {
-            if (frame != null && Has(frame) && kind != BubbleKind.Thought) { Go(Mode.Action, frame, now, once: !(_skin.Anim(frame)?.Loop ?? false)); _modeUntil = now + Math.Min(seconds, 3); }
+            if (frame != null && frame == _anim && _animOnce) { /* already playing it (wake): keep going */ }
+            else if (frame != null && Has(frame) && kind != BubbleKind.Thought) { Go(Mode.Action, frame, now, once: !(_skin.Anim(frame)?.Loop ?? false)); _modeUntil = now + Math.Min(seconds, 3); }
             else if (kind != BubbleKind.Thought && Has("talk")) Go(Mode.Talk, "talk", now);
             else if (frame != null && Has(frame)) { Go(Mode.Action, frame, now, once: false); _modeUntil = now + Math.Min(seconds, 4); }
         }
@@ -562,6 +573,7 @@ internal sealed class FigureWindow : Form, IFigure
                 _vy = Math.Clamp((b.y - a.y) / span, -3000, 3000);
             }
             _thrown = Math.Sqrt(_vx * _vx + _vy * _vy) > ThrowSpeed && Has("thrown");
+            _bigFall = _thrown;   // a fast throw is a "big throw"; a plain drop or soft toss is a "small throw"
             _flyRight = _vx > 0;
             Go(Mode.Falling, _thrown ? "thrown" : "falling", now, once: _thrown);
         }
@@ -577,6 +589,32 @@ internal sealed class FigureWindow : Form, IFigure
     }
 
     public event Action<Point>? MenuRequested;
+
+    /// <summary>She landed after a throw or drop: true for a big throw (fast throw or a wall hit).</summary>
+    public event Action<bool>? Landed;
+    private bool _bigFall;
+
+    /// <summary>Plays an animation once, now, with no line (tray "Do something" falls back to this).</summary>
+    public bool PlayAction(string anim)
+    {
+        if (IsBusy || !Has(anim)) return false;
+        double now = Now;
+        if (_mode == Mode.Sleep) WakeUp(now);
+        Go(Mode.Action, anim, now, once: !(_skin.Anim(anim)?.Loop ?? false));
+        _modeUntil = now + 4;
+        return true;
+    }
+
+    /// <summary>Length of one play of an animation, in seconds.</summary>
+    private double AnimSeconds(string anim)
+    {
+        var a = _skin.Anim(anim);
+        if (a == null) return 0;
+        int steps = a.Play?.Count ?? a.Frames.Count;
+        double t = 0;
+        for (int j = 0; j < steps; j++) t += a.Seconds(j);
+        return t;
+    }
 
     protected override void Dispose(bool disposing)
     {

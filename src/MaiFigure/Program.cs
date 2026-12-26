@@ -55,7 +55,7 @@ internal sealed class PetContext : ApplicationContext
         _showHide = new ToolStripMenuItem("", null, (_, _) => ToggleVisible());
         var say = new ToolStripMenuItem("", null, (_, _) => _brain.SaySomething());
         var nap = new ToolStripMenuItem("", null, (_, _) => _brain.Body.Nap());
-        var act = new ToolStripMenuItem("", null, (_, _) => { if (_brain.Body.Visible) _brain.Body.DoSomething(); });
+        var act = new ToolStripMenuItem("", null, (_, _) => _brain.DoSomething());
         var settings = new ToolStripMenuItem("", null, (_, _) => OpenSettings());
         var bring = new ToolStripMenuItem("", null, (_, _) => { ShowPet(); _brain.Body.ResetPosition(); });
         var quit = new ToolStripMenuItem("", null, (_, _) => ExitThread());

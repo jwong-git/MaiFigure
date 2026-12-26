@@ -138,10 +138,11 @@ internal sealed class Companion : IDisposable
         {
             _attached = fw;
             fw.ShouldBeVisible = () => ReferenceEquals(_body, fw) && !UserHidden && !_hiddenForFullscreen;
-            fw.Clicked += () => Say(Lines.Click, BubbleKind.Say, null);
-            fw.Grabbed += () => { if (_rng.NextDouble() < 0.5) Say(Lines.Grabbed, BubbleKind.Say, "surprised"); };
+            fw.Clicked += () => { if (!Act("click")) Say(Lines.Click, BubbleKind.Say, null); };
+            fw.Grabbed += () => { if (!Act("pick_up") && _rng.NextDouble() < 0.5) Say(Lines.Grabbed, BubbleKind.Say, "surprised"); };
             fw.Touched += () => _ignoredSince = _pet.Now;
-            fw.WokeUp += () => { if (_rng.NextDouble() < 0.5) Say(Lines.Wake, BubbleKind.Say, null); };
+            fw.WokeUp += () => { if (!Act("wake_up") && _rng.NextDouble() < 0.5) Say(Lines.Wake, BubbleKind.Say, null); };
+            fw.Landed += big => Act(big ? "big_throw" : "small_throw");
         }
         figure.BubbleOutline = _store.Settings.BubbleOutline;
         old.Suspend();
@@ -186,7 +187,32 @@ internal sealed class Companion : IDisposable
     }
 
     /// <summary>Says a random idle line right now (tray menu).</summary>
-    public void SaySomething() => Say(Lines.Idle, BubbleKind.Say, null);
+    public void SaySomething() { if (!Act("idle")) Say(Lines.Idle, BubbleKind.Say, null); }
+
+    /// <summary>Tray "Do something": a character with actions plays an idle entry (animation + line).</summary>
+    public void DoSomething()
+    {
+        if (!_body.Visible) return;
+        if (_body is FigureWindow { Moves: not null } && !_body.IsBusy && Act("idle")) return;
+        _body.DoSomething();
+    }
+
+    /// <summary>True when the character on screen has its own actions (Yukino): then the ghost's lines
+    /// are never used for it, and an action with no entries stays silent.</summary>
+    private bool HasOwnActions => _body is FigureWindow { Moves: not null };
+
+    /// <summary>Plays one random entry of the action (its animation and its line together).
+    /// Returns true when the character has its own actions, even if this one is silent.</summary>
+    private bool Act(string action)
+    {
+        if (_body is not FigureWindow { Moves: { } moves } fw) return false;
+        var e = moves.Pick(action);
+        if (e == null) return true;
+        var text = e.Text(L.Code);
+        if (text != null) fw.Say(text, BubbleKind.Say, e.Anim);
+        else fw.PlayAction(e.Anim);
+        return true;
+    }
 
     private void Say(List<string> lines, BubbleKind kind, string? frame)
     {
@@ -280,7 +306,7 @@ internal sealed class Companion : IDisposable
         if (_greetAt > 0 && now >= _greetAt && canTalk)
         {
             _greetAt = 0;
-            Say(Lines.Greeting, BubbleKind.Say, Lines.GreetingFrame ?? "wave");
+            if (!Act("app_start")) Say(Lines.Greeting, BubbleKind.Say, Lines.GreetingFrame ?? "wave");
             return;
         }
 
@@ -307,7 +333,7 @@ internal sealed class Companion : IDisposable
         {
             _ignoredSince = now;
             _lastAutoTalk = now;
-            Say(Lines.Ignored, BubbleKind.Thought, Lines.IgnoredFrame ?? "sad");
+            if (!Act("ignored")) Say(Lines.Ignored, BubbleKind.Thought, Lines.IgnoredFrame ?? "sad");
             return;
         }
         if (away) _ignoredSince = now; // time away doesn't count
@@ -315,12 +341,13 @@ internal sealed class Companion : IDisposable
         if (now >= _nextIdleChat)
         {
             ScheduleIdleChat(now);
-            if (!away) { _lastAutoTalk = now; Say(Lines.Idle, BubbleKind.Thought, null); }
+            if (!away) { _lastAutoTalk = now; if (!Act("idle")) Say(Lines.Idle, BubbleKind.Thought, null); }
         }
     }
 
     private bool TryReactToApp(double now)
     {
+        if (HasOwnActions) return false;   // Yukino has no app lines yet: she stays quiet (Jerry's sheet)
         string app = _fg.App;
         if (app.Length == 0) return false;
         var (game, _) = Games.Match(app);

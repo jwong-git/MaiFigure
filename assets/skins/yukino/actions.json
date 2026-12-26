@@ -1,0 +1,190 @@
+// Yukino's actions (Jerry, 2026-12-26): each entry = one animation + one line, played together.
+// One entry of an action is picked at random. Actions with no entries (pick up, small throw, yawn,
+// app reactions) stay silent. Keys: app_start, click, big_throw, wake_up, ignored, idle.
+{
+  "actions": {
+    "app_start": [
+      {
+        "anim": "wave",
+        "line": {
+          "en": "Hiya, nice to meet you!",
+          "ja": "やっほー、はじめまして！",
+          "zh-Hant": "你好呀，好開心識到你！",
+          "zh-Hans": "你好呀，很高兴认识你！"
+        }
+      },
+      {
+        "anim": "wave",
+        "line": {
+          "en": "Hiya, I'm Yukino!",
+          "ja": "やっほー、潔乃だよ！",
+          "zh-Hant": "你好呀，我係小潔！",
+          "zh-Hans": "你好呀，我是小洁！"
+        }
+      },
+      {
+        "anim": "wave",
+        "line": {
+          "en": "I'm back!",
+          "ja": "ただいま！",
+          "zh-Hant": "我返嚟啦！",
+          "zh-Hans": "我回来啦！"
+        }
+      }
+    ],
+    "click": [
+      {
+        "anim": "surprised",
+        "line": {
+          "en": "Woah!",
+          "ja": "わっ！",
+          "zh-Hant": "嘩！",
+          "zh-Hans": "哇！"
+        }
+      },
+      {
+        "anim": "happy_clicked",
+        "line": {
+          "en": "What are we going to eat tonight?",
+          "ja": "今夜、なに食べる？",
+          "zh-Hant": "今晚食咩好呀？",
+          "zh-Hans": "今晚吃什么呀？"
+        }
+      },
+      {
+        "anim": "thinking",
+        "line": {
+          "en": "The new eye palette is pretty beautiful...",
+          "ja": "新しいアイシャドウパレット、すごくきれい…",
+          "zh-Hant": "新嗰盤眼影好靚呀……",
+          "zh-Hans": "新的眼影盘好漂亮呀……"
+        }
+      },
+      {
+        "anim": "wave",
+        "line": {
+          "en": "Hiya!",
+          "ja": "やっほー！",
+          "zh-Hant": "你好呀！",
+          "zh-Hans": "你好呀！"
+        }
+      },
+      {
+        "anim": "wave",
+        "line": {
+          "en": "Whatcha doin'?",
+          "ja": "なにしてるの？",
+          "zh-Hant": "做緊咩呀？",
+          "zh-Hans": "在干嘛呀？"
+        }
+      }
+    ],
+    "big_throw": [
+      {
+        "anim": "dizzy",
+        "line": {
+          "en": "The world is spinning...",
+          "ja": "目が回る～",
+          "zh-Hant": "天旋地轉呀……",
+          "zh-Hans": "天旋地转……"
+        }
+      },
+      {
+        "anim": "dizzy",
+        "line": {
+          "en": "Awawa...",
+          "ja": "あわわ…",
+          "zh-Hant": "嗚哇哇……",
+          "zh-Hans": "呜哇哇……"
+        }
+      },
+      {
+        "anim": "dizzy",
+        "line": {
+          "en": "Ouch!",
+          "ja": "いたっ！",
+          "zh-Hant": "好痛呀！",
+          "zh-Hans": "好痛！"
+        }
+      }
+    ],
+    "wake_up": [
+      {
+        "anim": "wake",
+        "line": {
+          "en": "Hmm...?",
+          "ja": "んん…？",
+          "zh-Hant": "嗯……？",
+          "zh-Hans": "嗯……？"
+        }
+      },
+      {
+        "anim": "wake",
+        "line": {
+          "en": "Is it time to eat?",
+          "ja": "もうごはんの時間？",
+          "zh-Hant": "食得飯未呀？",
+          "zh-Hans": "到吃饭时间了吗？"
+        }
+      }
+    ],
+    "ignored": [
+      {
+        "anim": "sad",
+        "line": {
+          "en": "I thought you forgot me...",
+          "ja": "忘れられちゃったかと思った…",
+          "zh-Hant": "我以為你唔記得咗我……",
+          "zh-Hans": "我还以为你忘了我……"
+        }
+      },
+      {
+        "anim": "angry",
+        "line": {
+          "en": "Where did you go!?",
+          "ja": "どこ行ってたの！？",
+          "zh-Hant": "你去咗邊呀！？",
+          "zh-Hans": "你去哪儿了！？"
+        }
+      }
+    ],
+    "idle": [
+      {
+        "anim": "thinking",
+        "line": {
+          "en": "What should I eat later...",
+          "ja": "あとでなに食べようかな…",
+          "zh-Hant": "陣間食咩好呢……",
+          "zh-Hans": "等会儿吃什么好呢……"
+        }
+      },
+      {
+        "anim": "talk",
+        "line": {
+          "en": "Remember to rest!",
+          "ja": "ちゃんと休んでね！",
+          "zh-Hant": "記得休息吓呀！",
+          "zh-Hans": "记得休息哦！"
+        }
+      },
+      {
+        "anim": "idle_phone",
+        "line": {
+          "en": "Nana likes to eat curry a lot. Why don't we eat with her?",
+          "ja": "奈々はカレーが大好きだから、一緒に食べに行かない？",
+          "zh-Hant": "小奈好鍾意食咖喱，不如約埋佢一齊食吖？",
+          "zh-Hans": "小奈很喜欢吃咖喱，不如约她一起吃？"
+        }
+      },
+      {
+        "anim": "idle_eat1",
+        "line": {
+          "en": "Yummy!",
+          "ja": "おいしい！",
+          "zh-Hant": "好好食呀！",
+          "zh-Hans": "真好吃！"
+        }
+      }
+    ]
+  }
+}
