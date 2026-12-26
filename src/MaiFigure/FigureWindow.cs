@@ -75,6 +75,7 @@ internal sealed class FigureWindow : Form, IFigure
         TopMost = true;
         Text = "MaiFigure " + skin.Name;
         _timer.Tick += (_, _) => Tick();
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         _bubble.Dismissed += () => _bubble.Dismiss(Now);
     }
 
@@ -108,7 +109,7 @@ internal sealed class FigureWindow : Form, IFigure
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
-        if (Visible) Redraw(); else _bubble.Dismiss(Now);
+        if (Visible) { Redraw(); EnsureOnScreen(); } else _bubble.HideNow();
     }
 
     protected override void OnDpiChanged(DpiChangedEventArgs e) { LoadSprites(e.DeviceDpiNew); Redraw(); }
@@ -130,8 +131,11 @@ internal sealed class FigureWindow : Form, IFigure
         }
     }
 
+    private int _loadedDpi;
+
     private void LoadSprites(int dpi)
     {
+        _loadedDpi = dpi;
         _sprites?.Dispose();
         _canvas?.Dispose();
         _sprites = new SpriteSet(Math.Max(32, BaseSize * dpi / 96 * _sizePercent / 100), _skin);
@@ -231,6 +235,9 @@ internal sealed class FigureWindow : Form, IFigure
                 _vx *= Math.Pow(0.6, dt);   // a little air drag
                 _x += _vx * dt;
                 _y += _vy * dt;
+                // The top of the screen is a ceiling: her art top (row 44 of the cell) stops there.
+                double topY = wa.Top - HeadRow * _sprites.Size / 256.0;
+                if (_y < topY) { _y = topY; _vy = Math.Abs(_vy) * 0.3; }
                 // Her body's sides: hit_wall's flat contact is at cell x=256 (right), 63 when mirrored (Designer).
                 double k = _sprites.Size / 256.0, bodyL = _x + WallLeft * k, bodyR = _x + WallRight * k;
                 if (bodyL <= wa.Left || bodyR >= wa.Right)
@@ -307,7 +314,7 @@ internal sealed class FigureWindow : Form, IFigure
                 break;
         }
 
-        if (now >= _nextTop) { _nextTop = now + 5; KeepOnTop(); }
+        if (now >= _nextTop) { _nextTop = now + 5; KeepOnTop(); EnsureOnScreen(); }
         if (ShouldBeVisible != null && Visible != ShouldBeVisible()) { if (ShouldBeVisible()) { Show(); KeepOnTop(); } else Hide(); }
         if (Visible) Render(now);
         PlaceBubble(now);
@@ -358,7 +365,31 @@ internal sealed class FigureWindow : Form, IFigure
     }
 
     // Top of her art on screen (the Designer's figures leave about 44 empty rows on top of a 384 cell).
-    private double HeadTop => _y + 44.0 * _sprites!.Size / 256;
+    private const double HeadRow = 44;
+    private double HeadTop => _y + HeadRow * _sprites!.Size / 256;
+
+    private void OnDisplayChanged(object? sender, EventArgs e)
+    {
+        if (IsDisposed) return;
+        Log.Write("Yukino: display settings changed");
+        if (_sprites != null && DeviceDpi != _loadedDpi) LoadSprites(DeviceDpi);
+        Redraw();
+        EnsureOnScreen();
+    }
+
+    /// <summary>If she is outside every screen's working area (other laptop, resolution or scaling change,
+    /// monitor unplugged), or her feet are below the taskbar line, put her back on the taskbar.</summary>
+    public void EnsureOnScreen()
+    {
+        if (_sprites == null || _mode is Mode.Held) return;
+        var art = new Rectangle((int)_x + CellW / 4, (int)HeadTop, CellW / 2, (int)(FeetY - HeadRow * _sprites.Size / 256));
+        bool inside = false;
+        foreach (var screen in Screen.AllScreens) if (screen.WorkingArea.IntersectsWith(art)) { inside = true; break; }
+        var wa = Screen.FromPoint(new Point((int)(_x + CellW / 2.0), (int)(_y + FeetY))).WorkingArea;
+        if (inside && _y + FeetY <= wa.Bottom + 2 && _x + CellW / 2.0 >= wa.Left && _x + CellW / 2.0 <= wa.Right) return;
+        Log.Write($"Yukino was off-screen at {(int)_x},{(int)_y} (screen {wa}): moving her back");
+        ResetPosition();
+    }
 
     private void PlaceBubble(double now)
     {
@@ -383,7 +414,7 @@ internal sealed class FigureWindow : Form, IFigure
     public void Suspend()
     {
         Hide();
-        _bubble.Dismiss(Now);
+        _bubble.HideNow();   // a fade would never finish: the timer stops (left the ghost's bubble on screen)
         _timer.Stop();
         _sprites?.ClearCache();
     }
@@ -551,6 +582,7 @@ internal sealed class FigureWindow : Form, IFigure
     {
         if (disposing)
         {
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
             _timer.Dispose();
             _bubble.Dispose();
             _sprites?.Dispose();

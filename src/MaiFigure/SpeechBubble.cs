@@ -122,6 +122,9 @@ internal sealed class SpeechBubble : Form
     public bool Animating(double now) =>
         _full != null && (now - _shownAt < PopIn || now >= _fadeFrom || now >= _hideAt);
 
+    /// <summary>Removes the bubble at once, without the fade (the fade needs its owner's timer to run).</summary>
+    public void HideNow() => Clear();
+
     private void Clear()
     {
         FreeImages();

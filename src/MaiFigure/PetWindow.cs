@@ -186,7 +186,7 @@ internal sealed class PetWindow : Form, IFigure
     {
         base.OnVisibleChanged(e);
         if (Visible) Redraw();
-        else _bubble.Dismiss(Now);
+        else _bubble.HideNow();
     }
 
     private int _sizePercent = 100;
@@ -735,7 +735,7 @@ internal sealed class PetWindow : Form, IFigure
     public void Suspend()
     {
         Hide();
-        _bubble.Dismiss(Now);
+        _bubble.HideNow();   // a fade would never finish: the timer stops (left the ghost's bubble on screen)
         _timer.Stop();
         _sprites?.ClearCache();
     }
