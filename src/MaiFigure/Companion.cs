@@ -143,6 +143,7 @@ internal sealed class Companion : IDisposable
             fw.Touched += () => _ignoredSince = _pet.Now;
             fw.WokeUp += () => { if (!Act("wake_up") && _rng.NextDouble() < 0.5) Say(Lines.Wake, BubbleKind.Say, null); };
             fw.Landed += big => Act(big ? "big_throw" : "small_throw");
+            fw.Yawned += () => Act("yawn");
         }
         figure.BubbleOutline = _store.Settings.BubbleOutline;
         old.Suspend();
@@ -195,6 +196,8 @@ internal sealed class Companion : IDisposable
         if (!_body.Visible) return;
         if (_body is FigureWindow { Moves: not null } && !_body.IsBusy && Act("idle")) return;
         _body.DoSomething();
+        // "Say something" was merged into this (Jerry, 2026-12-26): the ghost says a line half the time.
+        if (_body == _pet && !_pet.IsBusy && _rng.NextDouble() < 0.5) Say(Lines.Idle, BubbleKind.Say, null);
     }
 
     /// <summary>True when the character on screen has its own actions (Yukino): then the ghost's lines
@@ -347,8 +350,17 @@ internal sealed class Companion : IDisposable
 
     private bool TryReactToApp(double now)
     {
-        if (HasOwnActions) return false;   // Yukino has no app lines yet: she stays quiet (Jerry's sheet)
         string app = _fg.App;
+        if (_body is FigureWindow { Moves: { } moves })
+        {
+            // Yukino: one action per app group (app_coding, app_steam...); other apps stay quiet.
+            var act = app.Length == 0 ? null : moves.AppAction(app);
+            if (act == null || !moves.Has(act)) return false;
+            if (_appCooldown.TryGetValue(act, out var au) && now < au) return false;
+            _appCooldown[act] = now + Minutes(_store.Settings.AppReactionCooldownMinutes);
+            _lastAutoTalk = now;
+            return Act(act);
+        }
         if (app.Length == 0) return false;
         var (game, _) = Games.Match(app);
         if (game != null)

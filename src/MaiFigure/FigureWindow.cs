@@ -229,7 +229,8 @@ internal sealed class FigureWindow : Form, IFigure
         {
             Log.Write($"Yukino: bedtime (no input for {idleFor:0} s, sleep after {SleepAfter:0} s)");
             Go(Mode.Yawn, Has("yawn") ? "yawn" : "idle", now, once: true);
-            done = false;   // "done" belonged to the animation before the yawn
+            done = false;
+            Yawned?.Invoke();   // "done" belonged to the animation before the yawn
         }
 
         switch (_mode)
@@ -592,6 +593,9 @@ internal sealed class FigureWindow : Form, IFigure
 
     /// <summary>She landed after a throw or drop: true for a big throw (fast throw or a wall hit).</summary>
     public event Action<bool>? Landed;
+
+    /// <summary>She started to yawn before bed (not for Nap now).</summary>
+    public event Action? Yawned;
     private bool _bigFall;
 
     /// <summary>Plays an animation once, now, with no line (tray "Do something" falls back to this).</summary>

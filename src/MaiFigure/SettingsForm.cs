@@ -330,10 +330,7 @@ internal sealed class SettingsForm : Form
         AddHeading(p, L.T("App reactions"));
         AddRow(p, L.T("React when I switch apps"), L.T("Apps and lines are listed in lines.json"), _apps);
         AddRow(p, L.T("Same app at most once every"), null, Unit(L.T("min")), Box(_cooldown));
-        AddHeading(p, L.T("Lines"));
-        var edit = new RoundButton { Text = L.T("Edit lines\u2026"), Size = new Size(90, 26) };
-        edit.Click += (_, _) => _host.OpenLines();
-        AddRow(p, L.T("Everything it says"), L.T("Opens lines.json in Notepad"), edit);
+        // "Edit lines..." is hidden for now (Jerry, 2026-12-26: it crashed; not fixing it yet).
 
         _quiet.CheckedChanged += (_, _) => Edit(s => s.QuietMode = _quiet.Checked);
         _apps.CheckedChanged += (_, _) => { Edit(s => s.AppReactions = _apps.Checked); _cooldown.Parent!.Enabled = _apps.Checked; };

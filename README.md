@@ -18,7 +18,7 @@ Windows 10 or 11, 64-bit.
 
 ## Using it
 
-- **Right-click the ghost** or the tray icon (near the clock) for Hide, Say something, Nap now, Do something (a random idle animation), Settings, Bring back to screen and Quit.
+- **Right-click the ghost** or the tray icon (near the clock) for Hide, Nap now, Do something (a random idle animation, sometimes with a line), Settings, Bring back to screen and Quit.
 - **Settings** has everything else: start with Windows, walking, moods, chat, reminders, theme (light, dark or follow Windows) and language. Changes apply when you press **Save**.
 - **Click, drag or throw** the ghost. It has opinions about being thrown.
 - **Yukino (trial, v2.0)**: Settings → Characters → Yukino, then Save. She replaces the ghost on your desktop (one character at a time): she walks, idles, talks, reminds you, can be dragged and thrown, and goes to bed when you are away. Pick Ghost to bring the ghost back.

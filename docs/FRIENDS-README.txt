@@ -12,7 +12,7 @@ Needs Windows 10 or 11, 64-bit.
 USING IT
 - Click the ghost, drag it, or throw it.
 - Right-click the ghost icon near the clock (maybe under the ^ arrow) for:
-  Hide/Show, Say something, Nap now, Do something, Settings, Bring back to screen, Quit.
+  Hide/Show, Nap now, Do something, Settings, Bring back to screen, Quit.
 - Everything else (reminders, walking, size, theme, skins...) is in Settings.
 - Got a .maiskin file? Settings > Behaviour > Skin > Folder, drop it in, pick it.
 

@@ -53,7 +53,6 @@ internal sealed class PetContext : ApplicationContext
 
         // Kept short on purpose: everything else lives in the settings window.
         _showHide = new ToolStripMenuItem("", null, (_, _) => ToggleVisible());
-        var say = new ToolStripMenuItem("", null, (_, _) => _brain.SaySomething());
         var nap = new ToolStripMenuItem("", null, (_, _) => _brain.Body.Nap());
         var act = new ToolStripMenuItem("", null, (_, _) => _brain.DoSomething());
         var settings = new ToolStripMenuItem("", null, (_, _) => OpenSettings());
@@ -62,7 +61,6 @@ internal sealed class PetContext : ApplicationContext
         void Texts()
         {
             _showHide.Text = L.T(_brain.Body.Visible || !_brain.UserHidden ? "Hide" : "Show");
-            say.Text = L.T("Say something");
             nap.Text = L.T("Nap now");
             act.Text = L.T("Do something");
             settings.Text = L.T("Settings...");
@@ -76,7 +74,7 @@ internal sealed class PetContext : ApplicationContext
 
         _menu.Items.AddRange(new ToolStripItem[]
         {
-            _showHide, say, nap, act, new ToolStripSeparator(), settings, bring, new ToolStripSeparator(), quit,
+            _showHide, nap, act, new ToolStripSeparator(), settings, bring, new ToolStripSeparator(), quit,
         });
 
         _tray = new NotifyIcon

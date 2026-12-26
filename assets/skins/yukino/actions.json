@@ -1,16 +1,17 @@
 // Yukino's actions (Jerry, 2026-12-26): each entry = one animation + one line, played together.
-// One entry of an action is picked at random. Actions with no entries (pick up, small throw, yawn,
-// app reactions) stay silent. Keys: app_start, click, big_throw, wake_up, ignored, idle.
+// One entry of an action is picked at random. An action with no entries stays silent.
+// Keys: app_start, click, pick_up, small_throw, big_throw, yawn, wake_up, ignored, idle, app_<group>.
+// "apps" maps each app_<group> to process names (lower case, no .exe) of the app in front.
 {
   "actions": {
     "app_start": [
       {
         "anim": "wave",
         "line": {
-          "en": "Hiya, nice to meet you!",
-          "ja": "やっほー、はじめまして！",
-          "zh-Hant": "你好呀，好開心識到你！",
-          "zh-Hans": "你好呀，很高兴认识你！"
+          "en": "Hiya, we meet again!",
+          "ja": "やっほー、また会えたね！",
+          "zh-Hant": "你好呀，又見面啦！",
+          "zh-Hans": "你好呀，又见面啦！"
         }
       },
       {
@@ -79,6 +80,28 @@
         }
       }
     ],
+    "pick_up": [
+      {
+        "anim": "drag",
+        "line": {
+          "en": "Where are we going?",
+          "ja": "どこ行くの？",
+          "zh-Hant": "去邊呀？",
+          "zh-Hans": "去哪儿呀？"
+        }
+      }
+    ],
+    "small_throw": [
+      {
+        "anim": "surprised",
+        "line": {
+          "en": "Phew, that was close!",
+          "ja": "わっ、セーフ！",
+          "zh-Hant": "嘩，好彩！",
+          "zh-Hans": "哇，好险！"
+        }
+      }
+    ],
     "big_throw": [
       {
         "anim": "dizzy",
@@ -105,6 +128,17 @@
           "ja": "いたっ！",
           "zh-Hant": "好痛呀！",
           "zh-Hans": "好痛！"
+        }
+      }
+    ],
+    "yawn": [
+      {
+        "anim": "yawn",
+        "line": {
+          "en": "So sleepy...",
+          "ja": "ねむい…",
+          "zh-Hant": "好眼瞓呀……",
+          "zh-Hans": "好困呀……"
         }
       }
     ],
@@ -185,6 +219,134 @@
           "zh-Hans": "真好吃！"
         }
       }
+    ],
+    "app_coding": [
+      {
+        "anim": "talk",
+        "line": {
+          "en": "You can do it! Don't forget to save!",
+          "ja": "がんばって！保存も忘れずにね！",
+          "zh-Hant": "加油呀！記得save呀！",
+          "zh-Hans": "加油呀！记得保存哦！"
+        }
+      }
+    ],
+    "app_steam": [
+      {
+        "anim": "happy_clicked",
+        "line": {
+          "en": "Game time? I want to watch!",
+          "ja": "ゲーム？わたしも見たい！",
+          "zh-Hant": "打機呀？我都要睇！",
+          "zh-Hans": "玩游戏？我也要看！"
+        }
+      }
+    ],
+    "app_browser": [
+      {
+        "anim": "thinking",
+        "line": {
+          "en": "What are you looking for? Food?",
+          "ja": "なに調べてるの？ごはん？",
+          "zh-Hant": "搵緊咩呀？係咪搵嘢食？",
+          "zh-Hans": "在找什么呀？是找吃的吗？"
+        }
+      }
+    ],
+    "app_spotify": [
+      {
+        "anim": "happy_clicked",
+        "line": {
+          "en": "I love this song!",
+          "ja": "この曲、いいね！",
+          "zh-Hant": "呢首歌好正呀！",
+          "zh-Hans": "这首歌真好听！"
+        }
+      }
+    ],
+    "app_chat": [
+      {
+        "anim": "wave",
+        "line": {
+          "en": "Say hi to them for me!",
+          "ja": "みんなによろしくね！",
+          "zh-Hant": "幫我同佢哋講聲hi呀！",
+          "zh-Hans": "帮我跟他们打个招呼呀！"
+        }
+      }
+    ],
+    "app_office": [
+      {
+        "anim": "talk",
+        "line": {
+          "en": "Let's take a break after this!",
+          "ja": "終わったら一緒に休もう！",
+          "zh-Hant": "做完就一齊抖吓啦！",
+          "zh-Hans": "做完就一起休息吧！"
+        }
+      }
+    ]
+  },
+  "apps": {
+    "app_coding": [
+      "code",
+      "code - insiders",
+      "cursor",
+      "windsurf",
+      "devenv",
+      "rider64",
+      "idea64",
+      "pycharm64",
+      "webstorm64",
+      "clion64",
+      "goland64",
+      "phpstorm64",
+      "rubymine64",
+      "datagrip64",
+      "studio64",
+      "fleet",
+      "zed",
+      "sublime_text",
+      "notepad++",
+      "claude",
+      "codex",
+      "chatgpt",
+      "windowsterminal",
+      "github desktop"
+    ],
+    "app_steam": [
+      "steam",
+      "steamwebhelper",
+      "epicgameslauncher",
+      "riotclientservices",
+      "leagueclient",
+      "battle.net"
+    ],
+    "app_browser": [
+      "chrome",
+      "msedge",
+      "firefox",
+      "opera",
+      "brave",
+      "vivaldi",
+      "arc"
+    ],
+    "app_spotify": [
+      "spotify"
+    ],
+    "app_chat": [
+      "discord",
+      "whatsapp",
+      "telegram",
+      "line",
+      "signal"
+    ],
+    "app_office": [
+      "winword",
+      "excel",
+      "powerpnt",
+      "outlook",
+      "onenote"
     ]
   }
 }

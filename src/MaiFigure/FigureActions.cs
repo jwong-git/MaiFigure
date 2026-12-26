@@ -23,6 +23,13 @@ internal sealed class FigureActions
 {
     public Dictionary<string, List<ActionEntry>> Actions { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>app_&lt;group&gt; → process names of the app in front (lower case, no .exe).</summary>
+    public Dictionary<string, List<string>> Apps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The app action for a foreground process name, or null.</summary>
+    public string? AppAction(string process) =>
+        Apps.FirstOrDefault(kv => kv.Value.Any(n => string.Equals(n, process, StringComparison.OrdinalIgnoreCase))).Key;
+
     private readonly Random _rng = new();
     private readonly Dictionary<string, int> _last = new(StringComparer.OrdinalIgnoreCase);
 
