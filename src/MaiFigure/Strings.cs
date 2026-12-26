@@ -135,6 +135,10 @@ internal static class L
         ["Hide"] = new[] { "隠す", "隱藏", "隐藏" },
         ["Show"] = new[] { "表示", "顯示", "显示" },
         ["Say something"] = new[] { "何か話して", "說點甚麼", "说点什么" },
+        // Throw and hold lines (Jerry, 2026-12-26), used by the ghost (Yukino's are in her actions.json).
+        ["Where are we going?"] = new[] { "どこに行くの？", "我哋去邊呀？", "我们去哪里？" },
+        ["Weeeeeee!"] = new[] { "わーーーい！", "嗚呼～～！", "呜呼～～！" },
+        ["It hurts!"] = new[] { "痛いってば！", "好痛㗎！", "很痛的！" },
         ["Do something"] = new[] { "何かして", "做點動作", "做点动作" },
         ["Nap now"] = new[] { "お昼寝する", "小睡一下", "小睡一下" },
         ["Settings..."] = new[] { "設定…", "設定…", "设置…" },

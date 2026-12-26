@@ -117,6 +117,10 @@ internal sealed class PetWindow : Form, IFigure
     public event Action? Shaken;
     /// <summary>Raised when an angry spell ends (the companion says a cross line).</summary>
     public event Action? AngryOver;
+    /// <summary>Released with a real throw (it flies).</summary>
+    public event Action? Flung;
+    /// <summary>The temper that just ended was the third throw within a minute (it sulks next).</summary>
+    public bool WasFedUp => _sulkAfterAngry;
     /// <summary>Raised once if the user clicks the ghost while it sulks.</summary>
     public event Action? SulkPoked;
     /// <summary>Any click or drag on the pet.</summary>
@@ -965,6 +969,7 @@ internal sealed class PetWindow : Form, IFigure
             _thrown = !_wasShaken && Math.Sqrt(_vx * _vx + _vy * _vy) > ThrowSpeed;
             if (_thrown)
             {
+                Flung?.Invoke();
                 _throwTimes.Enqueue(now);
                 _spinLeft = 360;
                 _spinDir = _vx < 0 ? -1 : 1;

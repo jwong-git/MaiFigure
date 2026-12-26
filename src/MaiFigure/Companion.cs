@@ -138,11 +138,20 @@ internal sealed class Companion : IDisposable
         {
             _attached = fw;
             fw.ShouldBeVisible = () => ReferenceEquals(_body, fw) && !UserHidden && !_hiddenForFullscreen;
-            fw.Clicked += () => { if (!Act("click")) Say(Lines.Click, BubbleKind.Say, null); };
+            fw.Clicked += () => { _bigThrows = 0; if (!Act("click")) Say(Lines.Click, BubbleKind.Say, null); };
             fw.Grabbed += () => { if (!Act("pick_up") && _rng.NextDouble() < 0.5) Say(Lines.Grabbed, BubbleKind.Say, "surprised"); };
             fw.Touched += () => _ignoredSince = _pet.Now;
             fw.WokeUp += () => { if (!Act("wake_up") && _rng.NextDouble() < 0.5) Say(Lines.Wake, BubbleKind.Say, null); };
-            fw.Landed += big => Act(big ? "big_throw" : "small_throw");
+            fw.Landed += big =>
+            {
+                // Three big throws in a row: angry "It hurts!" (Jerry). The count resets after a click,
+                // a small drop, 30 s without a big throw, or the angry reaction itself.
+                double t = _pet.Now;
+                if (!big || t - _lastBigThrow > 30) _bigThrows = 0;
+                if (big) { _bigThrows++; _lastBigThrow = t; }
+                if (big && _bigThrows >= 3 && Act("big_throw_3")) { _bigThrows = 0; return; }
+                Act(big ? "big_throw" : "small_throw");
+            };
             fw.Yawned += () => Act("yawn");
         }
         figure.BubbleOutline = _store.Settings.BubbleOutline;
@@ -154,6 +163,8 @@ internal sealed class Companion : IDisposable
     }
 
     private FigureWindow? _attached;
+    private int _bigThrows;
+    private double _lastBigThrow = -100;
 
     public Companion(PetWindow pet)
     {
@@ -165,13 +176,17 @@ internal sealed class Companion : IDisposable
         // Built-in reminders nobody edited follow this version's wording (e.g. Cantonese in v1.4).
         if (L.LocalizeReminders(_store.Settings, _store.Settings.Language)) _store.SaveSettings(_store.Settings);
         _pet.Clicked += () => Say(Lines.Click, BubbleKind.Say, null);
-        _pet.Grabbed += () => { if (_rng.NextDouble() < 0.5) Say(Lines.Grabbed, BubbleKind.Say, "surprised"); };
+        // Jerry (2026-12-26): picking up always says "Where are we going?"; a throw says "Weeeeeee!" in the air.
+        _pet.Grabbed += () => _pet.Say(GhostText("Where are we going?"), BubbleKind.Say, "surprised");
+        _pet.Flung += () => _pet.Say(GhostText("Weeeeeee!"), BubbleKind.Say, null);
         _pet.ThrownHard += () => Say(Lines.Thrown, BubbleKind.Say, Lines.ThrownFrame ?? "dizzy");
         _pet.Shaken += () => Say(Lines.Shaken.Count > 0 ? Lines.Shaken : Lines.Thrown, BubbleKind.Say, "dizzy");
         _pet.Touched += () => _ignoredSince = _pet.Now;
         _pet.AngryOver += () =>
         {
             var l = Lines;
+            // The third throw within a minute: "It hurts!" (Jerry), then the sulk as before.
+            if (_pet.WasFedUp) { _pet.Say(GhostText("It hurts!"), BubbleKind.Say, null); return; }
             bool rare = l.AngryRare.Count > 0 && _rng.NextDouble() < Math.Clamp(l.AngryRareChance, 0, 1);
             Say(rare ? l.AngryRare : l.Angry, BubbleKind.Say, null);
         };
@@ -186,6 +201,9 @@ internal sealed class Companion : IDisposable
         _timer.Tick += (_, _) => Tick();
         _timer.Start();
     }
+
+    /// <summary>A fixed ghost line in the menu language; English for skins with their own (English) lines.</summary>
+    private string GhostText(string english) => _pet.Skin?.OwnLines() != null ? english : L.T(english);
 
     /// <summary>Says a random idle line right now (tray menu).</summary>
     public void SaySomething() { if (!Act("idle")) Say(Lines.Idle, BubbleKind.Say, null); }

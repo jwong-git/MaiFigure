@@ -575,6 +575,8 @@ internal sealed class FigureWindow : Form, IFigure
             }
             _thrown = Math.Sqrt(_vx * _vx + _vy * _vy) > ThrowSpeed && Has("thrown");
             _bigFall = _thrown;   // a fast throw is a "big throw"; a plain drop or soft toss is a "small throw"
+            _bubble.HideNow();    // in the air she says nothing, and the pick-up bubble goes at once (Jerry)
+            if (_thrown) Flung?.Invoke();
             _flyRight = _vx > 0;
             Go(Mode.Falling, _thrown ? "thrown" : "falling", now, once: _thrown);
         }
@@ -593,6 +595,8 @@ internal sealed class FigureWindow : Form, IFigure
 
     /// <summary>She landed after a throw or drop: true for a big throw (fast throw or a wall hit).</summary>
     public event Action<bool>? Landed;
+    /// <summary>Released with a real throw (she flies).</summary>
+    public event Action? Flung;
 
     /// <summary>She started to yawn before bed (not for Nap now).</summary>
     public event Action? Yawned;
