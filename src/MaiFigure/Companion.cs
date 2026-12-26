@@ -188,6 +188,7 @@ internal sealed class Companion : IDisposable
             var l = Lines;
             // The third big throw in a row: "It hurts!" (Jerry), then the sulk. The rare Cantonese
             // outburst (angry_rare, 10%) now takes its place sometimes.
+            Log.Write("Ghost: angry (3rd big throw in a row)");
             bool rare = l.AngryRare.Count > 0 && _rng.NextDouble() < Math.Clamp(l.AngryRareChance, 0, 1);
             if (rare) Say(l.AngryRare, BubbleKind.Say, null);
             else _pet.Say(GhostText("It hurts!"), BubbleKind.Say, null);
@@ -235,6 +236,8 @@ internal sealed class Companion : IDisposable
         if (_body is not FigureWindow { Moves: { } moves } fw) return false;
         var e = moves.Pick(action);
         if (e == null) return true;
+        if (e.Anim is "angry" or "sad" || action.Contains("throw") || action == "ignored")
+            Log.Write($"Yukino: {action} -> {e.Anim}");
         var text = e.Text(L.Code);
         if (text != null) fw.Say(text, BubbleKind.Say, e.Anim);
         else fw.PlayAction(e.Anim);
@@ -404,6 +407,7 @@ internal sealed class Companion : IDisposable
         {
             _ignoredSince = now;
             _lastAutoTalk = now;
+            Log.Write($"Ignored for {ignored:0} min");
             if (!Act("ignored")) Say(Lines.Ignored, BubbleKind.Thought, Lines.IgnoredFrame ?? "sad");
             return;
         }
