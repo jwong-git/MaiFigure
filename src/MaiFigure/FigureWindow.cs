@@ -239,7 +239,7 @@ internal sealed class FigureWindow : Form, IFigure
                 // Jerry's transitions: thrown -> falling, hit_wall -> falling, falling -> fall_to_floor -> idle.
                 if (_thrown && (done || !Has("thrown"))) { _thrown = false; Play("falling", now, false); }
                 _vy += Gravity * dt;
-                _vx *= Math.Pow(0.6, dt);   // a little air drag
+                _vx *= Math.Pow(0.4, dt);   // air drag, the same as the ghost's
                 _x += _vx * dt;
                 _y += _vy * dt;
                 // The top of the screen is a ceiling: her art top (row 44 of the cell) stops there.
@@ -259,7 +259,7 @@ internal sealed class FigureWindow : Form, IFigure
                         Go(Mode.WallHit, "hit_wall", now, once: true);
                         break;
                     }
-                    _vx = -_vx * 0.3;        // a soft bounce off the screen edge
+                    _vx = -_vx * 0.5;        // bounce off the screen edge, the same as the ghost's
                 }
                 if (_y >= groundY)
                 {

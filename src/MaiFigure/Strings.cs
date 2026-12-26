@@ -202,6 +202,7 @@ internal static class L
         ["Costumes for games and apps"] = new[] { "ゲームやアプリ用の衣装", "遊戲和程式專屬服裝", "游戏和程序专属服装" },
         ["Worn while its game or app is in front"] = new[] { "そのゲームやアプリを使っている間だけ着ます", "使用該遊戲或程式時才會穿上", "使用该游戏或程序时才会穿上" },
         ["Ghost"] = new[] { "ゴースト", "小幽靈", "小幽灵" },
+        ["Ghosty"] = new[] { "ゴースティ", "小幽靈", "小幽灵" },
         // characters and skins (v1.4)
         ["Characters"] = new[] { "キャラクター", "角色", "角色" },
         ["Pick who lives on your desktop."] = new[] { "デスクトップに住むキャラを選んでね。", "選擇住在桌面上的角色。", "选择住在桌面上的角色。" },

@@ -8,8 +8,8 @@ internal static class Characters
     /// <summary>The ghost, then Jerry's own characters: placeholders until their art exists.</summary>
     public static readonly CharacterInfo[] All =
     {
-        new("ghost", "Ghost", true),
+        new("ghost", "Ghosty", true),                            // Jerry 2026-12-26: "Ghosty" (Chinese name unchanged)
+        new("yukino", "Yukino", SkinLibrary.Yukino != null),
         new("shiumai", "Shiumai", false),
-        new("yukino", "Yukino", SkinLibrary.Yukino != null),   // v2.0 trial: a second figure beside the ghost
     };
 }

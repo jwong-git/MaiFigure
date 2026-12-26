@@ -624,8 +624,9 @@ internal sealed class SettingsForm : Form
             var card = new PickCard
             {
                 Text = L.T(info.Name), Size = new Size(CardW, CardH), Location = new Point(Pad + i * (CardW + 10), 84),
-                Sub = !info.Available ? L.T("Coming soon") : info.Id == "yukino" ? L.T("Trial") : L.F("{0} skins", count),
-                Picture = !info.Available ? null : info.Id == "yukino" && SkinLibrary.Yukino is { } y ? Fit(y, "idle_01", 96) : Thumb(SkinLibrary.Ghost, "wave", 96),
+                Sub = !info.Available ? L.T("Coming soon") : "",
+                PictureSource = !info.Available ? null : info.Id == "yukino" && SkinLibrary.Yukino is { } y
+                    ? n => Fit(y, "idle_01", n) : n => Thumb(SkinLibrary.Ghost, "wave", n),
                 Enabled = info.Available, Font = Fnt(10f),
             };
             string id = info.Id;
@@ -649,7 +650,7 @@ internal sealed class SettingsForm : Form
             var card = new PickCard
             {
                 Text = k == SkinLibrary.Ghost ? L.T("Default") : L.T(k.Name), Size = new Size(SkinW, SkinH),
-                Picture = Thumb(k, frame, 160), Badge = k.Def.Apps.Count > 0 ? L.T("Auto") : "",
+                PictureSource = n => Thumb(k, frame, n), Badge = k.Def.Apps.Count > 0 ? L.T("Auto") : "",
                 Sub = GameLabel(k),
                 Margin = new Padding(4), Font = Fnt(9.5f),
             };
