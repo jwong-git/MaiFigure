@@ -179,11 +179,12 @@ internal sealed class Companion : IDisposable
         // Jerry (2026-12-26): picking up always says "Where are we going?"; a throw says "Weeeeeee!" in the air.
         _pet.Grabbed += () => _pet.Say(GhostText("Where are we going?"), BubbleKind.Say, "surprised");
         _pet.Flung += () => _pet.Say(GhostText("Weeeeeee!"), BubbleKind.Say, null);
-        _pet.ThrownHard += () => Say(Lines.Thrown, BubbleKind.Say, Lines.ThrownFrame ?? "dizzy");
-        _pet.Shaken += () => Say(Lines.Shaken.Count > 0 ? Lines.Shaken : Lines.Thrown, BubbleKind.Say, "dizzy");
+        _pet.ThrownHard += () => GhostOnly(() => Say(Lines.Thrown, BubbleKind.Say, Lines.ThrownFrame ?? "dizzy"));
+        _pet.Shaken += () => GhostOnly(() => Say(Lines.Shaken.Count > 0 ? Lines.Shaken : Lines.Thrown, BubbleKind.Say, "dizzy"));
         _pet.Touched += () => _ignoredSince = _pet.Now;
         _pet.AngryOver += () =>
         {
+            if (!ReferenceEquals(_body, _pet)) return;   // the ghost's angry lines and outburst never reach Yukino (Jerry: she doesn't curse)
             var l = Lines;
             // The third big throw in a row: "It hurts!" (Jerry), then the sulk. The rare Cantonese
             // outburst (angry_rare, 10%) now takes its place sometimes.
@@ -191,7 +192,7 @@ internal sealed class Companion : IDisposable
             if (rare) Say(l.AngryRare, BubbleKind.Say, null);
             else _pet.Say(GhostText("It hurts!"), BubbleKind.Say, null);
         };
-        _pet.SulkPoked += () => Say(Lines.SulkPoked.Count > 0 ? Lines.SulkPoked : new List<string> { "Hmph." }, BubbleKind.Say, null);
+        _pet.SulkPoked += () => GhostOnly(() => Say(Lines.SulkPoked.Count > 0 ? Lines.SulkPoked : new List<string> { "Hmph." }, BubbleKind.Say, null));
         _keys = new KeyboardHook(_pet.TypingPulse);
         _pet.WokeUp += () => { if (_rng.NextDouble() < 0.5) Say(Lines.Wake, BubbleKind.Say, null); };
 
@@ -202,6 +203,9 @@ internal sealed class Companion : IDisposable
         _timer.Tick += (_, _) => Tick();
         _timer.Start();
     }
+
+    /// <summary>Runs a ghost-only reaction only while the ghost is the character on screen.</summary>
+    private void GhostOnly(Action a) { if (ReferenceEquals(_body, _pet)) a(); }
 
     /// <summary>A fixed ghost line in the menu language; English for skins with their own (English) lines.</summary>
     private string GhostText(string english) => _pet.Skin?.OwnLines() != null ? english : L.T(english);
