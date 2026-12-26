@@ -195,9 +195,10 @@ internal sealed class Companion : IDisposable
     {
         if (!_body.Visible) return;
         if (_body is FigureWindow { Moves: not null } && !_body.IsBusy && Act("idle")) return;
-        _body.DoSomething();
-        // "Say something" was merged into this (Jerry, 2026-12-26): the ghost says a line half the time.
-        if (_body == _pet && !_pet.IsBusy && _rng.NextDouble() < 0.5) Say(Lines.Idle, BubbleKind.Say, null);
+        // "Say something" was merged into this (Jerry, 2026-12-26): half the time the ghost says an idle
+        // line with that line's own animation, otherwise it plays a random idle move.
+        if (ReferenceEquals(_body, _pet) && !_pet.IsBusy && !_pet.IsAsleep && _rng.NextDouble() < 0.5) Say(Lines.Idle, BubbleKind.Say, null);
+        else _body.DoSomething();
     }
 
     /// <summary>True when the character on screen has its own actions (Yukino): then the ghost's lines
@@ -220,7 +221,51 @@ internal sealed class Companion : IDisposable
     private void Say(List<string> lines, BubbleKind kind, string? frame)
     {
         if (lines.Count == 0) return;
-        _body.Say(lines[_rng.Next(lines.Count)], kind, frame);
+        int i = _rng.Next(lines.Count);
+        // Never the same line twice in a row from one list (same rule as Yukino's actions).
+        if (lines.Count > 1 && _lastLine.TryGetValue(lines, out int prev) && i == prev) i = (i + 1 + _rng.Next(lines.Count - 1)) % lines.Count;
+        _lastLine.AddOrUpdate(lines, i);
+        if (ReferenceEquals(_body, _pet) && PairedFrame(lines, i) is { } paired) frame = paired.Length == 0 ? null : paired;
+        _body.Say(lines[i], kind, frame);
+    }
+
+    private readonly LastLines _lastLine = new();
+
+    private sealed class LastLines
+    {
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<List<string>, StrongBox> _t = new();
+        private sealed class StrongBox { public int V; }
+        public bool TryGetValue(List<string> k, out int v) { if (_t.TryGetValue(k, out var b)) { v = b.V; return true; } v = -1; return false; }
+        public void AddOrUpdate(List<string> k, int v) => _t.GetOrCreateValue(k).V = v;
+    }
+
+    /// <summary>
+    /// The ghost's actions (Jerry, 2026-12-26): each built-in line has its own animation, by position in
+    /// its list (the four language files have the same lists in the same order). "" = its talking animation.
+    /// Used only with the ghost's own lines files and only when the list still has its built-in length
+    /// (an edited list falls back to the list's "frame"). Skins with their own lines (Sir Earl Grey) keep theirs.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> GhostPairs = new()
+    {
+        ["greeting"] = new[] { "wave", "surprised", "happy_clicked" },
+        ["click"]    = new[] { "happy_clicked", "surprised", "happy_clicked", "wave", "thinking", "thinking" },
+        ["grabbed"]  = new[] { "surprised", "surprised", "happy_clicked" },
+        ["thrown"]   = new[] { "dizzy", "happy_clicked", "dizzy" },
+        ["wake"]     = new[] { "surprised", "thinking", "wave" },
+        ["ignored"]  = new[] { "sad", "sad", "thinking" },
+        ["idle"]     = new[] { "", "wave", "happy_clicked", "thinking", "wave" },
+    };
+
+    private string? PairedFrame(List<string> lines, int i)
+    {
+        if (_pet.Skin?.OwnLines() != null) return null;
+        var l = _store.Lines;
+        string? key = ReferenceEquals(lines, l.Greeting) ? "greeting" : ReferenceEquals(lines, l.Click) ? "click"
+            : ReferenceEquals(lines, l.Grabbed) ? "grabbed" : ReferenceEquals(lines, l.Thrown) ? "thrown"
+            : ReferenceEquals(lines, l.Wake) ? "wake" : ReferenceEquals(lines, l.Ignored) ? "ignored"
+            : ReferenceEquals(lines, l.Idle) ? "idle" : null;
+        if (key == null || !GhostPairs.TryGetValue(key, out var p) || p.Length != lines.Count) return null;
+        return p[i];
     }
 
     private readonly HashSet<string> _loggedApps = new(StringComparer.OrdinalIgnoreCase);
