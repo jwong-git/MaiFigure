@@ -273,7 +273,13 @@ internal sealed class FigureWindow : Form, IFigure
                 if (done) { _vx = _flyRight ? -120 : 120; _vy = 0; Go(Mode.Falling, "falling", now); }
                 break;
             case Mode.Landing:
-                if (done) { StartIdle(now); bool big = _bigFall; _bigFall = false; Landed?.Invoke(big); }
+                if (done)
+                {
+                    StartIdle(now);
+                    bool big = _bigFall, byYou = _userFall;
+                    _bigFall = _userFall = false;
+                    if (byYou) Landed?.Invoke(big);   // the drop into place at start-up or a re-home says nothing
+                }
                 break;
             case Mode.Held:
                 break;
@@ -574,6 +580,7 @@ internal sealed class FigureWindow : Form, IFigure
                 _vy = Math.Clamp((b.y - a.y) / span, -3000, 3000);
             }
             _thrown = Math.Sqrt(_vx * _vx + _vy * _vy) > ThrowSpeed && Has("thrown");
+            _userFall = true;
             _bigFall = _thrown;   // a fast throw is a "big throw"; a plain drop or soft toss is a "small throw"
             _bubble.HideNow();    // in the air she says nothing, and the pick-up bubble goes at once (Jerry)
             if (_thrown) Flung?.Invoke();
@@ -600,7 +607,7 @@ internal sealed class FigureWindow : Form, IFigure
 
     /// <summary>She started to yawn before bed (not for Nap now).</summary>
     public event Action? Yawned;
-    private bool _bigFall;
+    private bool _bigFall, _userFall;
 
     /// <summary>Plays an animation once, now, with no line (tray "Do something" falls back to this).</summary>
     public bool PlayAction(string anim)
