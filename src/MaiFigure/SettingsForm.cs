@@ -263,8 +263,24 @@ internal sealed class SettingsForm : Form
         new() { Text = text, Tag = "muted", AutoSize = false, TextAlign = ContentAlignment.MiddleLeft,
                 Size = new Size(TextRenderer.MeasureText(text, MeasureFont).Width + 2, 22) };
 
-    private static NumericUpDown Num(int min, int max) =>
-        new() { Minimum = min, Maximum = max, BorderStyle = BorderStyle.None, TextAlign = HorizontalAlignment.Left };
+    private static NumericUpDown Num(int min, int max)
+    {
+        var n = new NumericUpDown { Minimum = min, Maximum = max, BorderStyle = BorderStyle.None, TextAlign = HorizontalAlignment.Left };
+        // WinForms only takes a typed number when the box loses focus, so "type 0, press Save" kept the old
+        // value (Jerry's ignored timer stayed on). Reading Value commits the typed text: do it on every key.
+        n.KeyUp += (_, _) => { _ = n.Value; };
+        return n;
+    }
+
+    /// <summary>Takes any number still being typed in a box (before Save).</summary>
+    private void CommitTypedNumbers(Control root)
+    {
+        foreach (Control c in root.Controls)
+        {
+            if (c is NumericUpDown n) _ = n.Value;
+            CommitTypedNumbers(c);
+        }
+    }
 
     private static FieldBox Box(NumericUpDown n, int width = 62) => new(n, width, 26);
 
@@ -762,6 +778,7 @@ internal sealed class SettingsForm : Form
     /// </summary>
     private void SaveNow()
     {
+        CommitTypedNumbers(this);
         if (!_save.Enabled) return;
         bool newLanguage = !string.Equals(_work.Language, _host.Current().Language, StringComparison.OrdinalIgnoreCase);
         if (newLanguage) L.LocalizeReminders(_work, _work.Language); // untouched built-in reminders follow the new language
