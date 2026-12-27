@@ -619,6 +619,33 @@ internal sealed class SettingsForm : Form
         return null;
     }
 
+    /// <summary>A copy of a square picture moved up or down so its lowest visible pixel sits at 95% of its
+    /// height: every character card's figure stands on the same line, whatever empty space its art has.</summary>
+    private Bitmap? FeetOnLine(Bitmap? src, string key)
+    {
+        if (src == null) return null;
+        key = "feet:" + key;
+        if (_thumbs.TryGetValue(key, out var t)) return t;
+        int bottom = -1;
+        var data = src.LockBits(new Rectangle(0, 0, src.Width, src.Height), System.Drawing.Imaging.ImageLockMode.ReadOnly,
+                                System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        try
+        {
+            var row = new byte[data.Stride];
+            for (int y = src.Height - 1; y >= 0 && bottom < 0; y--)
+            {
+                System.Runtime.InteropServices.Marshal.Copy(data.Scan0 + y * data.Stride, row, 0, data.Stride);
+                for (int x = 0; x < src.Width; x++) if (row[x * 4 + 3] > 24) { bottom = y; break; }
+            }
+        }
+        finally { src.UnlockBits(data); }
+        if (bottom < 0) return src;
+        int dy = (int)Math.Round(src.Height * 0.95) - bottom;
+        var b = new Bitmap(src.Width, src.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        using (var g = Graphics.FromImage(b)) g.DrawImageUnscaled(src, 0, dy);
+        return _thumbs[key] = b;
+    }
+
     /// <summary>A whole cell fitted into a square (a taller figure on the Characters page).</summary>
     private Bitmap? Fit(Skin skin, string frame, int size)
     {
@@ -641,8 +668,9 @@ internal sealed class SettingsForm : Form
             {
                 Text = L.T(info.Name), Size = new Size(CardW, CardH), Location = new Point(Pad + i * (CardW + 10), 84),
                 Sub = !info.Available ? L.T("Coming soon") : "",
+                // Jerry: the characters stand on one line (lowest visible pixel of each picture).
                 PictureSource = !info.Available ? null : info.Id == "yukino" && SkinLibrary.Yukino is { } y
-                    ? n => Fit(y, "idle_01", n) : n => Thumb(SkinLibrary.Ghost, "wave", n),
+                    ? n => FeetOnLine(Fit(y, "idle_01", n), $"yukino:{n}") : n => FeetOnLine(Thumb(SkinLibrary.Ghost, "wave", n), $"ghost:{n}"),
                 Enabled = info.Available, Font = Fnt(10f),
             };
             string id = info.Id;
