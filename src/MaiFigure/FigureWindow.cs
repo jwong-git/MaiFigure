@@ -53,10 +53,19 @@ internal sealed class FigureWindow : Form, IFigure
     private double _squashAt = double.MinValue;
 
     /// <summary>Called on each key-down (only counted, never which key): a little bounce, like Ghosty's.</summary>
+    // Typing bounce (Jerry, v2.1.0): rate and height are set apart so either is easy to change.
+    /// <summary>Rate: one bounce per this many key presses (2 = half of Ghosty's rate, Jerry's ask).</summary>
+    private const int KeysPerBounce = 2;
+    /// <summary>Height: how much shorter she gets at the bottom of a bounce, in 1/1000ths (80 = 8%, as Ghosty).</summary>
+    private const int BounceDepthMilli = 80;
+    private int _keysSinceBounce;
+
     public void TypingPulse()
     {
         double now = Now;
         if (_mode is not (Mode.Idle or Mode.Walk) || now - _squashAt < 0.12) return;
+        if (++_keysSinceBounce < KeysPerBounce) return;
+        _keysSinceBounce = 0;
         _squashAt = now;
         if (_timer.Interval > 16) _timer.Interval = 16;
     }
@@ -68,7 +77,7 @@ internal sealed class FigureWindow : Form, IFigure
         if (t < 0 || t > 0.15 || _mode is not (Mode.Idle or Mode.Walk)) return 0;
         double k = t < 0.09 ? 1 : 1 - (t - 0.09) / 0.06;   // hold 90 ms, then ease back
         k = k * k * (3 - 2 * k);
-        return (int)Math.Round(80 * k);                     // up to 8% shorter (and 7% wider), as for Ghosty
+        return (int)Math.Round(BounceDepthMilli * k);       // shorter (and a little wider) at the bottom
     }
     private int _lastX = int.MinValue, _lastY = int.MinValue;
 
