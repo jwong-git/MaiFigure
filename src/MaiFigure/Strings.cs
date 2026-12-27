@@ -288,12 +288,27 @@ internal static class L
         ["Log"] = new[] { "ログ", "記錄", "日志" },
         ["Useful when something goes wrong"] = new[] { "困ったときに役立ちます", "出問題時有用", "出问题时有用" },
         ["Open log"] = new[] { "ログを開く", "開啟記錄", "打开日志" },
-        ["Everything stays on this PC. No internet, no account.\nTyping bounce counts key presses only, never which keys."] = new[]
+        ["No account. Only the update check goes online (you can turn it off).\nTyping bounce counts key presses only, never which keys."] = new[]
         {
-            "すべてこの PC の中だけで動きます。ネットもアカウントも不要です。\n「入力中にはねる」はキーを押した回数だけを数えます。",
-            "一切只在這部電腦上運作，不需上網，也不需帳號。\n打字跳動只計算按鍵次數，不記錄按了哪個鍵。",
-            "一切只在这台电脑上运行，无需联网，也无需账号。\n打字跳动只计算按键次数，不记录按了哪个键。",
+            "アカウント不要。ネットを使うのは更新の確認だけです（オフにできます）。\n「入力中にはねる」はキーを押した回数だけを数えます。",
+            "不需帳號。只有檢查更新會上網（可以關閉）。\n打字跳動只計算按鍵次數，不記錄按了哪個鍵。",
+            "无需账号。只有检查更新会联网（可以关闭）。\n打字跳动只计算按键次数，不记录按了哪个键。",
         },
+        // one-click update (v2.1.0)
+        ["Update"] = new[] { "更新", "更新", "更新" },
+        ["Check now"] = new[] { "今すぐ確認", "立即檢查", "立即检查" },
+        ["Checking…"] = new[] { "確認中…", "檢查中…", "检查中…" },
+        ["Downloading… {0}%"] = new[] { "ダウンロード中… {0}%", "下載中… {0}%", "下载中… {0}%" },
+        ["You have the newest version"] = new[] { "最新バージョンです", "已是最新版本", "已是最新版本" },
+        ["{0} is ready to install"] = new[] { "{0} をインストールできます", "{0} 可以安裝", "{0} 可以安装" },
+        ["{0} available"] = new[] { "{0} が出ました", "有新版本 {0}", "有新版本 {0}" },
+        ["Check for updates once a day"] = new[] { "1日1回、更新を確認する", "每天檢查一次更新", "每天检查一次更新" },
+        ["From GitHub. Nothing downloads until you press Update"] = new[] { "GitHub から。「更新」を押すまで何もダウンロードしません", "來自 GitHub。按「更新」前不會下載任何東西", "来自 GitHub。按「更新」前不会下载任何东西" },
+        ["No update available."] = new[] { "更新はありません。", "沒有可用的更新。", "没有可用的更新。" },
+        ["Update failed: can't find MaiFigure.exe."] = new[] { "更新に失敗しました：MaiFigure.exe が見つかりません。", "更新失敗：找不到 MaiFigure.exe。", "更新失败：找不到 MaiFigure.exe。" },
+        ["Update failed: MaiFigure's folder can't be written. Download the new version from GitHub instead."] = new[] { "更新に失敗しました：フォルダーに書き込めません。GitHub から新しいバージョンをダウンロードしてください。", "更新失敗：無法寫入 MaiFigure 的資料夾。請改從 GitHub 下載新版本。", "更新失败：无法写入 MaiFigure 的文件夹。请改从 GitHub 下载新版本。" },
+        ["Update failed: {0}. MaiFigure keeps working as it is."] = new[] { "更新に失敗しました：{0}。MaiFigure はこのまま使えます。", "更新失敗：{0}。MaiFigure 會照常運作。", "更新失败：{0}。MaiFigure 会照常运行。" },
+        ["There's a new version! Open Settings and click Update!"] = new[] { "新しいバージョンが出たよ！設定を開いて「更新」を押してね！", "有新版本呀！打開設定撳「更新」啦！", "有新版本啦！打开设置点「更新」吧！" },
         // problems
         ["I couldn't read {0} (line {1}). Still using the old one!"] = new[]
         {

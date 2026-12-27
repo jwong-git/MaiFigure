@@ -20,6 +20,9 @@ internal sealed class SettingsHost
     public Action OpenFolder { get; init; } = () => { };
     public Action OpenLog { get; init; } = () => { };
     public Action OpenSettingsFile { get; init; } = () => { };
+    /// <summary>Downloads and installs Updater.Available; null = restarting, else a message to show.</summary>
+    public Func<IProgress<int>, Task<string?>> InstallUpdate { get; init; } = _ => Task.FromResult<string?>(null);
+    public Func<Task> CheckUpdate { get; init; } = () => Task.CompletedTask;
     /// <summary>Raised after settings change; true when settings.json changed outside the app.</summary>
     public Action<Action<bool>> Subscribe { get; init; } = _ => { };
     public Action<Action<bool>> Unsubscribe { get; init; } = _ => { };
@@ -67,7 +70,7 @@ internal sealed class SettingsForm : Form
     private readonly Segmented _theme = new(L.T("Light"), L.T("Dark"), L.T("Windows"));
     private readonly Segmented _bubble = new(L.T("Outline"), L.T("Soft"));
     // Behaviour
-    private readonly Toggle _walk = new(), _typing = new(), _random = new();
+    private readonly Toggle _walk = new(), _typing = new(), _random = new(), _updates = new();
     // Characters
     private readonly Toggle _costumes = new();
     private readonly Panel _charsView = new() { Tag = "bg" }, _skinsView = new() { Tag = "bg" }, _figureView = new() { Tag = "bg" };
@@ -132,6 +135,7 @@ internal sealed class SettingsForm : Form
 
         Theme.Changed += OnThemeChanged;
         _host.Subscribe(OnSettingsApplied);
+        Updater.Changed += OnUpdaterChanged;
     }
 
     // ---------- frame ----------
@@ -151,7 +155,11 @@ internal sealed class SettingsForm : Form
                                TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 104, Side, 24) };
         var ver = new Label { Text = "v" + Version(), Tag = "muted", Font = Fnt(8.5f), AutoSize = false,
                               TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 128, Side, 18) };
-        _sidebar.Controls.AddRange(new Control[] { _ghost, name, ver });
+        // "New version" note under the version, only when there is one; opens About (v2.1.0).
+        _newVer.Font = Fnt(8f, bold: true);
+        _newVer.Bounds = new Rectangle(0, 146, Side, 16);
+        _newVer.Click += (_, _) => ShowPage(5);
+        _sidebar.Controls.AddRange(new Control[] { _ghost, name, ver, _newVer });
         for (int i = 0; i < _nav.Length; i++)
         {
             int n = i;
@@ -204,6 +212,42 @@ internal sealed class SettingsForm : Form
         if (!string.IsNullOrEmpty(info)) return info.Split('+')[0];
         var v = typeof(SettingsForm).Assembly.GetName().Version;
         return v == null ? "?" : $"{v.Major}.{v.Minor}.{v.Build}";
+    }
+
+    private readonly Label _newVer = new() { Tag = "heading", AutoSize = false, TextAlign = ContentAlignment.MiddleCenter,
+                                             Cursor = Cursors.Hand, Visible = false };
+    private Label? _updState;
+    private RoundButton? _updButton;
+
+    /// <summary>Shows what the updater knows: side note, About row and its button.</summary>
+    private void ShowUpdateState(string? message = null)
+    {
+        if (IsDisposed) return;
+        var rel = Updater.Available;
+        _newVer.Text = rel == null ? "" : L.F("{0} available", rel.Tag);
+        _newVer.Visible = rel != null;
+        if (_updState == null || _updButton == null) return;
+        _updState.Text = message ?? (rel != null ? L.F("{0} is ready to install", rel.Tag) : L.T("You have the newest version"));
+        _updButton.Text = rel != null ? L.T("Update") : L.T("Check now");
+        _updButton.Enabled = !Updater.Busy;
+    }
+
+    private void OnUpdaterChanged() { if (!IsDisposed) ShowUpdateState(); }
+
+    private async void UpdateClicked()
+    {
+        if (_updButton == null) return;
+        _updButton.Enabled = false;
+        if (Updater.Available == null)
+        {
+            ShowUpdateState(L.T("Checking…"));
+            await _host.CheckUpdate();
+            ShowUpdateState();
+            return;
+        }
+        var progress = new Progress<int>(pct => { if (!IsDisposed) ShowUpdateState(L.F("Downloading… {0}%", pct)); });
+        string? problem = await _host.InstallUpdate(progress);
+        if (problem != null) ShowUpdateState(problem);   // null = the app is restarting
     }
 
     private void ShowPage(int n)
@@ -456,6 +500,16 @@ internal sealed class SettingsForm : Form
         var p = new Page(L.T("About"));
         string commit = Commit();
         AddRow(p, L.T("Version"), commit.Length > 0 ? L.F("Build {0}", commit) : null, new Label { Text = "v" + Version(), Tag = "text", AutoSize = true });
+        // One-click update, right under the version (Jerry, v2.1.0).
+        _updButton = new RoundButton { Primary = true, Size = new Size(100, 26) };
+        _updButton.Click += (_, _) => UpdateClicked();
+        _updState = new Label { Tag = "muted", Font = Fnt(8.5f), AutoSize = false, Size = new Size(RightEdge - Pad - 110, 18),
+                                Location = new Point(Pad, p.Y + 22) };
+        p.Panel.Controls.Add(_updState);   // stands in for the row's hint
+        AddRow(p, L.T("Update"), "", _updButton);
+        AddRow(p, L.T("Check for updates once a day"), L.T("From GitHub. Nothing downloads until you press Update"), _updates);
+        _updates.CheckedChanged += (_, _) => Edit(s => s.CheckUpdates = _updates.Checked);
+        ShowUpdateState();
         var bring = new RoundButton { Text = L.T("Bring back"), Size = new Size(100, 26) };
         bring.Click += (_, _) => _host.BringBack();
         AddRow(p, L.T("Character wandered off-screen?"), null, bring);
@@ -471,7 +525,7 @@ internal sealed class SettingsForm : Form
         p.Y += 12;
         p.Panel.Controls.Add(new Label
         {
-            Text = L.T("Everything stays on this PC. No internet, no account.\nTyping bounce counts key presses only, never which keys."),
+            Text = L.T("No account. Only the update check goes online (you can turn it off).\nTyping bounce counts key presses only, never which keys."),
             Tag = "muted", Font = Fnt(8.5f), AutoSize = true, Location = new Point(Pad, p.Y),
         });
         return p.Panel;
@@ -522,6 +576,7 @@ internal sealed class SettingsForm : Form
         _walk.Checked = s.WalkEnabled;
         _typing.Checked = s.TypingBounce;
         _random.Checked = s.RandomActions;
+        _updates.Checked = s.CheckUpdates;
         _costumes.Checked = s.AutoCostumes;
 
         FillCharacters();
@@ -1005,6 +1060,7 @@ internal sealed class SettingsForm : Form
         {
             Theme.Changed -= OnThemeChanged;
             _host.Unsubscribe(OnSettingsApplied);
+            Updater.Changed -= OnUpdaterChanged;
             _bubblePreview.Image?.Dispose();
             foreach (var b in _owned) b.Dispose();
             foreach (var b in _thumbs.Values) b.Dispose();

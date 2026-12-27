@@ -21,6 +21,13 @@ internal static class Program
             return;
         }
 
+        // Started by a one-click update: wait for the old version to quit first (it holds the mutex).
+        if (args.Length == 2 && args[0] == "--after-update" && int.TryParse(args[1], out int oldPid))
+        {
+            try { using var old = System.Diagnostics.Process.GetProcessById(oldPid); old.WaitForExit(20000); }
+            catch (ArgumentException) { }   // already gone
+        }
+
         // Only one ghost at a time.
         using var mutex = new Mutex(true, @"Local\MaiFigure.SingleInstance", out bool first);
         if (!first) return;
@@ -33,6 +40,7 @@ internal static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write("Fatal: " + e.ExceptionObject);
 
         Log.Write($"Started v{Application.ProductVersion}");
+        Updater.CleanUp();
         Application.Run(new PetContext());
     }
 }
@@ -55,7 +63,7 @@ internal sealed class PetContext : ApplicationContext
         _showHide = new ToolStripMenuItem("", null, (_, _) => ToggleVisible());
         var nap = new ToolStripMenuItem("", null, (_, _) => _brain.Body.Nap());
         var act = new ToolStripMenuItem("", null, (_, _) => _brain.DoSomething());
-        var settings = new ToolStripMenuItem("", null, (_, _) => OpenSettings());
+        var settings = new ToolStripMenuItem("", null, (_, _) => OpenSettings(0, "tray menu Settings"));
         var bring = new ToolStripMenuItem("", null, (_, _) => { ShowPet(); _brain.Body.ResetPosition(); });
         var quit = new ToolStripMenuItem("", null, (_, _) => ExitThread());
         void Texts()
@@ -91,7 +99,20 @@ internal sealed class PetContext : ApplicationContext
         _brain.SettingsApplied += fromDisk => UpdateYukino(fromDisk ? "settings.json changed on disk" : "saved in Settings");
         UpdateYukino("start");
         if (Environment.GetCommandLineArgs().Contains("--soak")) StartSoak();
+
+        // Update check (v2.1.0): first a minute after start, then hourly ticks; Updater itself
+        // only goes online about once a day. Off when check_updates is false.
+        _updateTimer.Interval = 60_000;
+        _updateTimer.Tick += (_, _) =>
+        {
+            _updateTimer.Interval = 3_600_000;
+            if (_brain.Settings.CheckUpdates) _ = Updater.CheckAsync();
+        };
+        _updateTimer.Start();
+        Updater.Changed += () => { if (Updater.Available != null) _brain.UpdateAvailable(); };
     }
+
+    private readonly System.Windows.Forms.Timer _updateTimer = new();
 
     private FigureWindow? _yukino;
 
@@ -141,7 +162,7 @@ internal sealed class PetContext : ApplicationContext
         {
             n++;
             if (_settings is { IsDisposed: false }) _settings.Close();
-            else OpenSettings(n % 6);
+            else OpenSettings(n % 6, "soak");
             // v2.0: switch between Ghosty and Yukino every minute (4 round trips in 8 minutes), and make
             // whoever is on screen act and talk, so her window, frames and bubble are created and freed again.
             string who = n % 8 < 4 ? "ghost" : "yukino";
@@ -161,17 +182,18 @@ internal sealed class PetContext : ApplicationContext
     private SettingsForm? _settings;
 
     /// <summary>Opens the settings window, or brings the open one to the front. Disposed on close.</summary>
-    private void OpenSettings(int page = 0, [System.Runtime.CompilerServices.CallerMemberName] string by = "",
-                              [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
+    private void OpenSettings(int page, string by)
     {
-        Log.Write($"Settings opened (page {page}, by {by}:{line})");
+        Log.Write($"Settings opened (page {page}, by {by})");
         if (_settings is { IsDisposed: false }) { _settings.Activate(); return; }
         _settings = new SettingsForm(new SettingsHost
         {
             Current = () => _brain.Settings,
             Clone = _brain.CloneSettings,
             Save = _brain.ReplaceSettings,
-            Reopen = p => OpenSettings(p),
+            Reopen = p => OpenSettings(p, "language change"),
+            InstallUpdate = progress => Updater.InstallAsync(progress, ExitThread),
+            CheckUpdate = () => Updater.CheckAsync(force: true),
             TestReminder = _brain.TestReminder,
             Languages = _brain.LanguageCodes,
             Skins = _brain.Skins,
@@ -224,6 +246,7 @@ internal sealed class PetContext : ApplicationContext
 
     protected override void ExitThreadCore()
     {
+        _updateTimer.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
         _menu.Dispose();

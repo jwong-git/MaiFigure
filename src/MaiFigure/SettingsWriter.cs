@@ -28,6 +28,8 @@ internal static class SettingsWriter
         ("idle_chat_max_minutes", null),
         ("app_reactions", "React when you switch to an app listed in lines.json. The same app gets at most one line per cooldown."),
         ("app_reaction_cooldown_minutes", null),
+        ("check_updates", "Look for a new MaiFigure version on GitHub about once a day. Nothing downloads until you press Update\n" +
+                          "(Settings > About). false = never go online."),
         ("hide_when_fullscreen", "When a game or video is fullscreen, hide the ghost (true) or just keep it quiet (false)."),
         ("bubble_outline", "Speech bubble style: true = dark outline (default), false = softer look without the outline."),
         ("typing_bounce", "The ghost bounces a little while you type. It only counts key presses, never which keys."),

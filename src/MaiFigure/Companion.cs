@@ -415,12 +415,32 @@ internal sealed class Companion : IDisposable
             return;
         }
 
+        // A newer version (v2.1.0): said once per app start (and so at most once a day), in place of one idle line.
+        if (_updatePending && !away && Updater.Available != null && DateTime.Now.Date != _updateSaidOn)
+        {
+            _updatePending = false;
+            _updateSaidOn = DateTime.Now.Date;
+            _lastAutoTalk = now;
+            ScheduleIdleChat(now);
+            const string line = "There's a new version! Open Settings and click Update!";
+            if (ReferenceEquals(_body, _pet)) _pet.Say(GhostText(line), BubbleKind.Say, "talking");
+            else _body.Say(L.T(line), BubbleKind.Say, "talk");
+            Log.Write($"Told you about update {Updater.Available.Tag}");
+            return;
+        }
+
         if (now >= _nextIdleChat)
         {
             ScheduleIdleChat(now);
             if (!away) { _lastAutoTalk = now; if (!Act("idle")) Say(Lines.Idle, BubbleKind.Thought, null); }
         }
     }
+
+    private bool _updatePending;
+    private static DateTime _updateSaidOn = DateTime.MinValue;
+
+    /// <summary>The updater found a newer release: say so at the next calm moment.</summary>
+    public void UpdateAvailable() => _updatePending = true;
 
     private bool TryReactToApp(double now)
     {

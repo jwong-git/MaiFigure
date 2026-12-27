@@ -43,6 +43,10 @@
   "app_reactions": true,
   "app_reaction_cooldown_minutes": 20,
 
+  // Look for a new MaiFigure version on GitHub about once a day. Nothing downloads until you press Update
+  // (Settings > About). false = never go online.
+  "check_updates": true,
+
   // When a game or video is fullscreen, hide the ghost (true) or just keep it quiet (false).
   "hide_when_fullscreen": true,
 

@@ -69,6 +69,7 @@ internal sealed class SettingsConfig
     public double IdleChatMinMinutes { get; set; } = 3;
     public double IdleChatMaxMinutes { get; set; } = 8;
     public bool AppReactions { get; set; } = true;
+    public bool CheckUpdates { get; set; } = true;
     public double AppReactionCooldownMinutes { get; set; } = 20;
     public bool HideWhenFullscreen { get; set; } = true;
     public bool BubbleOutline { get; set; } = true;

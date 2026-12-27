@@ -6,7 +6,7 @@
 </h1>
 
 A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
-It stays on your PC, needs no internet or account, and uses about 14 MB of memory.
+It stays on your PC, needs no account, and uses about 14 MB of memory. The only time it goes online is a daily check for a new version (Settings > About, can be turned off); updating takes one click.
 
 > **Fan project, non-commercial.** MaiFigure is a free, personal fan project made for fun. Please don't sell it or use any part of it, including the code and art, for business.
 > Some costumes are inspired by games (Arknights: Endfield, Umamusume: Pretty Derby, Infinity Nikki). Those games and their characters belong to their respective owners. This project is not affiliated with or endorsed by them.
