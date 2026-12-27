@@ -54,8 +54,8 @@ internal sealed class FigureWindow : Form, IFigure
 
     /// <summary>Called on each key-down (only counted, never which key): a little bounce, like Ghosty's.</summary>
     // Typing bounce (Jerry, v2.1.0): rate and height are set apart so either is easy to change.
-    /// <summary>Rate: one bounce per this many key presses (2 = half of Ghosty's rate, Jerry's ask).</summary>
-    private const int KeysPerBounce = 2;
+    /// <summary>Rate: one bounce per this many key presses (Jerry: every key, it's meant to be funny).</summary>
+    private const int KeysPerBounce = 1;
     /// <summary>Height: how much shorter she gets at the bottom of a bounce, in 1/1000ths (80 = 8%, as Ghosty).</summary>
     private const int BounceDepthMilli = 80;
     private int _keysSinceBounce;

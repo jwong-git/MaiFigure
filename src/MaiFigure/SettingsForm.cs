@@ -291,6 +291,21 @@ internal sealed class SettingsForm : Form
     private static void AddRow(Page p, string label, string? hint, params Control[] rightToLeft)
     {
         int h = hint == null ? 32 : 42;
+        // No overlap in any language: if the controls would run into the label or hint, they go on a line below.
+        int textW = Math.Max(Ui.DesignWidth(label, MeasureFont), hint == null ? 0 : Ui.DesignWidth(hint, L.SharedFont(8.5f)));
+        int ctrlW = rightToLeft.Sum(c => c.Width + 8);
+        if (Pad + textW + 12 > RightEdge - ctrlW)
+        {
+            p.Panel.Controls.Add(new Label { Text = label, Tag = "text", AutoSize = true, Location = new Point(Pad, p.Y + 2) });
+            if (hint != null)
+                p.Panel.Controls.Add(new Label { Text = hint, Tag = "muted", Font = Fnt(8.5f), AutoSize = true, Location = new Point(Pad, p.Y + 22) });
+            p.Y += hint == null ? 24 : 42;
+            int x2 = RightEdge;
+            int rowH = rightToLeft.Max(c => c.Height);
+            foreach (var c in rightToLeft) { x2 -= c.Width; c.Location = new Point(x2, p.Y + (rowH - c.Height) / 2); p.Panel.Controls.Add(c); x2 -= 8; }
+            p.Y += rowH + 10;
+            return;
+        }
         var l = new Label { Text = label, Tag = "text", AutoSize = true, Location = new Point(Pad, p.Y + (hint == null ? 6 : 2)) };
         p.Panel.Controls.Add(l);
         if (hint != null)
@@ -311,7 +326,7 @@ internal sealed class SettingsForm : Form
     private static Label Unit(string text) =>
         new() { Text = text, Tag = "muted", AutoSize = false, TextAlign = ContentAlignment.MiddleLeft,
                 // One width for every unit (sec, min, %...), so number boxes and units line up row to row.
-                Size = new Size(Math.Max(TextRenderer.MeasureText(text, MeasureFont).Width + 2, 40), 22) };
+                Size = new Size(Math.Max(Ui.DesignWidth(text, MeasureFont) + 4, 40), 22) };
 
     private static NumericUpDown Num(int min, int max)
     {
@@ -519,11 +534,15 @@ internal sealed class SettingsForm : Form
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Updater.Available?.Page is { Length: > 0 } pg ? pg : Updater.ReleasesPage) { UseShellExecute = true }); }
             catch (Exception ex) { Log.Write("Open release page: " + ex.Message); }
         };
-        _updManual.Location = new Point(Pad + TextRenderer.MeasureText(L.T("Update"), MeasureFont).Width + 12, p.Y + 4);
+        _updManual.Location = new Point(Pad + Ui.DesignWidth(L.T("Update"), MeasureFont) + 12, p.Y + 4);
         p.Panel.Controls.Add(_updManual);   // beside the row's title, so the message below keeps its width
         AddRow(p, L.T("Update"), "", _updButton);
         AddRow(p, L.T("Check for updates once a day"), L.T("From GitHub. Nothing downloads until you press Update"), _updates);
         _updates.CheckedChanged += (_, _) => Edit(s => s.CheckUpdates = _updates.Checked);
+        // A line under the update rows, apart from the rest of About (Jerry).
+        p.Y += 6;
+        p.Panel.Controls.Add(new Panel { Tag = "line", BackColor = Theme.Current.Line, Bounds = new Rectangle(Pad, p.Y, RightEdge - Pad, 1) });
+        p.Y += 13;
         ShowUpdateState();
         var bring = new RoundButton { Text = L.T("Bring back"), Size = new Size(100, 26) };
         bring.Click += (_, _) => _host.BringBack();
@@ -979,6 +998,7 @@ internal sealed class SettingsForm : Form
             {
                 case Panel panel when panel.Tag as string == "sidebar": panel.BackColor = p.Sidebar; break;
                 case FieldBox: c.BackColor = p.Field; break;
+                case Panel line when line.Tag as string == "line": line.BackColor = p.Line; break;
                 case Panel: c.BackColor = p.Bg; break;
                 case Label l:
                     l.BackColor = Color.Transparent;
