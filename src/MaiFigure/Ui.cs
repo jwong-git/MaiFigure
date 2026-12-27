@@ -386,3 +386,22 @@ internal sealed class PickCard : Control
     protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
     protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
 }
+
+/// <summary>
+/// A label drawn with no text padding, so its text really ends on its box's edge (a plain Label keeps a few
+/// px inside it: units stopped 7-8 px short of the switches at 150%, Jerry's laptop 2026-12-27).
+/// </summary>
+internal sealed class FlatLabel : Label
+{
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix;
+        flags |= TextAlign switch
+        {
+            ContentAlignment.MiddleRight or ContentAlignment.TopRight or ContentAlignment.BottomRight => TextFormatFlags.Right,
+            ContentAlignment.MiddleCenter or ContentAlignment.TopCenter or ContentAlignment.BottomCenter => TextFormatFlags.HorizontalCenter,
+            _ => TextFormatFlags.Left,
+        };
+        TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, ForeColor, flags);
+    }
+}

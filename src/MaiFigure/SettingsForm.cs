@@ -323,10 +323,14 @@ internal sealed class SettingsForm : Form
 
     private static Font MeasureFont => L.SharedFont(10f); // design size; the window scales it up
 
-    private static Label Unit(string text) =>
-        new() { Text = text, Tag = "muted", AutoSize = false, TextAlign = ContentAlignment.MiddleRight,   // ends on the switches' right edge (Jerry)
-                // One width for every unit (sec, min, %...), so number boxes and units line up row to row.
-                Size = new Size(Math.Max(Ui.DesignWidth(text, MeasureFont) + 4, 40), 22) };
+    /// <summary>A unit after a number box. align: Right = ends on the switches' right edge (Jerry), Left = right
+    /// after its box (reminders), Center = between two boxes ("to").</summary>
+    private static Label Unit(string text, ContentAlignment align = ContentAlignment.MiddleRight) =>
+        new FlatLabel { Text = text, Tag = "muted", AutoSize = false, TextAlign = align,
+                        // One fixed width for every unit (sec, min, 秒, 分鐘...), so number boxes line up row to row.
+                        Size = new Size(Math.Max(Ui.DesignWidth(text, MeasureFont) + 2, UnitW), 22) };
+
+    private const int UnitW = 44;
 
     private static NumericUpDown Num(int min, int max)
     {
@@ -406,7 +410,7 @@ internal sealed class SettingsForm : Form
         var p = new Page(L.T("Chat"));
         AddHeading(p, L.T("Talking"));
         AddRow(p, L.T("Quiet mode"), L.T("No chatting on its own. Still answers clicks and reminders"), _quiet);
-        var to = Unit(L.T("to"));
+        var to = Unit(L.T("to"), ContentAlignment.MiddleCenter);
         AddRow(p, L.T("Random chat every"), null, Unit(L.T("min")), Box(_chatMax, 56), to, Box(_chatMin, 56));
         AddHeading(p, L.T("App reactions"));
         AddRow(p, L.T("React when I switch apps"), L.T("Apps and lines are listed in lines.json"), _apps);
@@ -453,7 +457,7 @@ internal sealed class SettingsForm : Form
         p.Y += 22;
         var everyL = new Label { Text = L.T("Every"), Tag = "text", AutoSize = true, Location = new Point(Pad, p.Y + 4) };
         var everyBox = Box(_every) ; everyBox.Location = new Point(Pad + 56, p.Y);
-        var minL = Unit(L.T("min")); minL.Location = new Point(Pad + 124, p.Y + 3);
+        var minL = Unit(L.T("min"), ContentAlignment.MiddleLeft); minL.Location = new Point(Pad + 124, p.Y + 3);
         var poseL = new Label { Text = L.T("Pose"), Tag = "text", AutoSize = true, Location = new Point(Pad + 176, p.Y + 4) };
         _pose.Width = RightEdge - (Pad + 220);
         _pose.Location = new Point(Pad + 220, p.Y + 1);
@@ -519,7 +523,8 @@ internal sealed class SettingsForm : Form
     {
         var p = new Page(L.T("About"));
         string commit = Commit();
-        AddRow(p, L.T("Version"), commit.Length > 0 ? L.F("Build {0}", commit) : null, new Label { Text = "v" + Version(), Tag = "text", AutoSize = true });
+        AddRow(p, L.T("Version"), commit.Length > 0 ? L.F("Build {0}", commit) : null, new FlatLabel { Text = "v" + Version(), Tag = "text", AutoSize = false, TextAlign = ContentAlignment.MiddleRight,
+                                                                                                     Size = new Size(Ui.DesignWidth("v" + Version(), MeasureFont) + 2, 22) });
         // One-click update, right under the version (Jerry, v2.1.0).
         _updButton = new RoundButton { Primary = true, Size = new Size(100, 26) };
         _updButton.Click += (_, _) => UpdateClicked();
@@ -887,7 +892,10 @@ internal sealed class SettingsForm : Form
         var old = _bubblePreview.Image;
         _bubblePreview.Image = SpeechBubble.Draw(L.T("Hi! This is how I talk."), BubbleKind.Say, DeviceDpi / 96f, _work.BubbleOutline, false, out _);
         old?.Dispose();
-        _bubblePreview.Left = _content.Width - (int)(Pad * Ui.Scale(this)) - _bubblePreview.Width;
+        _bubblePreview.Left = _content.Width - (int)(Pad * Ui.Scale(this)) - _bubblePreview.Width - 2;
+        // The bitmap is in screen pixels, so at 150% it can reach the footer line: keep it inside the page.
+        if (_bubblePreview.Parent is { } page && _bubblePreview.Bottom > page.ClientSize.Height - 6)
+            _bubblePreview.Top = Math.Max(0, page.ClientSize.Height - 6 - _bubblePreview.Height);
     }
 
     /// <summary>
