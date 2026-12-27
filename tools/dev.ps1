@@ -2,7 +2,7 @@
 # build output, with no push, upload or download. Settings, lines and the log stay in %APPDATA%\MaiFigure.
 #   powershell -ExecutionPolicy Bypass -File tools\dev.ps1          build + restart the dev build
 #   powershell -ExecutionPolicy Bypass -File tools\dev.ps1 -Back    go back to the installed app
-# The dev build shows as e.g. v2.1.0-dev.1227.1915 in Settings and About ("Build <commit>", +dirty if edited).
+# The dev build shows as e.g. v2.1.0-dev.1227.1915 in Settings and About ("Build <commit>", "+edits" when not committed yet).
 param([switch]$Back)
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot

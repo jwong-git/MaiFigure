@@ -202,7 +202,10 @@ internal sealed class SettingsForm : Form
     {
         string? info = Informational();
         int plus = info?.IndexOf('+') ?? -1;
-        return plus < 0 ? "" : info![(plus + 1)..][..Math.Min(7, info.Length - plus - 1)];
+        if (plus < 0) return "";
+        string rev = info![(plus + 1)..];
+        // tools/dev.ps1 marks builds with edits not yet committed as "<commit>-dirty".
+        return rev[..Math.Min(7, rev.Length)] + (rev.EndsWith("-dirty") ? " +edits" : "");
     }
 
     private static string Version()
