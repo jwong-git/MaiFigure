@@ -14,7 +14,7 @@ namespace MaiFigure;
 /// Drawing: every frame is composed into one reusable canvas (sprite + transforms + effects) that is
 /// a little larger than the sprite, so effects can spill outside it. _x/_y are the sprite's top-left.
 /// </summary>
-internal sealed class PetWindow : Form
+internal sealed class PetWindow : Form, IFigure
 {
     private enum Mode { Idle, Walk, Sleep, Held, Falling, Splat, Angry, Sulk }
 
@@ -59,7 +59,10 @@ internal sealed class PetWindow : Form
     private int _splatSide;          // -1 left wall, +1 right wall
     private double _splatUntil, _groundSplatUntil, _angryFrom, _angryUntil, _sulkUntil, _turnBackUntil;
     private bool _sulkAfterAngry, _sulkPoked;
-    private readonly Queue<double> _throwTimes = new();
+    // Big throws in a row (Jerry, 2026-12-26, same rule as Yukino): the third one makes it angry.
+    // Resets after a click, a small drop, 30 s without a big throw, or the angry reaction.
+    private int _bigThrows;
+    private double _lastBigThrow = -100;
 
     // Typing squash
     private double _squashAt = double.MinValue;
@@ -117,6 +120,10 @@ internal sealed class PetWindow : Form
     public event Action? Shaken;
     /// <summary>Raised when an angry spell ends (the companion says a cross line).</summary>
     public event Action? AngryOver;
+    /// <summary>Released with a real throw (it flies).</summary>
+    public event Action? Flung;
+    /// <summary>The temper that just ended was the third throw within a minute (it sulks next).</summary>
+    public bool WasFedUp => _sulkAfterAngry;
     /// <summary>Raised once if the user clicks the ghost while it sulks.</summary>
     public event Action? SulkPoked;
     /// <summary>Any click or drag on the pet.</summary>
@@ -127,6 +134,9 @@ internal sealed class PetWindow : Form
     public bool IsBusy => _mode is Mode.Held or Mode.Falling or Mode.Splat or Mode.Angry or Mode.Sulk;
     public bool IsTalking => _bubble.IsShowing;
     public double Now => _clock.Elapsed.TotalSeconds;
+
+    /// <summary>Screen x of the ghost's middle (Yukino stays near it).</summary>
+    public double CentreX => _x + (_sprites?.Size ?? BaseSize) / 2.0;
     private float U => _sprites!.Size / 256f;   // one sprite unit in pixels
 
     public PetWindow()
@@ -183,7 +193,7 @@ internal sealed class PetWindow : Form
     {
         base.OnVisibleChanged(e);
         if (Visible) Redraw();
-        else _bubble.Dismiss(Now);
+        else _bubble.HideNow();
     }
 
     private int _sizePercent = 100;
@@ -522,9 +532,15 @@ internal sealed class PetWindow : Form
         _vx = _vy = 0;
 
         if (_shakenPending) { _shakenPending = false; _thrown = false; StartIdle(now); Shaken?.Invoke(); }
-        else if (_thrown) StartAngry(now, hard);
+        else if (_thrown)
+        {
+            _thrown = false;
+            if (_bigThrows >= 3) StartAngry(now, hard);
+            else { StartIdle(now); ThrownHard?.Invoke(); }   // throws 1-2: dizzy with its landing line
+        }
         else
         {
+            _bigThrows = 0;   // a plain drop breaks the run
             StartIdle(now);
             if (hard) ThrownHard?.Invoke();
         }
@@ -533,9 +549,9 @@ internal sealed class PetWindow : Form
     private void StartAngry(double now, bool afterSplat)
     {
         _thrown = false;
-        // Three throws within a minute: a longer temper, then it sulks with its back turned.
-        while (_throwTimes.Count > 0 && now - _throwTimes.Peek() > 60) _throwTimes.Dequeue();
-        bool fedUp = _throwTimes.Count >= 3;
+        // Only the third big throw in a row gets here: a longer temper, then it sulks with its back turned.
+        bool fedUp = true;
+        _bigThrows = 0;
         _sulkAfterAngry = fedUp;
         _mode = Mode.Angry;
         _angryFrom = now + (afterSplat ? GroundSplatTime : 0.15);
@@ -555,7 +571,7 @@ internal sealed class PetWindow : Form
     private void EndSulk(double now)
     {
         _effects.Gloom = false;
-        _throwTimes.Clear();
+
         _turnBackUntil = now + TurnBackTime; // a quick "surprised" as it turns back round
         StartIdle(now);
     }
@@ -629,7 +645,10 @@ internal sealed class PetWindow : Form
     private bool StartProp(double now)
     {
         var skin = _sprites!.Skin;
-        var idle = skin.Def.Idles[_rng.Next(skin.Def.Idles.Count)];
+        int n = skin.Def.Idles.Count, pick = _rng.Next(n);
+        if (n > 1 && pick == _lastProp) pick = (pick + 1 + _rng.Next(n - 1)) % n; // never the same twice in a row
+        _lastProp = pick;
+        var idle = skin.Def.Idles[pick];
         var list = new List<(string, double)>();
         double t = now;
         foreach (var name in idle.Play)
@@ -674,6 +693,34 @@ internal sealed class PetWindow : Form
         if (_moodFrame == null || now >= _moodUntil) _happyUntil = now + Math.Min(0.9, speed / 900);
     }
 
+    private int _lastProp = -1;
+    private string _lastDo = "";
+
+    /// <summary>Tray "Do something": a skin idle routine if the skin has any, else a mood face or a jump.
+    /// Never the same one twice in a row. Wakes the ghost first if it is asleep.</summary>
+    public void DoSomething()
+    {
+        double now = Now;
+        if (IsBusy) return;
+        if (_mode == Mode.Sleep) { WakeUp(now); return; }
+        if (_mode != Mode.Idle) StartIdle(now);
+        _prop = null; _moodUntil = 0; _happyUntil = 0;
+        _nextAction = now + 8 + _rng.NextDouble() * 12;
+        if (_sprites!.Skin.Def.Idles.Count > 0 && StartProp(now)) return;
+        var choices = Moods.Where(m => _sprites.Has(m)).Append("jump").Where(c => c != _lastDo).ToArray();
+        string pick = choices[_rng.Next(choices.Length)];
+        _lastDo = pick;
+        if (pick == "jump")
+        {
+            double side = _rng.Next(3) switch { 0 => 0, 1 => -1, _ => 1 };
+            Jump(now, 650 + _rng.NextDouble() * 600, side * (180 + _rng.NextDouble() * 220));
+            return;
+        }
+        _moodFrame = pick;
+        _moodUntil = now + 1.4 + _rng.NextDouble() * 1.2;
+        if (pick == "surprised") Jump(now, 420);
+    }
+
     private void StartIdle(double now)
     {
         _mode = Mode.Idle;
@@ -697,6 +744,20 @@ internal sealed class PetWindow : Form
     }
 
     /// <summary>Puts the pet to sleep until it is clicked.</summary>
+    /// <summary>Another character is on screen: hide, stop the clock and drop the cached frames.</summary>
+    public void Suspend()
+    {
+        Hide();
+        _bubble.HideNow();   // a fade would never finish: the timer stops (left the ghost's bubble on screen)
+        _timer.Stop();
+        _sprites?.ClearCache();
+    }
+
+    public void Resume()
+    {
+        if (!_timer.Enabled) { _lastTick = Now; _timer.Start(); }
+    }
+
     public void Nap()
     {
         if (IsBusy || _mode == Mode.Sleep) return;
@@ -917,7 +978,10 @@ internal sealed class PetWindow : Form
             _thrown = !_wasShaken && Math.Sqrt(_vx * _vx + _vy * _vy) > ThrowSpeed;
             if (_thrown)
             {
-                _throwTimes.Enqueue(now);
+                Flung?.Invoke();
+                if (now - _lastBigThrow > 30) _bigThrows = 0;
+                _bigThrows++;
+                _lastBigThrow = now;
                 _spinLeft = 360;
                 _spinDir = _vx < 0 ? -1 : 1;
                 _rot = 0;
@@ -945,6 +1009,7 @@ internal sealed class PetWindow : Form
             _prop = null;
             _vy = -520;
             _mode = Mode.Falling;
+            _bigThrows = 0;
             Clicked?.Invoke();
         }
         _dragging = false;

@@ -34,7 +34,7 @@ internal sealed class Companion : IDisposable
     {
         var lines = ReminderLines(r).Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
         if (lines.Count == 0) return;
-        _pet.Say(lines[_rng.Next(lines.Count)], BubbleKind.Reminder, r.Frame ?? "thinking");
+        _body.Say(lines[_rng.Next(lines.Count)], BubbleKind.Reminder, r.Frame ?? "thinking");
     }
 
     public string[] LanguageCodes() => _store.LanguageCodes();
@@ -121,26 +121,79 @@ internal sealed class Companion : IDisposable
     public string SettingsPath => _store.SettingsPath;
     public string Folder => _store.Folder;
 
+    private IFigure _body;
+
+    /// <summary>
+    /// The character on screen. Only one at a time (Jerry, 2026-12-24): the other one is suspended,
+    /// so it holds no frames. Talking, reminders and hiding all go through the one on screen.
+    /// </summary>
+    public IFigure Body => _body;
+
+    public void SetBody(IFigure figure)
+    {
+        if (ReferenceEquals(figure, _body)) return;
+        var old = _body;
+        _body = figure;
+        if (figure is FigureWindow fw && !ReferenceEquals(fw, _attached))
+        {
+            _attached = fw;
+            fw.ShouldBeVisible = () => ReferenceEquals(_body, fw) && !UserHidden && !_hiddenForFullscreen;
+            fw.Clicked += () => { _bigThrows = 0; if (!Act("click")) Say(Lines.Click, BubbleKind.Say, null); };
+            fw.Grabbed += () => { if (!Act("pick_up") && _rng.NextDouble() < 0.5) Say(Lines.Grabbed, BubbleKind.Say, "surprised"); };
+            fw.Touched += () => _ignoredSince = _pet.Now;
+            fw.WokeUp += () => { if (!Act("wake_up") && _rng.NextDouble() < 0.5) Say(Lines.Wake, BubbleKind.Say, null); };
+            fw.Landed += big =>
+            {
+                // Three big throws in a row: angry "It hurts!" (Jerry). The count resets after a click,
+                // a small drop, 30 s without a big throw, or the angry reaction itself.
+                double t = _pet.Now;
+                if (!big || t - _lastBigThrow > 30) _bigThrows = 0;
+                if (big) { _bigThrows++; _lastBigThrow = t; }
+                if (big && _bigThrows >= 3 && Act("big_throw_3")) { _bigThrows = 0; return; }
+                Act(big ? "big_throw" : "small_throw");
+            };
+            fw.Yawned += () => Act("yawn");
+        }
+        figure.BubbleOutline = _store.Settings.BubbleOutline;
+        old.Suspend();
+        figure.Resume();
+        if (!UserHidden && !_hiddenForFullscreen && !figure.Visible) figure.Show();
+        _visibleSince = _pet.Now;
+        Log.Write($"On screen now: {(figure is FigureWindow f2 ? f2.Text : "ghost")}");
+    }
+
+    private FigureWindow? _attached;
+    private int _bigThrows;
+    private double _lastBigThrow = -100;
+
     public Companion(PetWindow pet)
     {
         _pet = pet;
-        _pet.ShouldBeVisible = () => !UserHidden && !_hiddenForFullscreen;
-        _store.Problem += msg => _pet.Say(msg, BubbleKind.Say, "sad");
+        _body = pet;
+        _pet.ShouldBeVisible = () => ReferenceEquals(_body, _pet) && !UserHidden && !_hiddenForFullscreen;
+        _store.Problem += msg => _body.Say(msg, BubbleKind.Say, "sad");
         _store.ReloadIfChanged();
         // Built-in reminders nobody edited follow this version's wording (e.g. Cantonese in v1.4).
         if (L.LocalizeReminders(_store.Settings, _store.Settings.Language)) _store.SaveSettings(_store.Settings);
         _pet.Clicked += () => Say(Lines.Click, BubbleKind.Say, null);
-        _pet.Grabbed += () => { if (_rng.NextDouble() < 0.5) Say(Lines.Grabbed, BubbleKind.Say, "surprised"); };
-        _pet.ThrownHard += () => Say(Lines.Thrown, BubbleKind.Say, Lines.ThrownFrame ?? "dizzy");
-        _pet.Shaken += () => Say(Lines.Shaken.Count > 0 ? Lines.Shaken : Lines.Thrown, BubbleKind.Say, "dizzy");
+        // Jerry (2026-12-26): picking up always says "Where are we going?"; a throw says "Weeeeeee!" in the air.
+        _pet.Grabbed += () => _pet.Say(GhostText("Where are we going?"), BubbleKind.Say, "surprised");
+        _pet.Flung += () => _pet.Say(GhostText("Weeeeeee!"), BubbleKind.Say, null);
+        _pet.ThrownHard += () => GhostOnly(() => Say(Lines.Thrown, BubbleKind.Say, Lines.ThrownFrame ?? "dizzy"));
+        _pet.Shaken += () => GhostOnly(() => Say(Lines.Shaken.Count > 0 ? Lines.Shaken : Lines.Thrown, BubbleKind.Say, "dizzy"));
         _pet.Touched += () => _ignoredSince = _pet.Now;
         _pet.AngryOver += () =>
         {
+            if (!ReferenceEquals(_body, _pet)) return;   // the ghost's angry lines and outburst never reach Yukino (Jerry: she doesn't curse)
             var l = Lines;
+            // The third big throw in a row: "It hurts!" (Jerry), then the sulk. The rare Cantonese
+            // outburst (angry_rare, 10%) now takes its place sometimes.
+            Log.Write("Ghost: angry (3rd big throw in a row)");
             bool rare = l.AngryRare.Count > 0 && _rng.NextDouble() < Math.Clamp(l.AngryRareChance, 0, 1);
-            Say(rare ? l.AngryRare : l.Angry, BubbleKind.Say, null);
+            if (rare) Say(l.AngryRare, BubbleKind.Say, null);
+            else _pet.Say(GhostText("It hurts!"), BubbleKind.Say, null);
         };
-        _pet.SulkPoked += () => Say(Lines.SulkPoked.Count > 0 ? Lines.SulkPoked : new List<string> { "Hmph." }, BubbleKind.Say, null);
+        _pet.SulkPoked += () => GhostOnly(() => Say(Lines.SulkPoked.Count > 0 ? Lines.SulkPoked : new List<string> { "Hmph." }, BubbleKind.Say, null));
         _keys = new KeyboardHook(_pet.TypingPulse);
         _pet.WokeUp += () => { if (_rng.NextDouble() < 0.5) Say(Lines.Wake, BubbleKind.Say, null); };
 
@@ -152,13 +205,93 @@ internal sealed class Companion : IDisposable
         _timer.Start();
     }
 
+    /// <summary>Runs a ghost-only reaction only while the ghost is the character on screen.</summary>
+    private void GhostOnly(Action a) { if (ReferenceEquals(_body, _pet)) a(); }
+
+    /// <summary>A fixed ghost line in the menu language; English for skins with their own (English) lines.</summary>
+    private string GhostText(string english) => _pet.Skin?.OwnLines() != null ? english : L.T(english);
+
     /// <summary>Says a random idle line right now (tray menu).</summary>
-    public void SaySomething() => Say(Lines.Idle, BubbleKind.Say, null);
+    public void SaySomething() { if (!Act("idle")) Say(Lines.Idle, BubbleKind.Say, null); }
+
+    /// <summary>Tray "Do something": a character with actions plays an idle entry (animation + line).</summary>
+    public void DoSomething()
+    {
+        if (!_body.Visible) return;
+        if (_body is FigureWindow { Moves: not null } && !_body.IsBusy && Act("idle")) return;
+        // "Say something" was merged into this (Jerry, 2026-12-26): half the time the ghost says an idle
+        // line with that line's own animation, otherwise it plays a random idle move.
+        if (ReferenceEquals(_body, _pet) && !_pet.IsBusy && !_pet.IsAsleep && _rng.NextDouble() < 0.5) Say(Lines.Idle, BubbleKind.Say, null);
+        else _body.DoSomething();
+    }
+
+    /// <summary>True when the character on screen has its own actions (Yukino): then the ghost's lines
+    /// are never used for it, and an action with no entries stays silent.</summary>
+    private bool HasOwnActions => _body is FigureWindow { Moves: not null };
+
+    /// <summary>Plays one random entry of the action (its animation and its line together).
+    /// Returns true when the character has its own actions, even if this one is silent.</summary>
+    private bool Act(string action)
+    {
+        if (_body is not FigureWindow { Moves: { } moves } fw) return false;
+        var e = moves.Pick(action);
+        if (e == null) return true;
+        if (e.Anim is "angry" or "sad" || action.Contains("throw") || action == "ignored")
+            Log.Write($"Yukino: {action} -> {e.Anim}");
+        var text = e.Text(L.Code);
+        if (text != null) fw.Say(text, BubbleKind.Say, e.Anim);
+        else fw.PlayAction(e.Anim);
+        return true;
+    }
 
     private void Say(List<string> lines, BubbleKind kind, string? frame)
     {
         if (lines.Count == 0) return;
-        _pet.Say(lines[_rng.Next(lines.Count)], kind, frame);
+        int i = _rng.Next(lines.Count);
+        // Never the same line twice in a row from one list (same rule as Yukino's actions).
+        if (lines.Count > 1 && _lastLine.TryGetValue(lines, out int prev) && i == prev) i = (i + 1 + _rng.Next(lines.Count - 1)) % lines.Count;
+        _lastLine.AddOrUpdate(lines, i);
+        if (ReferenceEquals(_body, _pet) && PairedFrame(lines, i) is { } paired) frame = paired.Length == 0 ? null : paired;
+        _body.Say(lines[i], kind, frame);
+    }
+
+    private readonly LastLines _lastLine = new();
+
+    private sealed class LastLines
+    {
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<List<string>, StrongBox> _t = new();
+        private sealed class StrongBox { public int V; }
+        public bool TryGetValue(List<string> k, out int v) { if (_t.TryGetValue(k, out var b)) { v = b.V; return true; } v = -1; return false; }
+        public void AddOrUpdate(List<string> k, int v) => _t.GetOrCreateValue(k).V = v;
+    }
+
+    /// <summary>
+    /// The ghost's actions (Jerry, 2026-12-26): each built-in line has its own animation, by position in
+    /// its list (the four language files have the same lists in the same order). "" = its talking animation.
+    /// Used only with the ghost's own lines files and only when the list still has its built-in length
+    /// (an edited list falls back to the list's "frame"). Skins with their own lines (Sir Earl Grey) keep theirs.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> GhostPairs = new()
+    {
+        ["greeting"] = new[] { "wave", "surprised", "happy_clicked" },
+        ["click"]    = new[] { "happy_clicked", "surprised", "happy_clicked", "wave", "thinking", "thinking" },
+        ["grabbed"]  = new[] { "surprised", "surprised", "happy_clicked" },
+        ["thrown"]   = new[] { "dizzy", "happy_clicked", "dizzy" },
+        ["wake"]     = new[] { "surprised", "thinking", "wave" },
+        ["ignored"]  = new[] { "sad", "sad", "thinking" },
+        ["idle"]     = new[] { "", "wave", "happy_clicked", "thinking", "wave" },
+    };
+
+    private string? PairedFrame(List<string> lines, int i)
+    {
+        if (_pet.Skin?.OwnLines() != null) return null;
+        var l = _store.Lines;
+        string? key = ReferenceEquals(lines, l.Greeting) ? "greeting" : ReferenceEquals(lines, l.Click) ? "click"
+            : ReferenceEquals(lines, l.Grabbed) ? "grabbed" : ReferenceEquals(lines, l.Thrown) ? "thrown"
+            : ReferenceEquals(lines, l.Wake) ? "wake" : ReferenceEquals(lines, l.Ignored) ? "ignored"
+            : ReferenceEquals(lines, l.Idle) ? "idle" : null;
+        if (key == null || !GhostPairs.TryGetValue(key, out var p) || p.Length != lines.Count) return null;
+        return p[i];
     }
 
     private readonly HashSet<string> _loggedApps = new(StringComparer.OrdinalIgnoreCase);
@@ -171,6 +304,7 @@ internal sealed class Companion : IDisposable
         _pet.SleepAfter = Math.Max(10, s.SleepAfterSeconds);
         Games.Extra = s.GameNames;
         _pet.BubbleOutline = s.BubbleOutline;
+        _body.BubbleOutline = s.BubbleOutline;
         _pet.WalkingEnabled = s.WalkEnabled;
         _pet.RandomActions = s.RandomActions;
         _pet.SizePercent = (int)Math.Round(s.PetSizePercent);
@@ -213,7 +347,7 @@ internal sealed class Companion : IDisposable
             if (!ReferenceEquals(before.Settings, _store.Settings)) ApplySettings(now, fromDisk: true);
         }
 
-        bool appChanged = _fg.Poll(_pet.IsHandleCreated ? _pet.Handle : IntPtr.Zero);
+        bool appChanged = _fg.Poll(_body.IsHandleCreated ? _body.Handle : IntPtr.Zero);
         HandleFullscreen();
         if (appChanged)
         {
@@ -226,7 +360,7 @@ internal sealed class Companion : IDisposable
         }
 
         // While hidden nothing piles up: missed reminders and chat are skipped, not saved for later.
-        bool visible = _pet.Visible && !_fg.Fullscreen;
+        bool visible = _body.Visible && !_fg.Fullscreen;
         if (!visible)
         {
             foreach (var r in _store.Settings.Reminders)
@@ -238,15 +372,15 @@ internal sealed class Companion : IDisposable
             return;
         }
         if (!_wasVisible) { _wasVisible = true; _visibleSince = now; }
-        bool settled = now - _visibleSince > 8 && now - _lastAutoTalk > AutoTalkGap && !_pet.IsTalking;
+        bool settled = now - _visibleSince > 8 && now - _lastAutoTalk > AutoTalkGap && !_body.IsTalking;
 
         bool away = Native.UserIdleSeconds() > 300;
-        bool canTalk = _pet.Visible && !_fg.Fullscreen && !_pet.IsBusy;
+        bool canTalk = _body.Visible && !_fg.Fullscreen && !_body.IsBusy;
 
         if (_greetAt > 0 && now >= _greetAt && canTalk)
         {
             _greetAt = 0;
-            Say(Lines.Greeting, BubbleKind.Say, Lines.GreetingFrame ?? "wave");
+            if (!Act("app_start")) Say(Lines.Greeting, BubbleKind.Say, Lines.GreetingFrame ?? "wave");
             return;
         }
 
@@ -263,7 +397,10 @@ internal sealed class Companion : IDisposable
             }
         }
 
-        if (QuietMode || !canTalk || _pet.IsAsleep || !settled) return;
+        // Time away from the PC, or while the character sleeps or is hidden, doesn't count as ignoring it
+        // (laptop log: sad 4 s after waking from a 31-minute nap). Must run before the early return below.
+        if (away || _body.IsAsleep || !canTalk) _ignoredSince = now;
+        if (QuietMode || !canTalk || _body.IsAsleep || !settled) return;
 
         if (appChanged && _store.Settings.AppReactions && TryReactToApp(now)) return;
 
@@ -273,21 +410,31 @@ internal sealed class Companion : IDisposable
         {
             _ignoredSince = now;
             _lastAutoTalk = now;
-            Say(Lines.Ignored, BubbleKind.Thought, Lines.IgnoredFrame ?? "sad");
+            Log.Write($"Ignored for {ignored:0} min");
+            if (!Act("ignored")) Say(Lines.Ignored, BubbleKind.Thought, Lines.IgnoredFrame ?? "sad");
             return;
         }
-        if (away) _ignoredSince = now; // time away doesn't count
 
         if (now >= _nextIdleChat)
         {
             ScheduleIdleChat(now);
-            if (!away) { _lastAutoTalk = now; Say(Lines.Idle, BubbleKind.Thought, null); }
+            if (!away) { _lastAutoTalk = now; if (!Act("idle")) Say(Lines.Idle, BubbleKind.Thought, null); }
         }
     }
 
     private bool TryReactToApp(double now)
     {
         string app = _fg.App;
+        if (_body is FigureWindow { Moves: { } moves })
+        {
+            // Yukino: one action per app group (app_coding, app_steam...); other apps stay quiet.
+            var act = app.Length == 0 ? null : moves.AppAction(app);
+            if (act == null || !moves.Has(act)) return false;
+            if (_appCooldown.TryGetValue(act, out var au) && now < au) return false;
+            _appCooldown[act] = now + Minutes(_store.Settings.AppReactionCooldownMinutes);
+            _lastAutoTalk = now;
+            return Act(act);
+        }
         if (app.Length == 0) return false;
         var (game, _) = Games.Match(app);
         if (game != null)
@@ -318,16 +465,16 @@ internal sealed class Companion : IDisposable
     {
         if (!_fg.Fullscreen) _fullscreenOverride = IntPtr.Zero;
         bool hide = _store.Settings.HideWhenFullscreen && _fg.Fullscreen && _fg.FullscreenWindow != _fullscreenOverride;
-        if (hide && _pet.Visible && !UserHidden)
+        if (hide && _body.Visible && !UserHidden)
         {
-            _pet.Hide();
+            _body.Hide();
             _hiddenForFullscreen = true;
             Log.Write($"Hidden: fullscreen window {_fg.FullscreenInfo}");
         }
         else if (!hide && _hiddenForFullscreen)
         {
             _hiddenForFullscreen = false;
-            if (!UserHidden) _pet.Show();
+            if (!UserHidden) _body.Show();
             Log.Write("Shown again: fullscreen ended");
         }
     }
@@ -338,7 +485,7 @@ internal sealed class Companion : IDisposable
         UserHidden = false;
         if (_fg.Fullscreen) _fullscreenOverride = _fg.FullscreenWindow;
         _hiddenForFullscreen = false;
-        if (!_pet.Visible) _pet.Show();
+        if (!_body.Visible) _body.Show();
     }
 
     public void Dispose()

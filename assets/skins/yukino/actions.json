@@ -1,0 +1,363 @@
+// Yukino's actions (Jerry, 2026-12-26): each entry = one animation + one line, played together.
+// One entry of an action is picked at random. An action with no entries stays silent.
+// Keys: app_start, click, pick_up, small_throw, big_throw, big_throw_3 (third big throw in a row), yawn, wake_up, ignored, idle, app_<group>.
+// "apps" maps each app_<group> to process names (lower case, no .exe) of the app in front.
+{
+  "actions": {
+    "app_start": [
+      {
+        "anim": "wave",
+        "line": {
+          "en": "Hiya, we meet again!",
+          "ja": "やっほー、また会えたね！",
+          "zh-Hant": "你好呀，又見面啦！",
+          "zh-Hans": "你好呀，又见面啦！"
+        }
+      },
+      {
+        "anim": "wave",
+        "line": {
+          "en": "Hiya, I'm Yukino!",
+          "ja": "やっほー、潔乃だよ！",
+          "zh-Hant": "你好呀，我係小潔！",
+          "zh-Hans": "你好呀，我是小洁！"
+        }
+      },
+      {
+        "anim": "wave",
+        "line": {
+          "en": "I'm back!",
+          "ja": "ただいま！",
+          "zh-Hant": "我返嚟啦！",
+          "zh-Hans": "我回来啦！"
+        }
+      }
+    ],
+    "click": [
+      {
+        "anim": "surprised",
+        "line": {
+          "en": "Woah!",
+          "ja": "わっ！",
+          "zh-Hant": "嘩！",
+          "zh-Hans": "哇！"
+        }
+      },
+      {
+        "anim": "happy_clicked",
+        "line": {
+          "en": "What are we going to eat tonight?",
+          "ja": "今夜、なに食べる？",
+          "zh-Hant": "今晚食咩好呀？",
+          "zh-Hans": "今晚吃什么呀？"
+        }
+      },
+      {
+        "anim": "thinking",
+        "line": {
+          "en": "The new eye palette is pretty beautiful...",
+          "ja": "新しいアイシャドウパレット、すごくきれい…",
+          "zh-Hant": "新嗰盤眼影好靚呀……",
+          "zh-Hans": "新的眼影盘好漂亮呀……"
+        }
+      },
+      {
+        "anim": "wave",
+        "line": {
+          "en": "Hiya!",
+          "ja": "やっほー！",
+          "zh-Hant": "你好呀！",
+          "zh-Hans": "你好呀！"
+        }
+      },
+      {
+        "anim": "wave",
+        "line": {
+          "en": "Whatcha doin'?",
+          "ja": "なにしてるの？",
+          "zh-Hant": "做緊咩呀？",
+          "zh-Hans": "在干嘛呀？"
+        }
+      }
+    ],
+    "pick_up": [
+      {
+        "anim": "drag",
+        "line": {
+          "en": "Where are we going?",
+          "ja": "どこ行くの？",
+          "zh-Hant": "去邊呀？",
+          "zh-Hans": "去哪儿呀？"
+        }
+      }
+    ],
+    "small_throw": [
+      {
+        "anim": "surprised",
+        "line": {
+          "en": "Phew, that was close!",
+          "ja": "わっ、セーフ！",
+          "zh-Hant": "嘩，好彩！",
+          "zh-Hans": "哇，好险！"
+        }
+      }
+    ],
+    "big_throw": [
+      {
+        "anim": "dizzy",
+        "line": {
+          "en": "The world is spinning...",
+          "ja": "目が回る～",
+          "zh-Hant": "天旋地轉呀……",
+          "zh-Hans": "天旋地转……"
+        }
+      },
+      {
+        "anim": "dizzy",
+        "line": {
+          "en": "Awawa...",
+          "ja": "あわわ…",
+          "zh-Hant": "嗚哇哇……",
+          "zh-Hans": "呜哇哇……"
+        }
+      },
+      {
+        "anim": "dizzy",
+        "line": {
+          "en": "Ouch!",
+          "ja": "いたっ！",
+          "zh-Hant": "好痛呀！",
+          "zh-Hans": "好痛！"
+        }
+      }
+    ],
+    "big_throw_3": [
+      {
+        "anim": "angry",
+        "line": {
+          "en": "It hurts!",
+          "ja": "痛いってば！",
+          "zh-Hant": "好痛㗎！",
+          "zh-Hans": "很痛的！"
+        }
+      }
+    ],
+    "yawn": [
+      {
+        "anim": "yawn",
+        "line": {
+          "en": "So sleepy...",
+          "ja": "ねむい…",
+          "zh-Hant": "好眼瞓呀……",
+          "zh-Hans": "好困呀……"
+        }
+      }
+    ],
+    "wake_up": [
+      {
+        "anim": "wake",
+        "line": {
+          "en": "Hmm...?",
+          "ja": "んん…？",
+          "zh-Hant": "嗯……？",
+          "zh-Hans": "嗯……？"
+        }
+      },
+      {
+        "anim": "wake",
+        "line": {
+          "en": "Is it time to eat?",
+          "ja": "もうごはんの時間？",
+          "zh-Hant": "食得飯未呀？",
+          "zh-Hans": "到吃饭时间了吗？"
+        }
+      }
+    ],
+    "ignored": [
+      {
+        "anim": "sad",
+        "line": {
+          "en": "I thought you forgot me...",
+          "ja": "忘れられちゃったかと思った…",
+          "zh-Hant": "我以為你唔記得咗我……",
+          "zh-Hans": "我还以为你忘了我……"
+        }
+      },
+      {
+        "anim": "angry",
+        "line": {
+          "en": "Where did you go!?",
+          "ja": "どこ行ってたの！？",
+          "zh-Hant": "你去咗邊呀！？",
+          "zh-Hans": "你去哪儿了！？"
+        }
+      }
+    ],
+    "idle": [
+      {
+        "anim": "thinking",
+        "line": {
+          "en": "What should I eat later...",
+          "ja": "あとでなに食べようかな…",
+          "zh-Hant": "陣間食咩好呢……",
+          "zh-Hans": "等会儿吃什么好呢……"
+        }
+      },
+      {
+        "anim": "talk",
+        "line": {
+          "en": "Remember to rest!",
+          "ja": "ちゃんと休んでね！",
+          "zh-Hant": "記得休息吓呀！",
+          "zh-Hans": "记得休息哦！"
+        }
+      },
+      {
+        "anim": "idle_phone",
+        "line": {
+          "en": "Nana likes to eat curry a lot. Why don't we eat with her?",
+          "ja": "奈々はカレーが大好きだから、一緒に食べに行かない？",
+          "zh-Hant": "小奈好鍾意食咖喱，不如約埋佢一齊食吖？",
+          "zh-Hans": "小奈很喜欢吃咖喱，不如约她一起吃？"
+        }
+      },
+      {
+        "anim": "idle_eat1",
+        "line": {
+          "en": "Yummy!",
+          "ja": "おいしい！",
+          "zh-Hant": "好好食呀！",
+          "zh-Hans": "真好吃！"
+        }
+      }
+    ],
+    "app_coding": [
+      {
+        "anim": "talk",
+        "line": {
+          "en": "You can do it! Don't forget to save!",
+          "ja": "がんばって！保存も忘れずにね！",
+          "zh-Hant": "加油呀！記得save呀！",
+          "zh-Hans": "加油呀！记得保存哦！"
+        }
+      }
+    ],
+    "app_steam": [
+      {
+        "anim": "happy_clicked",
+        "line": {
+          "en": "Game time? I want to watch!",
+          "ja": "ゲーム？わたしも見たい！",
+          "zh-Hant": "打機呀？我都要睇！",
+          "zh-Hans": "玩游戏？我也要看！"
+        }
+      }
+    ],
+    "app_browser": [
+      {
+        "anim": "thinking",
+        "line": {
+          "en": "What are you looking for? Food?",
+          "ja": "なに調べてるの？ごはん？",
+          "zh-Hant": "搵緊咩呀？係咪搵嘢食？",
+          "zh-Hans": "在找什么呀？是找吃的吗？"
+        }
+      }
+    ],
+    "app_spotify": [
+      {
+        "anim": "happy_clicked",
+        "line": {
+          "en": "I love this song!",
+          "ja": "この曲、いいね！",
+          "zh-Hant": "呢首歌好正呀！",
+          "zh-Hans": "这首歌真好听！"
+        }
+      }
+    ],
+    "app_chat": [
+      {
+        "anim": "wave",
+        "line": {
+          "en": "Say hi to them for me!",
+          "ja": "みんなによろしくね！",
+          "zh-Hant": "幫我同佢哋講聲hi呀！",
+          "zh-Hans": "帮我跟他们打个招呼呀！"
+        }
+      }
+    ],
+    "app_office": [
+      {
+        "anim": "talk",
+        "line": {
+          "en": "Let's take a break after this!",
+          "ja": "終わったら一緒に休もう！",
+          "zh-Hant": "做完就一齊抖吓啦！",
+          "zh-Hans": "做完就一起休息吧！"
+        }
+      }
+    ]
+  },
+  "apps": {
+    "app_coding": [
+      "code",
+      "code - insiders",
+      "cursor",
+      "windsurf",
+      "devenv",
+      "rider64",
+      "idea64",
+      "pycharm64",
+      "webstorm64",
+      "clion64",
+      "goland64",
+      "phpstorm64",
+      "rubymine64",
+      "datagrip64",
+      "studio64",
+      "fleet",
+      "zed",
+      "sublime_text",
+      "notepad++",
+      "claude",
+      "codex",
+      "chatgpt",
+      "windowsterminal",
+      "github desktop"
+    ],
+    "app_steam": [
+      "steam",
+      "steamwebhelper",
+      "epicgameslauncher",
+      "riotclientservices",
+      "leagueclient",
+      "battle.net"
+    ],
+    "app_browser": [
+      "chrome",
+      "msedge",
+      "firefox",
+      "opera",
+      "brave",
+      "vivaldi",
+      "arc"
+    ],
+    "app_spotify": [
+      "spotify"
+    ],
+    "app_chat": [
+      "discord",
+      "whatsapp",
+      "telegram",
+      "line",
+      "signal"
+    ],
+    "app_office": [
+      "winword",
+      "excel",
+      "powerpnt",
+      "outlook",
+      "onenote"
+    ]
+  }
+}

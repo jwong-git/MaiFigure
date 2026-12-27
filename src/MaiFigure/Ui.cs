@@ -283,6 +283,10 @@ internal sealed class PickCard : Control
     private bool _selected;
     public bool Selected { get => _selected; set { _selected = value; Invalidate(); } }
     public Image? Picture { get; set; }
+
+    /// <summary>Makes the picture at a given pixel size. When set, the card asks for it at exactly the size
+    /// it draws (display scaling included), so it is never stretched and stays sharp.</summary>
+    public Func<int, Image?>? PictureSource { get; set; }
     public string Sub { get; set; } = "";
     /// <summary>Small chip in the top-right corner (e.g. "Auto").</summary>
     public string Badge { get; set; } = "";
@@ -313,13 +317,15 @@ internal sealed class PickCard : Control
         }
         // Name 18 px + game 13 px, tight together, so the picture gets the rest of the card.
         int textH = (int)(Sub.Length > 0 ? 33 * s : 22 * s);
-        if (Picture != null)
+        if (Picture != null || PictureSource != null)
         {
             // Same picture size on every card, with or without a second line, so ghosts line up.
             int side = Math.Min(Width - (int)(8 * s), Height - (int)(33 * s) - (int)(8 * s));
             var r = new Rectangle((Width - side) / 2, (int)(5 * s), side, side);
+            if (PictureSource != null && (Picture == null || Picture.Width != side)) Picture = PictureSource(side) ?? Picture;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            if (Enabled) g.DrawImage(Picture, r);
+            if (Picture == null) { }
+            else if (Enabled) g.DrawImage(Picture, r);
             else
             {
                 using var ia = new System.Drawing.Imaging.ImageAttributes();

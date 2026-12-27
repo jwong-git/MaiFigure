@@ -53,16 +53,16 @@ internal sealed class PetContext : ApplicationContext
 
         // Kept short on purpose: everything else lives in the settings window.
         _showHide = new ToolStripMenuItem("", null, (_, _) => ToggleVisible());
-        var say = new ToolStripMenuItem("", null, (_, _) => _brain.SaySomething());
-        var nap = new ToolStripMenuItem("", null, (_, _) => _pet.Nap());
+        var nap = new ToolStripMenuItem("", null, (_, _) => _brain.Body.Nap());
+        var act = new ToolStripMenuItem("", null, (_, _) => _brain.DoSomething());
         var settings = new ToolStripMenuItem("", null, (_, _) => OpenSettings());
-        var bring = new ToolStripMenuItem("", null, (_, _) => { ShowPet(); _pet.ResetPosition(); });
+        var bring = new ToolStripMenuItem("", null, (_, _) => { ShowPet(); _brain.Body.ResetPosition(); });
         var quit = new ToolStripMenuItem("", null, (_, _) => ExitThread());
         void Texts()
         {
-            _showHide.Text = L.T(_pet.Visible || !_brain.UserHidden ? "Hide" : "Show");
-            say.Text = L.T("Say something");
+            _showHide.Text = L.T(_brain.Body.Visible || !_brain.UserHidden ? "Hide" : "Show");
             nap.Text = L.T("Nap now");
+            act.Text = L.T("Do something");
             settings.Text = L.T("Settings...");
             bring.Text = L.T("Bring back to screen");
             quit.Text = L.T("Quit");
@@ -74,7 +74,7 @@ internal sealed class PetContext : ApplicationContext
 
         _menu.Items.AddRange(new ToolStripItem[]
         {
-            _showHide, say, nap, new ToolStripSeparator(), settings, bring, new ToolStripSeparator(), quit,
+            _showHide, nap, act, new ToolStripSeparator(), settings, bring, new ToolStripSeparator(), quit,
         });
 
         _tray = new NotifyIcon
@@ -84,11 +84,49 @@ internal sealed class PetContext : ApplicationContext
             ContextMenuStrip = _menu,
             Visible = true,
         };
-        _tray.DoubleClick += (_, _) => { ShowPet(); _pet.ResetPosition(); };
+        _tray.DoubleClick += (_, _) => { ShowPet(); _brain.Body.ResetPosition(); };
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowPet(); };
         _pet.MenuRequested += p => _menu.Show(p);
         Theme.Style(_menu);
+        _brain.SettingsApplied += fromDisk => UpdateYukino(fromDisk ? "settings.json changed on disk" : "saved in Settings");
+        UpdateYukino("start");
         if (Environment.GetCommandLineArgs().Contains("--soak")) StartSoak();
+    }
+
+    private FigureWindow? _yukino;
+
+    /// <summary>
+    /// Puts the chosen character on screen (settings "character"; only one at a time). Yukino's window is
+    /// made on first use and closed when the ghost comes back, so she costs nothing while not picked.
+    /// </summary>
+    private void UpdateYukino(string why)
+    {
+        var s = _brain.Settings;
+        bool want = s.Character.Equals("yukino", StringComparison.OrdinalIgnoreCase) && SkinLibrary.Yukino != null;
+        if (want != (_yukino != null)) Log.Write($"Character -> {(want ? "yukino" : "ghost")} ({why})");
+        if (!want)
+        {
+            if (_yukino != null)
+            {
+                _brain.SetBody(_pet);
+                _yukino.Close(); _yukino.Dispose(); _yukino = null;
+            }
+            return;
+        }
+        if (_yukino == null)
+        {
+            // She stands where the ghost was, and wanders freely (the ghost is off screen).
+            _yukino = new FigureWindow(SkinLibrary.Yukino!);
+            double ghostX = _pet.CentreX;
+            _yukino.MenuRequested += p => _menu.Show(p);
+            _yukino.Show();
+            _yukino.ResetPosition(ghostX + _pet.Width);
+            _brain.SetBody(_yukino);
+        }
+        _yukino.SleepAfter = Math.Max(10, s.SleepAfterSeconds);
+        _yukino.WalkingEnabled = s.WalkEnabled;
+        _yukino.RandomActions = s.RandomActions;
+        _yukino.SizePercent = (int)Math.Round(s.PetSizePercent);
     }
 
     /// <summary>
@@ -109,7 +147,8 @@ internal sealed class PetContext : ApplicationContext
             {
                 long heap = GC.GetTotalMemory(forceFullCollection: true) >> 10;
                 var (gdi, user) = Native.GuiObjects();
-                Log.Write($"Soak {n / 4}: heap after full GC {heap} KB, GDI {gdi}, USER {user}, frames {_pet.FrameCacheBytes >> 10} KB");
+                Log.Write($"Soak {n / 4}: heap after full GC {heap} KB, GDI {gdi}, USER {user}, frames {_pet.FrameCacheBytes >> 10} KB" +
+                          (_yukino != null ? $", Yukino frames {_yukino.FrameCacheBytes >> 10} KB" : ""));
             }
         };
         t.Start();
@@ -118,8 +157,10 @@ internal sealed class PetContext : ApplicationContext
     private SettingsForm? _settings;
 
     /// <summary>Opens the settings window, or brings the open one to the front. Disposed on close.</summary>
-    private void OpenSettings(int page = 0)
+    private void OpenSettings(int page = 0, [System.Runtime.CompilerServices.CallerMemberName] string by = "",
+                              [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
     {
+        Log.Write($"Settings opened (page {page}, by {by}:{line})");
         if (_settings is { IsDisposed: false }) { _settings.Activate(); return; }
         _settings = new SettingsForm(new SettingsHost
         {
@@ -166,13 +207,14 @@ internal sealed class PetContext : ApplicationContext
 
     private void ShowPet()
     {
+        // (the companion shows whichever character is on screen)
         _brain.ForceShow();
         _showHide.Text = L.T("Hide");
     }
 
     private void ToggleVisible()
     {
-        if (_pet.Visible) { _brain.UserHidden = true; _pet.Hide(); _showHide.Text = L.T("Show"); }
+        if (_brain.Body.Visible) { _brain.UserHidden = true; _brain.Body.Hide(); _showHide.Text = L.T("Show"); }
         else ShowPet();
     }
 
@@ -184,6 +226,8 @@ internal sealed class PetContext : ApplicationContext
         _settings?.Dispose();
         _brain.Dispose();
         Theme.Shutdown();
+        _yukino?.Close();
+        _yukino?.Dispose();
         _pet.Close();
         _pet.Dispose();
         base.ExitThreadCore();

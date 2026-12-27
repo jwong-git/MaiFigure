@@ -114,6 +114,15 @@ internal sealed class SpriteSet : IDisposable
     /// Returns a frame, falling back to the skin's idle frame. The bitmap belongs to the cache:
     /// draw it straight away and don't keep it, because a later Get may free it.
     /// </summary>
+    /// <summary>Drops every cached frame (the character went off screen).</summary>
+    public void ClearCache()
+    {
+        foreach (var n in _order) n.bmp.Dispose();
+        _order.Clear();
+        _cache.Clear();
+        _bytes = 0;
+    }
+
     public Bitmap Get(string name)
     {
         if (TryGet(name, out var b)) return b;

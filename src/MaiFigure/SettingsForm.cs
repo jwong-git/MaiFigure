@@ -63,14 +63,15 @@ internal sealed class SettingsForm : Form
     // General
     private readonly Toggle _startWin = new();
     private readonly ComboBox _language = Combo(150);
-    private readonly Segmented _fullscreen = new(L.T("Hide ghost"), L.T("Stay quiet"));
+    private readonly Segmented _fullscreen = new(L.T("Hide character"), L.T("Stay quiet"));
     private readonly Segmented _theme = new(L.T("Light"), L.T("Dark"), L.T("Windows"));
     private readonly Segmented _bubble = new(L.T("Outline"), L.T("Soft"));
     // Behaviour
     private readonly Toggle _walk = new(), _typing = new(), _random = new();
     // Characters
     private readonly Toggle _costumes = new();
-    private readonly Panel _charsView = new() { Tag = "bg" }, _skinsView = new() { Tag = "bg" };
+    private readonly Panel _charsView = new() { Tag = "bg" }, _skinsView = new() { Tag = "bg" }, _figureView = new() { Tag = "bg" };
+
     private readonly Label _skinsTitle = new() { Tag = "text", Font = Fnt(15f, bold: true), AutoSize = true };
     private Label _autoHint = null!; // the hint under the auto switch, changes with it
     private readonly FlowLayoutPanel _skinGrid = new() { Tag = "bg", AutoScroll = true, WrapContents = true };
@@ -262,8 +263,24 @@ internal sealed class SettingsForm : Form
         new() { Text = text, Tag = "muted", AutoSize = false, TextAlign = ContentAlignment.MiddleLeft,
                 Size = new Size(TextRenderer.MeasureText(text, MeasureFont).Width + 2, 22) };
 
-    private static NumericUpDown Num(int min, int max) =>
-        new() { Minimum = min, Maximum = max, BorderStyle = BorderStyle.None, TextAlign = HorizontalAlignment.Left };
+    private static NumericUpDown Num(int min, int max)
+    {
+        var n = new NumericUpDown { Minimum = min, Maximum = max, BorderStyle = BorderStyle.None, TextAlign = HorizontalAlignment.Left };
+        // WinForms only takes a typed number when the box loses focus, so "type 0, press Save" kept the old
+        // value (Jerry's ignored timer stayed on). Reading Value commits the typed text: do it on every key.
+        n.KeyUp += (_, _) => { _ = n.Value; };
+        return n;
+    }
+
+    /// <summary>Takes any number still being typed in a box (before Save).</summary>
+    private void CommitTypedNumbers(Control root)
+    {
+        foreach (Control c in root.Controls)
+        {
+            if (c is NumericUpDown n) _ = n.Value;
+            CommitTypedNumbers(c);
+        }
+    }
 
     private static FieldBox Box(NumericUpDown n, int width = 62) => new(n, width, 26);
 
@@ -278,7 +295,7 @@ internal sealed class SettingsForm : Form
         var p = new Page(L.T("General"));
         AddHeading(p, L.T("Startup"));
         AddRow(p, L.T("Start with Windows"), L.T("Adds MaiFigure to your sign-in apps"), _startWin);
-        AddRow(p, L.T("Language"), L.T("The ghost's lines and this window"), _language);
+        AddRow(p, L.T("Language"), L.T("The character's lines and this window"), _language);
         AddHeading(p, L.T("Fullscreen apps"));
         AddRow(p, L.T("When a game or video is fullscreen"), null, _fullscreen);
         AddHeading(p, L.T("Look"));
@@ -329,10 +346,7 @@ internal sealed class SettingsForm : Form
         AddHeading(p, L.T("App reactions"));
         AddRow(p, L.T("React when I switch apps"), L.T("Apps and lines are listed in lines.json"), _apps);
         AddRow(p, L.T("Same app at most once every"), null, Unit(L.T("min")), Box(_cooldown));
-        AddHeading(p, L.T("Lines"));
-        var edit = new RoundButton { Text = L.T("Edit lines\u2026"), Size = new Size(90, 26) };
-        edit.Click += (_, _) => _host.OpenLines();
-        AddRow(p, L.T("Everything it says"), L.T("Opens lines.json in Notepad"), edit);
+        // "Edit lines..." is hidden for now (Jerry, 2026-12-26: it crashed; not fixing it yet).
 
         _quiet.CheckedChanged += (_, _) => Edit(s => s.QuietMode = _quiet.Checked);
         _apps.CheckedChanged += (_, _) => { Edit(s => s.AppReactions = _apps.Checked); _cooldown.Parent!.Enabled = _apps.Checked; };
@@ -443,7 +457,7 @@ internal sealed class SettingsForm : Form
         AddRow(p, L.T("Version"), commit.Length > 0 ? L.F("Build {0}", commit) : null, new Label { Text = "v" + Version(), Tag = "text", AutoSize = true });
         var bring = new RoundButton { Text = L.T("Bring back"), Size = new Size(100, 26) };
         bring.Click += (_, _) => _host.BringBack();
-        AddRow(p, L.T("Ghost wandered off-screen?"), null, bring);
+        AddRow(p, L.T("Character wandered off-screen?"), null, bring);
         var folder = new RoundButton { Text = L.T("Open folder"), Size = new Size(100, 26) };
         folder.Click += (_, _) => _host.OpenFolder();
         AddRow(p, L.T("Settings and lines files"), L.T("%APPDATA%\\MaiFigure"), folder);
@@ -508,6 +522,7 @@ internal sealed class SettingsForm : Form
         _typing.Checked = s.TypingBounce;
         _random.Checked = s.RandomActions;
         _costumes.Checked = s.AutoCostumes;
+
         FillCharacters();
         FillSkins();
         _sleep.Value = Clamp(_sleep, s.SleepAfterSeconds);
@@ -536,7 +551,7 @@ internal sealed class SettingsForm : Form
     private Panel CharactersPage()
     {
         var page = new Panel { Tag = "bg" };
-        foreach (var v in new[] { _charsView, _skinsView }) { v.Bounds = new Rectangle(0, 0, ContentW, H - Foot); page.Controls.Add(v); }
+        foreach (var v in new[] { _charsView, _skinsView, _figureView }) { v.Bounds = new Rectangle(0, 0, ContentW, H - Foot); page.Controls.Add(v); }
 
         _charsView.Controls.Add(new Label { Text = L.T("Characters"), Tag = "text", Font = Fnt(15f, bold: true), AutoSize = true, Location = new Point(Pad, 16) });
         _charsView.Controls.Add(new Label { Text = L.T("Pick who lives on your desktop."), Tag = "muted", AutoSize = true, Location = new Point(Pad, 50) });
@@ -560,14 +575,30 @@ internal sealed class SettingsForm : Form
         _skinsView.Controls.Add(_skinGrid);
         _skinGrid.SizeChanged += (_, _) => LayoutSkinCards();
         _costumes.CheckedChanged += (_, _) => { Edit(s => s.AutoCostumes = _costumes.Checked); UpdateSkinCards(); };
+
+        // A second figure (Yukino, v2.0 trial) has no skins yet: just "show her on the desktop".
+        var back2 = new RoundButton { Text = L.T("\u2190 Characters"), Size = new Size(110, 26), Location = new Point(Pad, 18) };
+        back2.Click += (_, _) => ShowCharacters();
+        _figureView.Controls.AddRange(new Control[] { back2,
+            new Label { Text = L.T("Yukino"), Tag = "text", Font = Fnt(15f, bold: true), AutoSize = true, Location = new Point(Pad + 122, 16) } });
+        _figureView.Controls.Add(new Label
+        {
+            Text = L.T("Yukino replaces Ghosty on your desktop. She has no skins yet.") + "\n\n" +
+                   L.T("Trial: she walks, idles, talks, reminds you, can be dragged and thrown, and goes to bed when you are away."),
+            Tag = "muted", AutoSize = false, Location = new Point(Pad, 62), Size = new Size(ContentW - 2 * Pad, 80),
+        });
         ShowCharacters();
         return page;
     }
 
-    private void ShowCharacters() { _charsView.Visible = true; _skinsView.Visible = false; }
+    private void ShowCharacters() { _charsView.Visible = true; _skinsView.Visible = false; _figureView.Visible = false; }
 
     private void ShowSkins(string character)
     {
+        // Picking a character puts it on the desktop (one at a time) when you press Save.
+        Edit(s => s.Character = character);
+        foreach (var c in _charsView.Controls.OfType<PickCard>()) c.Selected = character.Equals(c.Tag as string, StringComparison.OrdinalIgnoreCase);
+        if (character == "yukino") { _charsView.Visible = false; _figureView.Visible = true; return; }
         _character = character;
         var info = Characters.All.FirstOrDefault(c => c.Id == character) ?? Characters.All[0];
         _skinsTitle.Text = L.F("{0} \u00b7 skins", L.T(info.Name));
@@ -588,6 +619,43 @@ internal sealed class SettingsForm : Form
         return null;
     }
 
+    /// <summary>A copy of a square picture moved up or down so its lowest visible pixel sits at 95% of its
+    /// height: every character card's figure stands on the same line, whatever empty space its art has.</summary>
+    private Bitmap? FeetOnLine(Bitmap? src, string key)
+    {
+        if (src == null) return null;
+        key = "feet:" + key;
+        if (_thumbs.TryGetValue(key, out var t)) return t;
+        int bottom = -1;
+        var data = src.LockBits(new Rectangle(0, 0, src.Width, src.Height), System.Drawing.Imaging.ImageLockMode.ReadOnly,
+                                System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        try
+        {
+            var row = new byte[data.Stride];
+            for (int y = src.Height - 1; y >= 0 && bottom < 0; y--)
+            {
+                System.Runtime.InteropServices.Marshal.Copy(data.Scan0 + y * data.Stride, row, 0, data.Stride);
+                for (int x = 0; x < src.Width; x++) if (row[x * 4 + 3] > 24) { bottom = y; break; }
+            }
+        }
+        finally { src.UnlockBits(data); }
+        if (bottom < 0) return src;
+        int dy = (int)Math.Round(src.Height * 0.95) - bottom;
+        var b = new Bitmap(src.Width, src.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        using (var g = Graphics.FromImage(b)) g.DrawImageUnscaled(src, 0, dy);
+        return _thumbs[key] = b;
+    }
+
+    /// <summary>A whole cell fitted into a square (a taller figure on the Characters page).</summary>
+    private Bitmap? Fit(Skin skin, string frame, int size)
+    {
+        string key = $"fit:{skin.Id}:{frame}:{size}";
+        if (_thumbs.TryGetValue(key, out var t)) return t;
+        try { if (SpriteSet.LoadFrame(skin, frame, size) is { } b) return _thumbs[key] = b; }
+        catch (Exception) { }
+        return null;
+    }
+
     private void FillCharacters()
     {
         foreach (var c in _charsView.Controls.OfType<PickCard>().ToList()) { _charsView.Controls.Remove(c); c.Dispose(); }
@@ -599,11 +667,15 @@ internal sealed class SettingsForm : Form
             var card = new PickCard
             {
                 Text = L.T(info.Name), Size = new Size(CardW, CardH), Location = new Point(Pad + i * (CardW + 10), 84),
-                Sub = info.Available ? L.F("{0} skins", count) : L.T("Coming soon"),
-                Picture = info.Available ? Thumb(SkinLibrary.Ghost, "wave", 96) : null,
+                Sub = !info.Available ? L.T("Coming soon") : "",
+                // Jerry: the characters stand on one line (lowest visible pixel of each picture).
+                PictureSource = !info.Available ? null : info.Id == "yukino" && SkinLibrary.Yukino is { } y
+                    ? n => FeetOnLine(Fit(y, "idle_01", n), $"yukino:{n}") : n => FeetOnLine(Thumb(SkinLibrary.Ghost, "wave", n), $"ghost:{n}"),
                 Enabled = info.Available, Font = Fnt(10f),
             };
             string id = info.Id;
+            card.Tag = id;
+            card.Selected = id.Equals(_work.Character, StringComparison.OrdinalIgnoreCase);
             card.Click += (_, _) => ShowSkins(id);
             _charsView.Controls.Add(card);
         }
@@ -622,7 +694,7 @@ internal sealed class SettingsForm : Form
             var card = new PickCard
             {
                 Text = k == SkinLibrary.Ghost ? L.T("Default") : L.T(k.Name), Size = new Size(SkinW, SkinH),
-                Picture = Thumb(k, frame, 160), Badge = k.Def.Apps.Count > 0 ? L.T("Auto") : "",
+                PictureSource = n => Thumb(k, frame, n), Badge = k.Def.Apps.Count > 0 ? L.T("Auto") : "",
                 Sub = GameLabel(k),
                 Margin = new Padding(4), Font = Fnt(9.5f),
             };
@@ -734,6 +806,7 @@ internal sealed class SettingsForm : Form
     /// </summary>
     private void SaveNow()
     {
+        CommitTypedNumbers(this);
         if (!_save.Enabled) return;
         bool newLanguage = !string.Equals(_work.Language, _host.Current().Language, StringComparison.OrdinalIgnoreCase);
         if (newLanguage) L.LocalizeReminders(_work, _work.Language); // untouched built-in reminders follow the new language

@@ -188,6 +188,19 @@ internal static class SkinLibrary
     /// <summary>The built-in ghost, always there.</summary>
     public static Skin Ghost => _ghost ??= LoadBuiltIn(DefaultId)!;
 
+    private static Skin? _yukino;
+    private static bool _yukinoTried;
+
+    /// <summary>Yukino, the second figure (v2.0 trial), or null if her art isn't built in. Not in the ghost's skin list.</summary>
+    public static Skin? Yukino
+    {
+        get
+        {
+            if (!_yukinoTried) { _yukinoTried = true; _yukino = LoadBuiltIn("yukino"); }
+            return _yukino;
+        }
+    }
+
     private static readonly string[] BuiltInIds = { "ghost", "british", "coding", "endfield", "uma", "momo" };
 
     /// <summary>Built-in skins first, then the user's. A skin that can't be read is logged and skipped.</summary>
