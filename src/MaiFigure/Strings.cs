@@ -170,10 +170,10 @@ internal static class L
         ["Start with Windows"] = new[] { "Windows と一緒に起動", "隨 Windows 啟動", "随 Windows 启动" },
         ["Adds MaiFigure to your sign-in apps"] = new[] { "サインイン時に MaiFigure を起動します", "登入時自動啟動 MaiFigure", "登录时自动启动 MaiFigure" },
         ["Language"] = new[] { "言語", "語言", "语言" },
-        ["The ghost's lines and this window"] = new[] { "おばけのセリフとこの画面", "小幽靈的對白和這個視窗", "小幽灵的台词和这个窗口" },
+        ["The character's lines and this window"] = new[] { "キャラのセリフとこの画面", "角色的對白和這個視窗", "角色的台词和这个窗口" },
         ["Fullscreen apps"] = new[] { "全画面のアプリ", "全螢幕程式", "全屏程序" },
         ["When a game or video is fullscreen"] = new[] { "ゲームや動画が全画面のとき", "遊戲或影片全螢幕時", "游戏或视频全屏时" },
-        ["Hide ghost"] = new[] { "隠れる", "隱藏", "隐藏" },
+        ["Hide character"] = new[] { "隠れる", "隱藏", "隐藏" },
         ["Stay quiet"] = new[] { "静かにする", "保持安靜", "保持安静" },
         ["Look"] = new[] { "見た目", "外觀", "外观" },
         ["Theme"] = new[] { "テーマ", "主題", "主题" },
@@ -212,8 +212,8 @@ internal static class L
         ["Cheval Grand"] = new[] { "シュヴァルグラン", "高尚駿逸", "高尚骏逸" },
         ["Endministrator"] = new[] { "管理人", "管理員", "管理员" },
         ["Momo"] = new[] { "モモ", "大喵", "大喵" },
-        ["Yukino replaces the ghost on your desktop. She has no skins yet."] = new[] {
-            "潔乃がゴーストの代わりにデスクトップに出ます。スキンはまだありません。",
+        ["Yukino replaces Ghosty on your desktop. She has no skins yet."] = new[] {
+            "潔乃がゴースティの代わりにデスクトップに出ます。スキンはまだありません。",
             "小潔會代替小幽靈出現在桌面上。暫時還沒有外觀。",
             "小洁会代替小幽灵出现在桌面上。暂时还没有外观。" },
         ["Trial: she walks, idles, talks, reminds you, can be dragged and thrown, and goes to bed when you are away."] = new[] {
@@ -278,7 +278,7 @@ internal static class L
         // about
         ["Build {0}"] = new[] { "ビルド {0}", "建置 {0}", "构建 {0}" },
         ["Version"] = new[] { "バージョン", "版本", "版本" },
-        ["Ghost wandered off-screen?"] = new[] { "おばけが画面の外に行っちゃった？", "小幽靈走出螢幕了？", "小幽灵走出屏幕了？" },
+        ["Character wandered off-screen?"] = new[] { "キャラが画面の外に行っちゃった？", "角色走出螢幕了？", "角色走出屏幕了？" },
         ["Bring back"] = new[] { "呼び戻す", "叫回來", "叫回来" },
         ["Settings and lines files"] = new[] { "設定とセリフのファイル", "設定和對白檔案", "设置和台词文件" },
         ["Open folder"] = new[] { "フォルダーを開く", "開啟資料夾", "打开文件夹" },

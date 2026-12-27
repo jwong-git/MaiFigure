@@ -88,8 +88,8 @@ internal sealed class PetContext : ApplicationContext
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowPet(); };
         _pet.MenuRequested += p => _menu.Show(p);
         Theme.Style(_menu);
-        _brain.SettingsApplied += _ => UpdateYukino();
-        UpdateYukino();
+        _brain.SettingsApplied += fromDisk => UpdateYukino(fromDisk ? "settings.json changed on disk" : "saved in Settings");
+        UpdateYukino("start");
         if (Environment.GetCommandLineArgs().Contains("--soak")) StartSoak();
     }
 
@@ -99,10 +99,11 @@ internal sealed class PetContext : ApplicationContext
     /// Puts the chosen character on screen (settings "character"; only one at a time). Yukino's window is
     /// made on first use and closed when the ghost comes back, so she costs nothing while not picked.
     /// </summary>
-    private void UpdateYukino()
+    private void UpdateYukino(string why)
     {
         var s = _brain.Settings;
         bool want = s.Character.Equals("yukino", StringComparison.OrdinalIgnoreCase) && SkinLibrary.Yukino != null;
+        if (want != (_yukino != null)) Log.Write($"Character -> {(want ? "yukino" : "ghost")} ({why})");
         if (!want)
         {
             if (_yukino != null)
@@ -156,8 +157,10 @@ internal sealed class PetContext : ApplicationContext
     private SettingsForm? _settings;
 
     /// <summary>Opens the settings window, or brings the open one to the front. Disposed on close.</summary>
-    private void OpenSettings(int page = 0)
+    private void OpenSettings(int page = 0, [System.Runtime.CompilerServices.CallerMemberName] string by = "",
+                              [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
     {
+        Log.Write($"Settings opened (page {page}, by {by}:{line})");
         if (_settings is { IsDisposed: false }) { _settings.Activate(); return; }
         _settings = new SettingsForm(new SettingsHost
         {

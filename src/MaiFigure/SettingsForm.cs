@@ -63,7 +63,7 @@ internal sealed class SettingsForm : Form
     // General
     private readonly Toggle _startWin = new();
     private readonly ComboBox _language = Combo(150);
-    private readonly Segmented _fullscreen = new(L.T("Hide ghost"), L.T("Stay quiet"));
+    private readonly Segmented _fullscreen = new(L.T("Hide character"), L.T("Stay quiet"));
     private readonly Segmented _theme = new(L.T("Light"), L.T("Dark"), L.T("Windows"));
     private readonly Segmented _bubble = new(L.T("Outline"), L.T("Soft"));
     // Behaviour
@@ -295,7 +295,7 @@ internal sealed class SettingsForm : Form
         var p = new Page(L.T("General"));
         AddHeading(p, L.T("Startup"));
         AddRow(p, L.T("Start with Windows"), L.T("Adds MaiFigure to your sign-in apps"), _startWin);
-        AddRow(p, L.T("Language"), L.T("The ghost's lines and this window"), _language);
+        AddRow(p, L.T("Language"), L.T("The character's lines and this window"), _language);
         AddHeading(p, L.T("Fullscreen apps"));
         AddRow(p, L.T("When a game or video is fullscreen"), null, _fullscreen);
         AddHeading(p, L.T("Look"));
@@ -457,7 +457,7 @@ internal sealed class SettingsForm : Form
         AddRow(p, L.T("Version"), commit.Length > 0 ? L.F("Build {0}", commit) : null, new Label { Text = "v" + Version(), Tag = "text", AutoSize = true });
         var bring = new RoundButton { Text = L.T("Bring back"), Size = new Size(100, 26) };
         bring.Click += (_, _) => _host.BringBack();
-        AddRow(p, L.T("Ghost wandered off-screen?"), null, bring);
+        AddRow(p, L.T("Character wandered off-screen?"), null, bring);
         var folder = new RoundButton { Text = L.T("Open folder"), Size = new Size(100, 26) };
         folder.Click += (_, _) => _host.OpenFolder();
         AddRow(p, L.T("Settings and lines files"), L.T("%APPDATA%\\MaiFigure"), folder);
@@ -583,7 +583,7 @@ internal sealed class SettingsForm : Form
             new Label { Text = L.T("Yukino"), Tag = "text", Font = Fnt(15f, bold: true), AutoSize = true, Location = new Point(Pad + 122, 16) } });
         _figureView.Controls.Add(new Label
         {
-            Text = L.T("Yukino replaces the ghost on your desktop. She has no skins yet.") + "\n\n" +
+            Text = L.T("Yukino replaces Ghosty on your desktop. She has no skins yet.") + "\n\n" +
                    L.T("Trial: she walks, idles, talks, reminds you, can be dragged and thrown, and goes to bed when you are away."),
             Tag = "muted", AutoSize = false, Location = new Point(Pad, 62), Size = new Size(ContentW - 2 * Pad, 80),
         });

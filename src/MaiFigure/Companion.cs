@@ -397,6 +397,9 @@ internal sealed class Companion : IDisposable
             }
         }
 
+        // Time away from the PC, or while the character sleeps or is hidden, doesn't count as ignoring it
+        // (laptop log: sad 4 s after waking from a 31-minute nap). Must run before the early return below.
+        if (away || _body.IsAsleep || !canTalk) _ignoredSince = now;
         if (QuietMode || !canTalk || _body.IsAsleep || !settled) return;
 
         if (appChanged && _store.Settings.AppReactions && TryReactToApp(now)) return;
@@ -411,7 +414,6 @@ internal sealed class Companion : IDisposable
             if (!Act("ignored")) Say(Lines.Ignored, BubbleKind.Thought, Lines.IgnoredFrame ?? "sad");
             return;
         }
-        if (away) _ignoredSince = now; // time away doesn't count
 
         if (now >= _nextIdleChat)
         {
