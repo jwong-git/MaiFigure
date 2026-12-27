@@ -25,9 +25,14 @@ $env:DOTNET_CLI_TELEMETRY_OPTOUT = "1"; $env:DOTNET_NOLOGO = "1"
 $stamp = Get-Date -Format "MMdd.HHmm"
 $commit = (git -C $repo rev-parse --short HEAD).Trim()
 if (git -C $repo status --porcelain) { $commit += "-dirty" }
-dotnet build "$repo\src\MaiFigure" -c Release -v quiet -nologo "-p:VersionSuffix=dev.$stamp" "-p:SourceRevisionId=$commit"
+# Two output folders, used in turn: the build never has to overwrite the exe that is running right now.
+$running = @(Get-Process MaiFigure -ErrorAction SilentlyContinue | ForEach-Object { $_.Path })
+$slot = "a"
+if ($running -contains (Join-Path $repo "dev-out\a\MaiFigure.exe")) { $slot = "b" }
+$outDir = Join-Path $repo "dev-out\$slot"
+dotnet build "$repo\src\MaiFigure" -c Release -v quiet -nologo -o $outDir "-p:VersionSuffix=dev.$stamp" "-p:SourceRevisionId=$commit"
 if ($LASTEXITCODE -ne 0) { Write-Host "BUILD FAILED, the running app was left alone"; exit 1 }
-$exe = Join-Path $repo "src\MaiFigure\bin\Release\net10.0-windows\MaiFigure.exe"
+$exe = Join-Path $outDir "MaiFigure.exe"
 Stop-Mai
 Start-Process $exe
 $secs = [int]((Get-Date) - $t0).TotalSeconds

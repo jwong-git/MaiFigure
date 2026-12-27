@@ -372,6 +372,7 @@ internal sealed class SettingsForm : Form
         AddRow(p, L.T("Speech bubble style"), null, _bubble);
         _bubblePreview.Location = new Point(RightEdge - 200, p.Y + 4);
         p.Panel.Controls.Add(_bubblePreview);
+        p.Panel.Resize += (_, _) => UpdateBubblePreview();
 
         _language.DrawItem += DrawComboItem;
         _startWin.CheckedChanged += (_, _) => Edit(s => s.StartWithWindows = _startWin.Checked);
@@ -889,13 +890,23 @@ internal sealed class SettingsForm : Form
 
     private void UpdateBubblePreview()
     {
+        // The bitmap is in screen pixels, so at 150% it could reach the footer line: if it would, it's drawn
+        // smaller, never moved up (that covered the style buttons). Run again once the page has its final size.
+        float scale = DeviceDpi / 96f;
+        var img = SpeechBubble.Draw(L.T("Hi! This is how I talk."), BubbleKind.Say, scale, _work.BubbleOutline, false, out _);
+        if (_bubblePreview.Parent is { } page && page.ClientSize.Height > 0)
+        {
+            int room = page.ClientSize.Height - 6 - _bubblePreview.Top;
+            if (img.Height > room && room > 20)
+            {
+                img.Dispose();
+                img = SpeechBubble.Draw(L.T("Hi! This is how I talk."), BubbleKind.Say, scale * room / (img.Height + 0f), _work.BubbleOutline, false, out _);
+            }
+        }
         var old = _bubblePreview.Image;
-        _bubblePreview.Image = SpeechBubble.Draw(L.T("Hi! This is how I talk."), BubbleKind.Say, DeviceDpi / 96f, _work.BubbleOutline, false, out _);
+        _bubblePreview.Image = img;
         old?.Dispose();
         _bubblePreview.Left = _content.Width - (int)(Pad * Ui.Scale(this)) - _bubblePreview.Width - 2;
-        // The bitmap is in screen pixels, so at 150% it can reach the footer line: keep it inside the page.
-        if (_bubblePreview.Parent is { } page && _bubblePreview.Bottom > page.ClientSize.Height - 6)
-            _bubblePreview.Top = Math.Max(0, page.ClientSize.Height - 6 - _bubblePreview.Height);
     }
 
     /// <summary>
