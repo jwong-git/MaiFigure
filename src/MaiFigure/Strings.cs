@@ -305,9 +305,11 @@ internal static class L
         ["Check for updates once a day"] = new[] { "1日1回、更新を確認する", "每天檢查一次更新", "每天检查一次更新" },
         ["From GitHub. Nothing downloads until you press Update"] = new[] { "GitHub から。「更新」を押すまで何もダウンロードしません", "來自 GitHub。按「更新」前不會下載任何東西", "来自 GitHub。按「更新」前不会下载任何东西" },
         ["No update available."] = new[] { "更新はありません。", "沒有可用的更新。", "没有可用的更新。" },
-        ["Update failed: can't find MaiFigure.exe."] = new[] { "更新に失敗しました：MaiFigure.exe が見つかりません。", "更新失敗：找不到 MaiFigure.exe。", "更新失败：找不到 MaiFigure.exe。" },
-        ["Update failed: MaiFigure's folder can't be written. Download the new version from GitHub instead."] = new[] { "更新に失敗しました：フォルダーに書き込めません。GitHub から新しいバージョンをダウンロードしてください。", "更新失敗：無法寫入 MaiFigure 的資料夾。請改從 GitHub 下載新版本。", "更新失败：无法写入 MaiFigure 的文件夹。请改从 GitHub 下载新版本。" },
-        ["Update failed: {0}. MaiFigure keeps working as it is."] = new[] { "更新に失敗しました：{0}。MaiFigure はこのまま使えます。", "更新失敗：{0}。MaiFigure 會照常運作。", "更新失败：{0}。MaiFigure 会照常运行。" },
+        ["Download failed. Check your internet and try again."] = new[] { "ダウンロードに失敗しました。ネット接続を確認して、もう一度お試しください。", "下載失敗。請檢查網絡連線後再試一次。", "下载失败。请检查网络连接后再试一次。" },
+        ["The download was damaged. Please try again."] = new[] { "ダウンロードしたファイルが壊れていました。もう一度お試しください。", "下載的檔案已損壞，請再試一次。", "下载的文件已损坏，请再试一次。" },
+        ["Couldn't install the update. Your current version still works."] = new[] { "更新をインストールできませんでした。今のバージョンはそのまま使えます。", "無法安裝更新。目前的版本仍可正常使用。", "无法安装更新。当前版本仍可正常使用。" },
+        ["Download manually"] = new[] { "手動でダウンロード", "手動下載", "手动下载" },
+        ["MaiFigure update"] = new[] { "MaiFigure の更新", "MaiFigure 更新", "MaiFigure 更新" },
         ["There's a new version! Open Settings and click Update!"] = new[] { "新しいバージョンが出たよ！設定を開いて「更新」を押してね！", "有新版本呀！打開設定撳「更新」啦！", "有新版本啦！打开设置点「更新」吧！" },
         // problems
         ["I couldn't read {0} (line {1}). Still using the old one!"] = new[]

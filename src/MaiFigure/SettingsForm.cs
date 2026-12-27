@@ -221,6 +221,7 @@ internal sealed class SettingsForm : Form
                                              Cursor = Cursors.Hand, Visible = false };
     private Label? _updState;
     private RoundButton? _updButton;
+    private LinkLabel? _updManual;
 
     /// <summary>Shows what the updater knows: side note, About row and its button.</summary>
     private void ShowUpdateState(string? message = null)
@@ -230,7 +231,8 @@ internal sealed class SettingsForm : Form
         _newVer.Text = rel == null ? "" : L.F("{0} available", rel.Tag);
         _newVer.Visible = rel != null;
         if (_updState == null || _updButton == null) return;
-        _updState.Text = message ?? (rel != null ? L.F("{0} is ready to install", rel.Tag) : L.T("You have the newest version"));
+        _updState.Text = message ?? Updater.LastError ?? (rel != null ? L.F("{0} is ready to install", rel.Tag) : L.T("You have the newest version"));
+        if (_updManual != null) _updManual.Visible = message == null && Updater.LastError != null;
         _updButton.Text = rel != null ? L.T("Update") : L.T("Check now");
         _updButton.Enabled = !Updater.Busy;
     }
@@ -509,6 +511,16 @@ internal sealed class SettingsForm : Form
         _updState = new Label { Tag = "muted", Font = Fnt(8.5f), AutoSize = false, Size = new Size(RightEdge - Pad - 110, 18),
                                 Location = new Point(Pad, p.Y + 22) };
         p.Panel.Controls.Add(_updState);   // stands in for the row's hint
+        // After a failure: the release page, to download by hand.
+        _updManual = new LinkLabel { Text = L.T("Download manually"), AutoSize = true, Visible = false, Font = Fnt(8.5f),
+                                     LinkColor = Theme.Current.AccentStrong, ActiveLinkColor = Theme.Current.AccentStrong };
+        _updManual.LinkClicked += (_, _) =>
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Updater.Available?.Page is { Length: > 0 } pg ? pg : Updater.ReleasesPage) { UseShellExecute = true }); }
+            catch (Exception ex) { Log.Write("Open release page: " + ex.Message); }
+        };
+        _updManual.Location = new Point(Pad + TextRenderer.MeasureText(L.T("Update"), MeasureFont).Width + 12, p.Y + 4);
+        p.Panel.Controls.Add(_updManual);   // beside the row's title, so the message below keeps its width
         AddRow(p, L.T("Update"), "", _updButton);
         AddRow(p, L.T("Check for updates once a day"), L.T("From GitHub. Nothing downloads until you press Update"), _updates);
         _updates.CheckedChanged += (_, _) => Edit(s => s.CheckUpdates = _updates.Checked);

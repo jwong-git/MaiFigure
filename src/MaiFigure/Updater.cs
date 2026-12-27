@@ -23,7 +23,25 @@ internal static class Updater
     /// <summary>A full release newer than this build, or null.</summary>
     public static Release? Available { get; private set; }
     public static event Action? Changed;
+    /// <summary>Raised with a plain message when an update fails, so it shows even with Settings closed.</summary>
+    public static event Action<string>? Failed;
     public static bool Busy { get; private set; }
+    /// <summary>The last failure's plain message (shown on About until the next try), or null.</summary>
+    public static string? LastError { get; private set; }
+    public const string ReleasesPage = "https://github.com/" + Repo + "/releases/latest";
+
+    /// <summary>What went wrong, for a plain message (the technical text goes to the log).</summary>
+    internal sealed class UpdateException(string kind, string detail, Exception? inner = null) : Exception(detail, inner)
+    {
+        public string Kind { get; } = kind;   // "download", "damaged" or "install"
+    }
+
+    public static string Plain(string kind) => kind switch
+    {
+        "download" => L.T("Download failed. Check your internet and try again."),
+        "damaged" => L.T("The download was damaged. Please try again."),
+        _ => L.T("Couldn't install the update. Your current version still works."),
+    };
 
     private static DateTime _lastCheck = DateTime.MinValue;
 
@@ -124,80 +142,117 @@ internal static class Updater
         if (rel == null) return L.T("No update available.");
         if (Busy) return null;
         string? exe = Environment.ProcessPath;
-        if (exe == null || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return L.T("Update failed: can't find MaiFigure.exe.");
+        if (exe == null || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            Log.Write($"Update failed: running from {exe}, not MaiFigure.exe");
+            return LastError = Plain("install");
+        }
         string dir = Path.GetDirectoryName(exe)!;
         string newExe = Path.Combine(dir, "MaiFigure.new.exe"), oldExe = Path.Combine(dir, "MaiFigure.old.exe");
         string zip = Path.Combine(Path.GetTempPath(), $"MaiFigure-update-{rel.Tag}.zip");
         Busy = true;
+        LastError = null;
         try
         {
             await DownloadAndVerifyAsync(rel, zip, progress);
             Log.Write($"Update {rel.Tag}: downloaded and verified ({rel.Size} bytes)");
             ExtractExe(zip, newExe);
 
-            // 3. Swap: rename the running exe (allowed on Windows), put the new one in its place.
-            if (File.Exists(oldExe)) File.Delete(oldExe);
-            File.Move(exe, oldExe);
-            try { File.Move(newExe, exe); }
-            catch { File.Move(oldExe, exe); throw; }   // put the old one back
+            // Swap: rename the running exe (allowed on Windows), put the new one in its place.
+            try
+            {
+                if (File.Exists(oldExe)) File.Delete(oldExe);
+                File.Move(exe, oldExe);
+                try { File.Move(newExe, exe); }
+                catch { File.Move(oldExe, exe); throw; }   // put the old one back
+            }
+            catch (Exception ex) { throw new UpdateException("install", "swap: " + ex.Message, ex); }
             Log.Write($"Update {rel.Tag}: installed, restarting");
 
-            // 4. Start the new one (it waits for this one to quit) and quit.
+            // Start the new one (it waits for this one to quit) and quit.
             try
             {
                 Process.Start(new ProcessStartInfo(exe, $"--after-update {Environment.ProcessId}") { UseShellExecute = false, WorkingDirectory = dir });
             }
-            catch
+            catch (Exception ex)
             {
                 File.Move(exe, newExe, overwrite: true);   // can't start it: go back to the old exe
                 File.Move(oldExe, exe);
-                throw;
+                throw new UpdateException("install", "start: " + ex.Message, ex);
             }
             exit();
             return null;
         }
-        catch (UnauthorizedAccessException)
-        {
-            Log.Write($"Update {rel.Tag} failed: no permission to write in {dir}");
-            return L.T("Update failed: MaiFigure's folder can't be written. Download the new version from GitHub instead.");
-        }
         catch (Exception ex)
         {
-            Log.Write($"Update {rel.Tag} failed: {ex.Message}");
-            return L.F("Update failed: {0}. MaiFigure keeps working as it is.", ex.Message);
+            string kind = ex is UpdateException u ? u.Kind : ex is InvalidDataException ? "damaged" : "install";
+            Log.Write($"Update {rel.Tag} failed ({kind}): {ex.Message}");
+            LastError = Plain(kind);
+            Failed?.Invoke(LastError);
+            return LastError;
         }
         finally
         {
             Busy = false;
             try { if (File.Exists(zip)) File.Delete(zip); } catch { }
             try { if (File.Exists(newExe)) File.Delete(newExe); } catch { }
+            Changed?.Invoke();
         }
     }
 
-    /// <summary>Downloads rel's zip to path; throws unless the size and SHA-256 match the release.</summary>
-    internal static async Task DownloadAndVerifyAsync(Release rel, string path, IProgress<int>? progress)
+    /// <summary>
+    /// Downloads rel's zip to path. A dropped connection is retried up to 5 times, carrying on where it stopped
+    /// when the server allows (HTTP Range), else from the start. Throws UpdateException("download") if it can't
+    /// finish, or InvalidDataException unless the size and SHA-256 match the release.
+    /// </summary>
+    internal static async Task DownloadAndVerifyAsync(Release rel, string path, IProgress<int>? progress, int attempts = 5,
+                                                      bool anyHostForTests = false, int retryDelayMs = 2000)
     {
-        if (!rel.Url.StartsWith(DownloadPrefix, StringComparison.Ordinal)) throw new InvalidDataException("not this repo's download");
+        if (!anyHostForTests && !rel.Url.StartsWith(DownloadPrefix, StringComparison.Ordinal)) throw new InvalidDataException("not this repo's download");
+        if (File.Exists(path)) File.Delete(path);
         using var http = NewClient(TimeSpan.FromMinutes(10));
-        using var resp = await http.GetAsync(rel.Url, HttpCompletionOption.ResponseHeadersRead);
-        resp.EnsureSuccessStatusCode();
-        await using var src = await resp.Content.ReadAsStreamAsync();
-        await using var dst = File.Create(path);
-        using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        var buf = new byte[81920];
-        long total = 0;
-        int n, lastPct = -1;
-        while ((n = await src.ReadAsync(buf)) > 0)
+        int lastPct = -1;
+        for (int attempt = 1; ; attempt++)
         {
-            await dst.WriteAsync(buf.AsMemory(0, n));
-            sha.AppendData(buf, 0, n);
-            total += n;
-            if (total > rel.Size) throw new InvalidDataException("download is bigger than the release says");
-            int pct = (int)(total * 100 / Math.Max(1, rel.Size));
-            if (pct != lastPct) { lastPct = pct; progress?.Report(pct); }
+            long have = File.Exists(path) ? new FileInfo(path).Length : 0;
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, rel.Url);
+                if (have > 0) req.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(have, null);
+                using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
+                if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) throw new UpdateException("download", "404 Not Found");
+                resp.EnsureSuccessStatusCode();
+                bool resumed = have > 0 && resp.StatusCode == System.Net.HttpStatusCode.PartialContent;
+                if (have > 0) Log.Write(resumed ? $"Update download: resuming at {have} bytes" : "Update download: server can't resume, starting again");
+                if (!resumed) have = 0;
+                await using (var src = await resp.Content.ReadAsStreamAsync())
+                await using (var dst = new FileStream(path, resumed ? FileMode.Append : FileMode.Create, FileAccess.Write))
+                {
+                    var buf = new byte[81920];
+                    int n;
+                    while ((n = await src.ReadAsync(buf)) > 0)
+                    {
+                        await dst.WriteAsync(buf.AsMemory(0, n));
+                        have += n;
+                        if (have > rel.Size) throw new InvalidDataException("download is bigger than the release says");
+                        int pct = (int)(have * 100 / Math.Max(1, rel.Size));
+                        if (pct != lastPct) { lastPct = pct; progress?.Report(pct); }
+                    }
+                }
+                if (have < rel.Size) throw new IOException($"connection ended at {have} of {rel.Size} bytes");
+                break;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException)
+            {
+                Log.Write($"Update download try {attempt}/{attempts} failed: {ex.Message}");
+                if (attempt >= attempts) throw new UpdateException("download", ex.Message, ex);
+                await Task.Delay(retryDelayMs * attempt);
+            }
         }
-        if (total != rel.Size) throw new InvalidDataException($"size {total} instead of {rel.Size}");
-        string hash = Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
+        long size = new FileInfo(path).Length;
+        if (size != rel.Size) throw new InvalidDataException($"size {size} instead of {rel.Size}");
+        string hash;
+        await using (var f = File.OpenRead(path)) hash = Convert.ToHexString(await SHA256.HashDataAsync(f)).ToLowerInvariant();
         if (hash != rel.Sha256) throw new InvalidDataException("SHA-256 doesn't match the release");
     }
 

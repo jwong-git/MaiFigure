@@ -110,6 +110,8 @@ internal sealed class PetContext : ApplicationContext
         };
         _updateTimer.Start();
         Updater.Changed += () => { if (Updater.Available != null) _brain.UpdateAvailable(); };
+        // A failed update must show even if Settings was closed during the download.
+        Updater.Failed += msg => { if (_settings is not { IsDisposed: false, Visible: true }) _tray.ShowBalloonTip(8000, L.T("MaiFigure update"), msg, ToolTipIcon.Warning); };
     }
 
     private readonly System.Windows.Forms.Timer _updateTimer = new();
