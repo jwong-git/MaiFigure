@@ -8,6 +8,10 @@
 A tiny desktop pet for Windows: a little ghost that lives on your taskbar.
 It stays on your PC, needs no internet or account, and uses about 14 MB of memory.
 
+> **Fan project, non-commercial.** MaiFigure is a free, personal fan project made for fun. Please don't sell it or use any part of it, including the code and art, for business.
+> Some costumes are inspired by games (Arknights: Endfield, Umamusume: Pretty Derby, Infinity Nikki). Those games and their characters belong to their respective owners. This project is not affiliated with or endorsed by them.
+> Yukino and Shiumai are original characters by the author of this project.
+
 ## Install
 
 1. Download `MaiFigure-vX.Y.Z.zip` from **Releases**.

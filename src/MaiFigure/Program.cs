@@ -142,12 +142,16 @@ internal sealed class PetContext : ApplicationContext
             n++;
             if (_settings is { IsDisposed: false }) _settings.Close();
             else OpenSettings(n % 6);
-            _brain.UpdateSettings(s => { s.AutoCostumes = false; s.Skin = n % 4 < 2 ? "red-scarf" : "british"; });
+            // v2.0: switch between Ghosty and Yukino every minute (4 round trips in 8 minutes), and make
+            // whoever is on screen act and talk, so her window, frames and bubble are created and freed again.
+            string who = n % 8 < 4 ? "ghost" : "yukino";
+            _brain.UpdateSettings(s => { s.AutoCostumes = false; s.Skin = n % 4 < 2 ? "red-scarf" : "british"; s.Character = who; });
+            _brain.DoSomething();
             if (n % 4 == 0)
             {
                 long heap = GC.GetTotalMemory(forceFullCollection: true) >> 10;
                 var (gdi, user) = Native.GuiObjects();
-                Log.Write($"Soak {n / 4}: heap after full GC {heap} KB, GDI {gdi}, USER {user}, frames {_pet.FrameCacheBytes >> 10} KB" +
+                Log.Write($"Soak {n / 4}: on screen {(_yukino != null ? "Yukino" : "Ghosty")}, heap after full GC {heap} KB, GDI {gdi}, USER {user}, frames {_pet.FrameCacheBytes >> 10} KB" +
                           (_yukino != null ? $", Yukino frames {_yukino.FrameCacheBytes >> 10} KB" : ""));
             }
         };
