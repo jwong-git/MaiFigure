@@ -261,7 +261,8 @@ internal sealed class SettingsForm : Form
 
     private static Label Unit(string text) =>
         new() { Text = text, Tag = "muted", AutoSize = false, TextAlign = ContentAlignment.MiddleLeft,
-                Size = new Size(TextRenderer.MeasureText(text, MeasureFont).Width + 2, 22) };
+                // One width for every unit (sec, min, %...), so number boxes and units line up row to row.
+                Size = new Size(Math.Max(TextRenderer.MeasureText(text, MeasureFont).Width + 2, 40), 22) };
 
     private static NumericUpDown Num(int min, int max)
     {
@@ -322,7 +323,7 @@ internal sealed class SettingsForm : Form
         var p = new Page(L.T("Behaviour"));
         AddHeading(p, L.T("Moving"));
         AddRow(p, L.T("Walk along the taskbar"), null, _walk);
-        AddRow(p, L.T("Jump and make faces on its own"), L.T("Random jumps and moods now and then"), _random);
+        AddRow(p, L.T("Enable Idle Animation"), L.T("Random jumps and moods now and then"), _random);
         AddRow(p, L.T("Bounce while I type"), L.T("Only counts key presses, never which keys"), _typing);
         AddHeading(p, L.T("Moods"));
         AddRow(p, L.T("Fall asleep after no input for"), null, Unit(L.T("sec")), Box(_sleep));

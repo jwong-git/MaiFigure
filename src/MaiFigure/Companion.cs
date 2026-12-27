@@ -194,7 +194,7 @@ internal sealed class Companion : IDisposable
             else _pet.Say(GhostText("It hurts!"), BubbleKind.Say, null);
         };
         _pet.SulkPoked += () => GhostOnly(() => Say(Lines.SulkPoked.Count > 0 ? Lines.SulkPoked : new List<string> { "Hmph." }, BubbleKind.Say, null));
-        _keys = new KeyboardHook(_pet.TypingPulse);
+        _keys = new KeyboardHook(() => _body.TypingPulse());   // whoever is on screen bounces (Yukino too)
         _pet.WokeUp += () => { if (_rng.NextDouble() < 0.5) Say(Lines.Wake, BubbleKind.Say, null); };
 
         double now = _pet.Now;

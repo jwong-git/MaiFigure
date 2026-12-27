@@ -23,6 +23,8 @@ internal interface IFigure
     void Nap();
     /// <summary>Plays a random idle animation now (tray "Do something"), even with random actions off.</summary>
     void DoSomething();
+    /// <summary>Typing bounce: one key-down (counted only, never which key).</summary>
+    void TypingPulse();
     void ResetPosition();
     long FrameCacheBytes { get; }
     /// <summary>Off screen for a while: stop ticking and give the frames' memory back.</summary>

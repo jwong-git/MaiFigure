@@ -187,7 +187,7 @@ internal static class L
         // behaviour
         ["Moving"] = new[] { "移動", "移動", "移动" },
         ["Walk along the taskbar"] = new[] { "タスクバーを歩く", "沿工作列散步", "沿任务栏散步" },
-        ["Jump and make faces on its own"] = new[] { "ときどきジャンプしたり表情を変えたりする", "不時自己跳跳和做表情", "不时自己跳跳和做表情" },
+        ["Enable Idle Animation"] = new[] { "待機アニメーションを有効にする", "啟用待機動畫", "启用待机动画" },
         ["Random jumps and moods now and then"] = new[] { "ランダムにジャンプや気分の表情をします", "隨機跳起或露出不同表情", "随机跳起或露出不同表情" },
         ["Bounce while I type"] = new[] { "入力中にはねる", "打字時跳動", "打字时跳动" },
         ["Only counts key presses, never which keys"] = new[] { "押した回数だけ数え、どのキーかは記録しません", "只計算按鍵次數，不記錄按了哪個鍵", "只计算按键次数，不记录按了哪个键" },
