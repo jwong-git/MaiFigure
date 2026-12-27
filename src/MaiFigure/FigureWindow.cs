@@ -49,7 +49,36 @@ internal sealed class FigureWindow : Form, IFigure
     private string _anim = "idle";
     private double _animStart, _modeUntil = 4, _nextAction = 20;
     private bool _animOnce;                  // play once, then OnAnimDone
-    private (string? frame, bool mirror) _lastKey;
+    private (string? frame, bool mirror, int squash) _lastKey;
+    private double _squashAt = double.MinValue;
+
+    /// <summary>Called on each key-down (only counted, never which key): a little bounce, like Ghosty's.</summary>
+    // Typing bounce (Jerry, v2.1.0): rate and height are set apart so either is easy to change.
+    /// <summary>Rate: one bounce per this many key presses (Jerry: every key, it's meant to be funny).</summary>
+    private const int KeysPerBounce = 1;
+    /// <summary>Height: how much shorter she gets at the bottom of a bounce, in 1/1000ths (80 = 8%, as Ghosty).</summary>
+    private const int BounceDepthMilli = 80;
+    private int _keysSinceBounce;
+
+    public void TypingPulse()
+    {
+        double now = Now;
+        if (_mode is not (Mode.Idle or Mode.Walk) || now - _squashAt < 0.12) return;
+        if (++_keysSinceBounce < KeysPerBounce) return;
+        _keysSinceBounce = 0;
+        _squashAt = now;
+        if (_timer.Interval > 16) _timer.Interval = 16;
+    }
+
+    /// <summary>Squash for the typing bounce, in 1/1000ths of the height lost (0 = none).</summary>
+    private int SquashMilli(double now)
+    {
+        double t = now - _squashAt;
+        if (t < 0 || t > 0.15 || _mode is not (Mode.Idle or Mode.Walk)) return 0;
+        double k = t < 0.09 ? 1 : 1 - (t - 0.09) / 0.06;   // hold 90 ms, then ease back
+        k = k * k * (3 - 2 * k);
+        return (int)Math.Round(BounceDepthMilli * k);       // shorter (and a little wider) at the bottom
+    }
     private int _lastX = int.MinValue, _lastY = int.MinValue;
 
     private double _nextTop = 5;
@@ -333,7 +362,7 @@ internal sealed class FigureWindow : Form, IFigure
         if (Visible) Render(now);
         PlaceBubble(now);
         // Calm modes don't need 60 redraws a second: the frame times are 50 ms and up.
-        _timer.Interval = _mode is Mode.Falling or Mode.Held or Mode.Walk or Mode.WallHit || _bubble.Animating(now) ? 16 : 33;
+        _timer.Interval = _mode is Mode.Falling or Mode.Held or Mode.Walk or Mode.WallHit || _bubble.Animating(now) || now - _squashAt < 0.2 ? 16 : 33;
     }
 
     /// <summary>Set by the companion: false while the user or the fullscreen rule wants her hidden.</summary>
@@ -504,7 +533,7 @@ internal sealed class FigureWindow : Form, IFigure
     {
         if (_sprites == null || _canvas == null) return;
         string frame = Frame(now, out _);
-        var key = (frame, Mirrored);
+        var key = (frame, Mirrored, SquashMilli(now));
         int x = (int)Math.Round(_x), y = (int)Math.Round(_y);
         if (key == _lastKey && x == _lastX && y == _lastY) return;
         if (key != _lastKey)
@@ -517,7 +546,15 @@ internal sealed class FigureWindow : Form, IFigure
                 g.CompositingMode = CompositingMode.SourceOver;
                 var bmp = _sprites.Get(frame);
                 if (key.Item2) { g.TranslateTransform(_canvas.Width, 0); g.ScaleTransform(-1, 1); }
-                g.DrawImage(bmp, 0, 0, bmp.Width, bmp.Height);
+                if (key.Item3 == 0) g.DrawImage(bmp, 0, 0, bmp.Width, bmp.Height);
+                else
+                {
+                    // Squash around her feet: shorter and a little wider, feet stay on the taskbar.
+                    float sy = 1 - key.Item3 / 1000f, sx = 1 + key.Item3 * 0.875f / 1000f;
+                    float w = bmp.Width * sx, h = bmp.Height * sy, feet = (float)FeetY;
+                    g.InterpolationMode = InterpolationMode.Bilinear;
+                    g.DrawImage(bmp, (bmp.Width - w) / 2, feet - feet * sy, w, h);
+                }
             }
             _lastKey = key;
         }

@@ -187,7 +187,7 @@ internal static class L
         // behaviour
         ["Moving"] = new[] { "移動", "移動", "移动" },
         ["Walk along the taskbar"] = new[] { "タスクバーを歩く", "沿工作列散步", "沿任务栏散步" },
-        ["Jump and make faces on its own"] = new[] { "ときどきジャンプしたり表情を変えたりする", "不時自己跳跳和做表情", "不时自己跳跳和做表情" },
+        ["Enable Idle Animation"] = new[] { "待機アニメーションを有効にする", "啟用待機動畫", "启用待机动画" },
         ["Random jumps and moods now and then"] = new[] { "ランダムにジャンプや気分の表情をします", "隨機跳起或露出不同表情", "随机跳起或露出不同表情" },
         ["Bounce while I type"] = new[] { "入力中にはねる", "打字時跳動", "打字时跳动" },
         ["Only counts key presses, never which keys"] = new[] { "押した回数だけ数え、どのキーかは記録しません", "只計算按鍵次數，不記錄按了哪個鍵", "只计算按键次数，不记录按了哪个键" },
@@ -288,12 +288,29 @@ internal static class L
         ["Log"] = new[] { "ログ", "記錄", "日志" },
         ["Useful when something goes wrong"] = new[] { "困ったときに役立ちます", "出問題時有用", "出问题时有用" },
         ["Open log"] = new[] { "ログを開く", "開啟記錄", "打开日志" },
-        ["Everything stays on this PC. No internet, no account.\nTyping bounce counts key presses only, never which keys."] = new[]
+        ["No account. Only the update check goes online (you can turn it off).\nTyping bounce counts key presses only, never which keys."] = new[]
         {
-            "すべてこの PC の中だけで動きます。ネットもアカウントも不要です。\n「入力中にはねる」はキーを押した回数だけを数えます。",
-            "一切只在這部電腦上運作，不需上網，也不需帳號。\n打字跳動只計算按鍵次數，不記錄按了哪個鍵。",
-            "一切只在这台电脑上运行，无需联网，也无需账号。\n打字跳动只计算按键次数，不记录按了哪个键。",
+            "アカウント不要。ネットを使うのは更新の確認だけです（オフにできます）。\n「入力中にはねる」はキーを押した回数だけを数えます。",
+            "不需帳號。只有檢查更新會上網（可以關閉）。\n打字跳動只計算按鍵次數，不記錄按了哪個鍵。",
+            "无需账号。只有检查更新会联网（可以关闭）。\n打字跳动只计算按键次数，不记录按了哪个键。",
         },
+        // one-click update (v2.1.0)
+        ["Update"] = new[] { "更新", "更新", "更新" },
+        ["Check now"] = new[] { "今すぐ確認", "立即檢查", "立即检查" },
+        ["Checking…"] = new[] { "確認中…", "檢查中…", "检查中…" },
+        ["Downloading… {0}%"] = new[] { "ダウンロード中… {0}%", "下載中… {0}%", "下载中… {0}%" },
+        ["You have the newest version"] = new[] { "最新バージョンです", "已是最新版本", "已是最新版本" },
+        ["{0} is ready to install"] = new[] { "{0} をインストールできます", "{0} 可以安裝", "{0} 可以安装" },
+        ["{0} available"] = new[] { "{0} が出ました", "有新版本 {0}", "有新版本 {0}" },
+        ["Check for updates once a day"] = new[] { "1日1回、更新を確認する", "每天檢查一次更新", "每天检查一次更新" },
+        ["From GitHub. Nothing downloads until you press Update"] = new[] { "GitHub から。「更新」を押すまで何もダウンロードしません", "來自 GitHub。按「更新」前不會下載任何東西", "来自 GitHub。按「更新」前不会下载任何东西" },
+        ["No update available."] = new[] { "更新はありません。", "沒有可用的更新。", "没有可用的更新。" },
+        ["Download failed. Check your internet and try again."] = new[] { "ダウンロードに失敗しました。ネット接続を確認して、もう一度お試しください。", "下載失敗。請檢查網絡連線後再試一次。", "下载失败。请检查网络连接后再试一次。" },
+        ["The download was damaged. Please try again."] = new[] { "ダウンロードしたファイルが壊れていました。もう一度お試しください。", "下載的檔案已損壞，請再試一次。", "下载的文件已损坏，请再试一次。" },
+        ["Couldn't install the update. Your current version still works."] = new[] { "更新をインストールできませんでした。今のバージョンはそのまま使えます。", "無法安裝更新。目前的版本仍可正常使用。", "无法安装更新。当前版本仍可正常使用。" },
+        ["Download manually"] = new[] { "手動でダウンロード", "手動下載", "手动下载" },
+        ["MaiFigure update"] = new[] { "MaiFigure の更新", "MaiFigure 更新", "MaiFigure 更新" },
+        ["There's a new version! Open Settings and click Update!"] = new[] { "新しいバージョンが出たよ！設定を開いて「更新」を押してね！", "有新版本呀！打開設定撳「更新」啦！", "有新版本啦！打开设置点「更新」吧！" },
         // problems
         ["I couldn't read {0} (line {1}). Still using the old one!"] = new[]
         {

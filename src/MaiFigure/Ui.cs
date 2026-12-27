@@ -36,6 +36,19 @@ internal static class Ui
     public const float Zoom = 1.25f;
 
     public static float Scale(Control c) => c.DeviceDpi / 96f * Zoom;
+
+    private static readonly Bitmap Dpi96 = new(1, 1);   // Bitmaps are 96 dpi, whatever the screen's scaling
+
+    /// <summary>
+    /// Width of text in layout (design) units. Layout is zoomed by Zoom × screen scaling, fonts are not zoomed,
+    /// so measure at 96 dpi and divide by Zoom. (TextRenderer.MeasureText without a Graphics measures at the
+    /// screen's scaling, which made controls far too wide at 150%: Jerry's laptop, 2026-12-27.)
+    /// </summary>
+    public static int DesignWidth(string text, Font font)
+    {
+        using var g = Graphics.FromImage(Dpi96);
+        return (int)Math.Ceiling(TextRenderer.MeasureText(g, text, font).Width / Zoom);
+    }
 }
 
 /// <summary>On/off pill (34×18).</summary>
@@ -84,7 +97,7 @@ internal sealed class Segmented : Control
         Cursor = Cursors.Hand;
         Height = 24;
         using var bold = L.Font(10f, bold: true);
-        var cells = options.Select(o => Math.Max(44, TextRenderer.MeasureText(o, bold).Width + 14)).ToArray();
+        var cells = options.Select(o => Math.Max(44, Ui.DesignWidth(o, bold) + 18)).ToArray();
         Width = 4 + cells.Sum();
         _weights = cells.Select(c => c / (float)cells.Sum()).ToArray();
     }
@@ -372,4 +385,23 @@ internal sealed class PickCard : Control
     protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode is Keys.Enter or Keys.Space) OnClick(e); }
     protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
     protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+}
+
+/// <summary>
+/// A label drawn with no text padding, so its text really ends on its box's edge (a plain Label keeps a few
+/// px inside it: units stopped 7-8 px short of the switches at 150%, Jerry's laptop 2026-12-27).
+/// </summary>
+internal sealed class FlatLabel : Label
+{
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix;
+        flags |= TextAlign switch
+        {
+            ContentAlignment.MiddleRight or ContentAlignment.TopRight or ContentAlignment.BottomRight => TextFormatFlags.Right,
+            ContentAlignment.MiddleCenter or ContentAlignment.TopCenter or ContentAlignment.BottomCenter => TextFormatFlags.HorizontalCenter,
+            _ => TextFormatFlags.Left,
+        };
+        TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, ForeColor, flags);
+    }
 }

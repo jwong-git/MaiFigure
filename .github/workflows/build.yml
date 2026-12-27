@@ -236,4 +236,12 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$env:TAG" "MaiFigure-$env:TAG.zip" --target "${{ github.sha }}" --title "MaiFigure $env:TAG" --notes "Unzip, run MaiFigure.exe. If Windows SmartScreen appears, click More info > Run anyway. See README.txt inside."
+        run: |
+          # Release notes from docs/releases/<tag>.md when that file exists (written during the merge), else one line.
+          $notes = "docs/releases/$env:TAG.md"
+          if (Test-Path $notes) {
+            gh release create "$env:TAG" "MaiFigure-$env:TAG.zip" --target "${{ github.sha }}" --title "MaiFigure $env:TAG" --notes-file $notes
+          } else {
+            gh release create "$env:TAG" "MaiFigure-$env:TAG.zip" --target "${{ github.sha }}" --title "MaiFigure $env:TAG" --notes "Unzip, run MaiFigure.exe. If Windows SmartScreen appears, click More info > Run anyway. See README.txt inside."
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

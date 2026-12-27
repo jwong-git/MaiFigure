@@ -20,6 +20,9 @@ internal sealed class SettingsHost
     public Action OpenFolder { get; init; } = () => { };
     public Action OpenLog { get; init; } = () => { };
     public Action OpenSettingsFile { get; init; } = () => { };
+    /// <summary>Downloads and installs Updater.Available; null = restarting, else a message to show.</summary>
+    public Func<IProgress<int>, Task<string?>> InstallUpdate { get; init; } = _ => Task.FromResult<string?>(null);
+    public Func<Task> CheckUpdate { get; init; } = () => Task.CompletedTask;
     /// <summary>Raised after settings change; true when settings.json changed outside the app.</summary>
     public Action<Action<bool>> Subscribe { get; init; } = _ => { };
     public Action<Action<bool>> Unsubscribe { get; init; } = _ => { };
@@ -67,7 +70,7 @@ internal sealed class SettingsForm : Form
     private readonly Segmented _theme = new(L.T("Light"), L.T("Dark"), L.T("Windows"));
     private readonly Segmented _bubble = new(L.T("Outline"), L.T("Soft"));
     // Behaviour
-    private readonly Toggle _walk = new(), _typing = new(), _random = new();
+    private readonly Toggle _walk = new(), _typing = new(), _random = new(), _updates = new();
     // Characters
     private readonly Toggle _costumes = new();
     private readonly Panel _charsView = new() { Tag = "bg" }, _skinsView = new() { Tag = "bg" }, _figureView = new() { Tag = "bg" };
@@ -132,6 +135,7 @@ internal sealed class SettingsForm : Form
 
         Theme.Changed += OnThemeChanged;
         _host.Subscribe(OnSettingsApplied);
+        Updater.Changed += OnUpdaterChanged;
     }
 
     // ---------- frame ----------
@@ -151,7 +155,11 @@ internal sealed class SettingsForm : Form
                                TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 104, Side, 24) };
         var ver = new Label { Text = "v" + Version(), Tag = "muted", Font = Fnt(8.5f), AutoSize = false,
                               TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 128, Side, 18) };
-        _sidebar.Controls.AddRange(new Control[] { _ghost, name, ver });
+        // "New version" note under the version, only when there is one; opens About (v2.1.0).
+        _newVer.Font = Fnt(8f, bold: true);
+        _newVer.Bounds = new Rectangle(0, 146, Side, 16);
+        _newVer.Click += (_, _) => ShowPage(5);
+        _sidebar.Controls.AddRange(new Control[] { _ghost, name, ver, _newVer });
         for (int i = 0; i < _nav.Length; i++)
         {
             int n = i;
@@ -194,7 +202,10 @@ internal sealed class SettingsForm : Form
     {
         string? info = Informational();
         int plus = info?.IndexOf('+') ?? -1;
-        return plus < 0 ? "" : info![(plus + 1)..][..Math.Min(7, info.Length - plus - 1)];
+        if (plus < 0) return "";
+        string rev = info![(plus + 1)..];
+        // tools/dev.ps1 marks builds with edits not yet committed as "<commit>-dirty".
+        return rev[..Math.Min(7, rev.Length)] + (rev.EndsWith("-dirty") ? " +edits" : "");
     }
 
     private static string Version()
@@ -204,6 +215,44 @@ internal sealed class SettingsForm : Form
         if (!string.IsNullOrEmpty(info)) return info.Split('+')[0];
         var v = typeof(SettingsForm).Assembly.GetName().Version;
         return v == null ? "?" : $"{v.Major}.{v.Minor}.{v.Build}";
+    }
+
+    private readonly Label _newVer = new() { Tag = "heading", AutoSize = false, TextAlign = ContentAlignment.MiddleCenter,
+                                             Cursor = Cursors.Hand, Visible = false };
+    private Label? _updState;
+    private RoundButton? _updButton;
+    private LinkLabel? _updManual;
+
+    /// <summary>Shows what the updater knows: side note, About row and its button.</summary>
+    private void ShowUpdateState(string? message = null)
+    {
+        if (IsDisposed) return;
+        var rel = Updater.Available;
+        _newVer.Text = rel == null ? "" : L.F("{0} available", rel.Tag);
+        _newVer.Visible = rel != null;
+        if (_updState == null || _updButton == null) return;
+        _updState.Text = message ?? Updater.LastError ?? (rel != null ? L.F("{0} is ready to install", rel.Tag) : L.T("You have the newest version"));
+        if (_updManual != null) _updManual.Visible = message == null && Updater.LastError != null;
+        _updButton.Text = rel != null ? L.T("Update") : L.T("Check now");
+        _updButton.Enabled = !Updater.Busy;
+    }
+
+    private void OnUpdaterChanged() { if (!IsDisposed) ShowUpdateState(); }
+
+    private async void UpdateClicked()
+    {
+        if (_updButton == null) return;
+        _updButton.Enabled = false;
+        if (Updater.Available == null)
+        {
+            ShowUpdateState(L.T("Checking…"));
+            await _host.CheckUpdate();
+            ShowUpdateState();
+            return;
+        }
+        var progress = new Progress<int>(pct => { if (!IsDisposed) ShowUpdateState(L.F("Downloading… {0}%", pct)); });
+        string? problem = await _host.InstallUpdate(progress);
+        if (problem != null) ShowUpdateState(problem);   // null = the app is restarting
     }
 
     private void ShowPage(int n)
@@ -242,6 +291,21 @@ internal sealed class SettingsForm : Form
     private static void AddRow(Page p, string label, string? hint, params Control[] rightToLeft)
     {
         int h = hint == null ? 32 : 42;
+        // No overlap in any language: if the controls would run into the label or hint, they go on a line below.
+        int textW = Math.Max(Ui.DesignWidth(label, MeasureFont), hint == null ? 0 : Ui.DesignWidth(hint, L.SharedFont(8.5f)));
+        int ctrlW = rightToLeft.Sum(c => c.Width + 8);
+        if (Pad + textW + 12 > RightEdge - ctrlW)
+        {
+            p.Panel.Controls.Add(new Label { Text = label, Tag = "text", AutoSize = true, Location = new Point(Pad, p.Y + 2) });
+            if (hint != null)
+                p.Panel.Controls.Add(new Label { Text = hint, Tag = "muted", Font = Fnt(8.5f), AutoSize = true, Location = new Point(Pad, p.Y + 22) });
+            p.Y += hint == null ? 24 : 42;
+            int x2 = RightEdge;
+            int rowH = rightToLeft.Max(c => c.Height);
+            foreach (var c in rightToLeft) { x2 -= c.Width; c.Location = new Point(x2, p.Y + (rowH - c.Height) / 2); p.Panel.Controls.Add(c); x2 -= 8; }
+            p.Y += rowH + 10;
+            return;
+        }
         var l = new Label { Text = label, Tag = "text", AutoSize = true, Location = new Point(Pad, p.Y + (hint == null ? 6 : 2)) };
         p.Panel.Controls.Add(l);
         if (hint != null)
@@ -259,9 +323,14 @@ internal sealed class SettingsForm : Form
 
     private static Font MeasureFont => L.SharedFont(10f); // design size; the window scales it up
 
-    private static Label Unit(string text) =>
-        new() { Text = text, Tag = "muted", AutoSize = false, TextAlign = ContentAlignment.MiddleLeft,
-                Size = new Size(TextRenderer.MeasureText(text, MeasureFont).Width + 2, 22) };
+    /// <summary>A unit after a number box. align: Right = ends on the switches' right edge (Jerry), Left = right
+    /// after its box (reminders), Center = between two boxes ("to").</summary>
+    private static Label Unit(string text, ContentAlignment align = ContentAlignment.MiddleRight) =>
+        new FlatLabel { Text = text, Tag = "muted", AutoSize = false, TextAlign = align,
+                        // One fixed width for every unit (sec, min, 秒, 分鐘...), so number boxes line up row to row.
+                        Size = new Size(Math.Max(Ui.DesignWidth(text, MeasureFont) + 2, UnitW), 22) };
+
+    private const int UnitW = 44;
 
     private static NumericUpDown Num(int min, int max)
     {
@@ -303,6 +372,7 @@ internal sealed class SettingsForm : Form
         AddRow(p, L.T("Speech bubble style"), null, _bubble);
         _bubblePreview.Location = new Point(RightEdge - 200, p.Y + 4);
         p.Panel.Controls.Add(_bubblePreview);
+        p.Panel.Resize += (_, _) => UpdateBubblePreview();
 
         _language.DrawItem += DrawComboItem;
         _startWin.CheckedChanged += (_, _) => Edit(s => s.StartWithWindows = _startWin.Checked);
@@ -322,7 +392,7 @@ internal sealed class SettingsForm : Form
         var p = new Page(L.T("Behaviour"));
         AddHeading(p, L.T("Moving"));
         AddRow(p, L.T("Walk along the taskbar"), null, _walk);
-        AddRow(p, L.T("Jump and make faces on its own"), L.T("Random jumps and moods now and then"), _random);
+        AddRow(p, L.T("Enable Idle Animation"), L.T("Random jumps and moods now and then"), _random);
         AddRow(p, L.T("Bounce while I type"), L.T("Only counts key presses, never which keys"), _typing);
         AddHeading(p, L.T("Moods"));
         AddRow(p, L.T("Fall asleep after no input for"), null, Unit(L.T("sec")), Box(_sleep));
@@ -341,7 +411,7 @@ internal sealed class SettingsForm : Form
         var p = new Page(L.T("Chat"));
         AddHeading(p, L.T("Talking"));
         AddRow(p, L.T("Quiet mode"), L.T("No chatting on its own. Still answers clicks and reminders"), _quiet);
-        var to = Unit(L.T("to"));
+        var to = Unit(L.T("to"), ContentAlignment.MiddleCenter);
         AddRow(p, L.T("Random chat every"), null, Unit(L.T("min")), Box(_chatMax, 56), to, Box(_chatMin, 56));
         AddHeading(p, L.T("App reactions"));
         AddRow(p, L.T("React when I switch apps"), L.T("Apps and lines are listed in lines.json"), _apps);
@@ -388,7 +458,7 @@ internal sealed class SettingsForm : Form
         p.Y += 22;
         var everyL = new Label { Text = L.T("Every"), Tag = "text", AutoSize = true, Location = new Point(Pad, p.Y + 4) };
         var everyBox = Box(_every) ; everyBox.Location = new Point(Pad + 56, p.Y);
-        var minL = Unit(L.T("min")); minL.Location = new Point(Pad + 124, p.Y + 3);
+        var minL = Unit(L.T("min"), ContentAlignment.MiddleLeft); minL.Location = new Point(Pad + 124, p.Y + 3);
         var poseL = new Label { Text = L.T("Pose"), Tag = "text", AutoSize = true, Location = new Point(Pad + 176, p.Y + 4) };
         _pose.Width = RightEdge - (Pad + 220);
         _pose.Location = new Point(Pad + 220, p.Y + 1);
@@ -454,7 +524,32 @@ internal sealed class SettingsForm : Form
     {
         var p = new Page(L.T("About"));
         string commit = Commit();
-        AddRow(p, L.T("Version"), commit.Length > 0 ? L.F("Build {0}", commit) : null, new Label { Text = "v" + Version(), Tag = "text", AutoSize = true });
+        AddRow(p, L.T("Version"), commit.Length > 0 ? L.F("Build {0}", commit) : null, new FlatLabel { Text = "v" + Version(), Tag = "text", AutoSize = false, TextAlign = ContentAlignment.MiddleRight,
+                                                                                                     Size = new Size(Ui.DesignWidth("v" + Version(), MeasureFont) + 2, 22) });
+        // One-click update, right under the version (Jerry, v2.1.0).
+        _updButton = new RoundButton { Primary = true, Size = new Size(100, 26) };
+        _updButton.Click += (_, _) => UpdateClicked();
+        _updState = new Label { Tag = "muted", Font = Fnt(8.5f), AutoSize = false, Size = new Size(RightEdge - Pad - 110, 18),
+                                Location = new Point(Pad, p.Y + 22) };
+        p.Panel.Controls.Add(_updState);   // stands in for the row's hint
+        // After a failure: the release page, to download by hand.
+        _updManual = new LinkLabel { Text = L.T("Download manually"), AutoSize = true, Visible = false, Font = Fnt(8.5f),
+                                     LinkColor = Theme.Current.AccentStrong, ActiveLinkColor = Theme.Current.AccentStrong };
+        _updManual.LinkClicked += (_, _) =>
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Updater.Available?.Page is { Length: > 0 } pg ? pg : Updater.ReleasesPage) { UseShellExecute = true }); }
+            catch (Exception ex) { Log.Write("Open release page: " + ex.Message); }
+        };
+        _updManual.Location = new Point(Pad + Ui.DesignWidth(L.T("Update"), MeasureFont) + 12, p.Y + 4);
+        p.Panel.Controls.Add(_updManual);   // beside the row's title, so the message below keeps its width
+        AddRow(p, L.T("Update"), "", _updButton);
+        AddRow(p, L.T("Check for updates once a day"), L.T("From GitHub. Nothing downloads until you press Update"), _updates);
+        _updates.CheckedChanged += (_, _) => Edit(s => s.CheckUpdates = _updates.Checked);
+        // A line under the update rows, apart from the rest of About (Jerry).
+        p.Y += 6;
+        p.Panel.Controls.Add(new Panel { Tag = "line", BackColor = Theme.Current.Line, Bounds = new Rectangle(Pad, p.Y, RightEdge - Pad, 1) });
+        p.Y += 13;
+        ShowUpdateState();
         var bring = new RoundButton { Text = L.T("Bring back"), Size = new Size(100, 26) };
         bring.Click += (_, _) => _host.BringBack();
         AddRow(p, L.T("Character wandered off-screen?"), null, bring);
@@ -470,7 +565,7 @@ internal sealed class SettingsForm : Form
         p.Y += 12;
         p.Panel.Controls.Add(new Label
         {
-            Text = L.T("Everything stays on this PC. No internet, no account.\nTyping bounce counts key presses only, never which keys."),
+            Text = L.T("No account. Only the update check goes online (you can turn it off).\nTyping bounce counts key presses only, never which keys."),
             Tag = "muted", Font = Fnt(8.5f), AutoSize = true, Location = new Point(Pad, p.Y),
         });
         return p.Panel;
@@ -521,6 +616,7 @@ internal sealed class SettingsForm : Form
         _walk.Checked = s.WalkEnabled;
         _typing.Checked = s.TypingBounce;
         _random.Checked = s.RandomActions;
+        _updates.Checked = s.CheckUpdates;
         _costumes.Checked = s.AutoCostumes;
 
         FillCharacters();
@@ -794,10 +890,24 @@ internal sealed class SettingsForm : Form
 
     private void UpdateBubblePreview()
     {
+        // The bitmap is in screen pixels, so at 150% it could reach the footer line: if it would, it's drawn
+        // smaller, never moved up (that covered the style buttons). Run again once the page has its final size.
+        float scale = DeviceDpi / 96f;
+        var img = SpeechBubble.Draw(L.T("Hi! This is how I talk."), BubbleKind.Say, scale, _work.BubbleOutline, false, out _);
+        if (_bubblePreview.Parent is { } page && page.ClientSize.Height > 0)
+        {
+            int room = page.ClientSize.Height - 6 - _bubblePreview.Top;
+            if (img.Height > room && room > 20)
+            {
+                int fullHeight = img.Height;
+                img.Dispose();
+                img = SpeechBubble.Draw(L.T("Hi! This is how I talk."), BubbleKind.Say, scale * room / (float)fullHeight, _work.BubbleOutline, false, out _);
+            }
+        }
         var old = _bubblePreview.Image;
-        _bubblePreview.Image = SpeechBubble.Draw(L.T("Hi! This is how I talk."), BubbleKind.Say, DeviceDpi / 96f, _work.BubbleOutline, false, out _);
+        _bubblePreview.Image = img;
         old?.Dispose();
-        _bubblePreview.Left = _content.Width - (int)(Pad * Ui.Scale(this)) - _bubblePreview.Width;
+        _bubblePreview.Left = _content.Width - (int)(Pad * Ui.Scale(this)) - _bubblePreview.Width - 2;
     }
 
     /// <summary>
@@ -908,6 +1018,7 @@ internal sealed class SettingsForm : Form
             {
                 case Panel panel when panel.Tag as string == "sidebar": panel.BackColor = p.Sidebar; break;
                 case FieldBox: c.BackColor = p.Field; break;
+                case Panel line when line.Tag as string == "line": line.BackColor = p.Line; break;
                 case Panel: c.BackColor = p.Bg; break;
                 case Label l:
                     l.BackColor = Color.Transparent;
@@ -1004,6 +1115,7 @@ internal sealed class SettingsForm : Form
         {
             Theme.Changed -= OnThemeChanged;
             _host.Unsubscribe(OnSettingsApplied);
+            Updater.Changed -= OnUpdaterChanged;
             _bubblePreview.Image?.Dispose();
             foreach (var b in _owned) b.Dispose();
             foreach (var b in _thumbs.Values) b.Dispose();

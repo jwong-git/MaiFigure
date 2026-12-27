@@ -20,7 +20,9 @@ LANGUAGE / 言語 / 語言 / 语言
 Settings > General > Language: English, 日本語, 繁體中文, 简体中文.
 
 PRIVACY
-Everything stays on your PC. No internet, no account, nothing is sent.
+Everything stays on your PC. No account, nothing is sent. Once a day it asks GitHub
+if there is a new version (turn this off in Settings > About). To update, press
+Update in Settings > About: it downloads, checks and restarts by itself.
 "Typing bounce" only counts that a key was pressed, never which key.
 
 TO REMOVE IT
