@@ -899,8 +899,9 @@ internal sealed class SettingsForm : Form
             int room = page.ClientSize.Height - 6 - _bubblePreview.Top;
             if (img.Height > room && room > 20)
             {
+                int fullHeight = img.Height;
                 img.Dispose();
-                img = SpeechBubble.Draw(L.T("Hi! This is how I talk."), BubbleKind.Say, scale * room / (img.Height + 0f), _work.BubbleOutline, false, out _);
+                img = SpeechBubble.Draw(L.T("Hi! This is how I talk."), BubbleKind.Say, scale * room / (float)fullHeight, _work.BubbleOutline, false, out _);
             }
         }
         var old = _bubblePreview.Image;
