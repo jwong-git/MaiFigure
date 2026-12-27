@@ -324,7 +324,7 @@ internal sealed class SettingsForm : Form
     private static Font MeasureFont => L.SharedFont(10f); // design size; the window scales it up
 
     private static Label Unit(string text) =>
-        new() { Text = text, Tag = "muted", AutoSize = false, TextAlign = ContentAlignment.MiddleLeft,
+        new() { Text = text, Tag = "muted", AutoSize = false, TextAlign = ContentAlignment.MiddleRight,   // ends on the switches' right edge (Jerry)
                 // One width for every unit (sec, min, %...), so number boxes and units line up row to row.
                 Size = new Size(Math.Max(Ui.DesignWidth(text, MeasureFont) + 4, 40), 22) };
 

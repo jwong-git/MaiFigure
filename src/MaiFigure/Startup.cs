@@ -24,8 +24,11 @@ internal static class Startup
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+            // A dev build (tools/dev.ps1, version "-dev.") never takes over the sign-in entry from the installed app.
+            bool dev = Updater.Current().Contains("-dev.");
             if (enabled)
             {
+                if (dev && key.GetValue(Name) is string) return;
                 if (key.GetValue(Name) as string != Command)
                 {
                     key.SetValue(Name, Command);
